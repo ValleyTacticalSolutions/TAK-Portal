@@ -4,7 +4,7 @@
 # Do not add shell/eval; validate every argument.
 set -euo pipefail
 
-HELPER_VERSION=6
+HELPER_VERSION=7
 CADDY_SITES_D="${TAK_PORTAL_CADDY_SITES_D:-/etc/caddy/sites.d}"
 
 die() {
@@ -34,6 +34,7 @@ Verbs:
   apply-caddyfile <caddyfile_path>           (full Caddyfile on stdin; backup+validate+reload)
   rm-plugin <cloudtak_path> <dest>
   self-install <staged_source>               (replace this helper with a newer staged copy)
+  cloudtak-api                               (print /etc/infratak/cloudtak-api.json; no arguments)
 EOF
   exit 2
 }
@@ -506,6 +507,42 @@ cmd_self_install() {
   echo "SELF_INSTALL_OK $new_ver"
 }
 
+# Print the infra-TAK CloudTAK API file ({"url","token","version"}). Reads one fixed
+# path, never follows links, reads nothing else and makes no network call. Errors
+# go to stderr as one line and never include file contents.
+CLOUDTAK_API_FILE=/etc/infratak/cloudtak-api.json
+CLOUDTAK_API_OWNER_UID=0
+CLOUDTAK_API_CHAIN_TOP=/
+
+cmd_cloudtak_api() {
+  local f="$CLOUDTAK_API_FILE" d info fkind fuid fmode fid
+  # Every directory above the file: real directory (no symlink), root-owned, not group/other writable.
+  d="$(dirname "$f")"
+  while :; do
+    [ ! -L "$d" ] || { echo "marketplace-helper: cloudtak-api refused: unsafe directory chain" >&2; return 1; }
+    info="$(stat -c '%F|%u|%a' -- "$d" 2>/dev/null)" || { echo "marketplace-helper: cloudtak-api refused: cannot read directory chain" >&2; return 1; }
+    IFS='|' read -r fkind fuid fmode <<<"$info"
+    if [ "$fkind" != "directory" ] || [ "$fuid" != "$CLOUDTAK_API_OWNER_UID" ] || [ $((8#$fmode & 8#022)) -ne 0 ]; then
+      echo "marketplace-helper: cloudtak-api refused: unsafe directory chain" >&2
+      return 1
+    fi
+    [ "$d" != "$CLOUDTAK_API_CHAIN_TOP" ] || break
+    d="$(dirname "$d")"
+  done
+  [ ! -L "$f" ] || { echo "marketplace-helper: cloudtak-api refused: file is a link" >&2; return 1; }
+  [ -e "$f" ] || { echo "marketplace-helper: cloudtak-api file not found" >&2; return 1; }
+  # Open once, then check the open file, so it cannot be swapped between check and read.
+  { exec 3<"$f"; } 2>/dev/null || { echo "marketplace-helper: cloudtak-api file not readable" >&2; return 1; }
+  info="$(stat -L -c '%F|%u|%a|%d:%i' -- "/proc/$$/fd/3" 2>/dev/null)" || { exec 3<&-; echo "marketplace-helper: cloudtak-api file could not be checked" >&2; return 1; }
+  IFS='|' read -r fkind fuid fmode fid <<<"$info"
+  case "$fkind" in "regular file" | "regular empty file") ;; *) exec 3<&-; echo "marketplace-helper: cloudtak-api refused: not a regular file" >&2; return 1 ;; esac
+  if [ "$fuid" != "$CLOUDTAK_API_OWNER_UID" ]; then exec 3<&-; echo "marketplace-helper: cloudtak-api refused: file is not owned by root" >&2; return 1; fi
+  if [ $((8#$fmode & 8#177)) -ne 0 ]; then exec 3<&-; echo "marketplace-helper: cloudtak-api refused: file mode must be 0600 or tighter" >&2; return 1; fi
+  [ "$(stat -c '%d:%i' -- "$f" 2>/dev/null)" = "$fid" ] || { exec 3<&-; echo "marketplace-helper: cloudtak-api refused: file changed while reading" >&2; return 1; }
+  cat <&3 || { exec 3<&-; echo "marketplace-helper: cloudtak-api read failed" >&2; return 1; }
+  exec 3<&-
+}
+
 main() {
   local verb="${1:-}"
   [ -n "$verb" ] || usage
@@ -541,6 +578,7 @@ main() {
       [ "$#" -eq 1 ] || die "self-install requires <staged_source>"
       cmd_self_install "$@"
       ;;
+    cloudtak-api) cmd_cloudtak_api ;;
     -h | --help | help) usage ;;
     *) die "unknown verb: $verb (ask your admin to enable marketplace installs)" ;;
   esac
