@@ -1,0 +1,58 @@
+# Persistence, migrations, JSON import, backup, updates
+
+## Schema and migrations
+
+- `db/migrations/NNN_*.sql`, applied in numeric order by `db.migrate()` (each file in a transaction, recorded in `schema_migrations`). **Add a new file; never edit a shipped one.** Next number = highest existing + 1 (latest at time of writing: 012).
+- Web runs `migrate()`; the worker only calls `db.waitForSchema()` (blocks until `schema_migrations` ≥ latest file id, 120 s timeout). A migration that is slow or fails keeps the worker waiting.
+- Use `IF NOT EXISTS` / idempotent SQL; a half-applied deployment must be re-runnable.
+- Postgres 18 image; data volume `tak_portal_pg`; host port `127.0.0.1:47193`.
+
+## pgCache pattern
+
+Many "document" features store whole collections as rows but are read synchronously from memory:
+
+- `pgCache.hydrate()` loads all tables into `pgCache.caches.*` at startup (web and worker each hold their own copy).
+- `pgCache.replaceAgencies / replaceTemplates / replaceRegions / replaceLocks / replaceUserRequests / replaceMutualAid / replacePermissionOverrides / replaceAutoCreate* / replaceChannelPatches / replaceLocators / replaceGeofences / replaceMou*` update the in-memory copy **and** persist to Postgres.
+- Consequence: **a change made in one process is not visible to the other until it rehydrates.** Web-only writes of cached collections are fine for web readers; if the worker needs the data, read it from Postgres (as the outbox does) or make sure `hydrate`/refresh covers it. Check before adding worker logic that reads a `pgCache` collection that web mutates.
+- Services that used to read `data/*.json` still carry stub constants (`FILE = null`, no-op `ensureDirExists`); they are legacy shims, not live file paths.
+
+## One-time JSON → Postgres import (`jsonImport.service.js`)
+
+Older installs kept `data/*.json`. On first start of a new version web runs `run()` under advisory lock `738201`: for each file in `IMPORT_FILES` (regions, agencies, templates, permission overrides, auto-create ledgers, user requests, mutual aid, geofences, locators, channel patches, MOU files, audit log) it imports in a transaction, records the result in `json_import_runs`, and moves the file to `data/migrated/<name>.<stamp>.json` (`retireFile`). Progress is in `json_import_progress` (phase `idle|running|failed|complete`).
+
+- While `phase` is `running` or `failed`, `migrationGate` returns 503 (HTML `/migration` page or JSON `migration_in_progress`), and the worker blocks in `waitForImportComplete`.
+- `retry`, `restoreLatestBackups`, `startRerunFromBackup`, `inspectLegacySources` support recovery from the Settings legacy-import UI (`routes/settingsLegacyImport.routes.js`).
+- Adding a new JSON-backed feature now means a table + `pgCache` entry, not a new JSON file. Only extend `IMPORT_FILES` when migrating a file that exists in shipped releases.
+
+## Backup and restore (`services/backup/`, worker-driven)
+
+UI → `routes/settingsBackup.routes.js` creates a `portal_jobs` row (`kind` `backup_export` | `backup_import`). The worker's 1 s `backup.runOnce()` claims one job at a time (`claimNext`), runs `export.js` / `import.js`, reports progress, and stores the artifact (`artifactAbs`).
+
+- `catalog.js` defines categories and settings sub-categories, and `SECRET_SETTINGS_KEYS` (tokens, passphrases, SMTP/SMS keys, `MUTUAL_AID_ENCRYPTION_KEY`, …). Secrets are excluded unless `includeSecrets`. **Any new secret setting must be added to that list** so it is redacted and handled correctly.
+- Archives can be encrypted: magic `TAKBACKUP1`, scrypt (N=16384) key derivation + AES-GCM (`crypto.js`).
+- Import modes and `dryRun`; `authentik.js` in that folder re-creates directory objects. During import `directorySync.pauseInboundSnapshot()` stops sync; always resume in `finally`.
+- `redactOptions` strips passphrases from job rows returned to clients.
+
+## Settings storage
+
+`data/settings.json` (template `settings.example.json`), read through `settings.service.js` (mtime-cached; web and worker each cache, so `cryptoSecrets` re-reads from disk). `saveSettings/updateSettings/collectBodySettings` back the Settings page. Deprecated keys are stripped on read (`DEPRECATED_KEYS`). When adding a setting: add to `settings.example.json`, the Settings view/route, the backup catalog (and secret list if sensitive), and read it with `env.getString/getBool/getInt`.
+
+## Updates and versions
+
+- `./takportal update`: stable installs check out the highest sane semver GitHub Release tag; with `BETA_MODE=true` in settings it checks out `main`. `.env` is preserved across the update; the script may re-exec itself if the updater changed.
+- Worker `writeAppUpdateMeta` (15 min) stores latest stable release in `app_update_meta`; web copies it into `app.locals.APP_*` for the sidebar update badge. Pre-release tags are ignored.
+- Release tagging is manual (see `AGENTS.md`).
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Whole site shows `/migration` | JSON import running or failed | Settings legacy import page, `json_import_progress.error` |
+| Worker logs "Timed out waiting for schema_migrations" | web has not applied migrations | start web, check migration error |
+| Data saved on web not seen by worker jobs | worker `pgCache` is stale | read from Postgres in worker code |
+| Backup job stuck `running` | worker crashed mid-job | restart worker; inspect `portal_jobs` |
+| Inbound sync paused after backup | `resumeInboundSnapshot` skipped | restart worker, fix the missing `finally` |
+
+## Where the code lives
+
+`services/db.js`, `db/migrations/`, `services/pgCache.js`, `services/jsonImport.service.js` + `jsonImport.files.js`, `services/backup/*`, `routes/settingsBackup.routes.js`, `routes/settingsLegacyImport.routes.js`, `services/settings.service.js`, `services/cryptoSecrets.js`, `takportal`, `services/appVersion.service.js`, tests `jsonImport*`, `backup*`.

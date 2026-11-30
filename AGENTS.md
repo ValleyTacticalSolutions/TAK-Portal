@@ -47,11 +47,14 @@ Tests that shell out to bash must pass on Windows too (Git Bash): convert temp p
 
 ## Internal technical docs
 
-`docs/internal/` holds the deep technical write-ups for maintainers and agents: design rules, traps found in production, a "Troubleshooting" table (log line → cause → fix) and a "Where the code lives" index per area. Start at `docs/internal/README.md`.
+`docs/internal/` holds the deep technical write-ups for maintainers and agents: how each core area works, design rules, traps found in production, a "Troubleshooting" table (log line → cause → fix) and a "Where the code lives" index per area. **Start every research or planning task at `docs/internal/README.md`** (it maps code areas to docs; `architecture.md` is the overview). This saves re-reading large source files every session.
 
-- Before changing an area that has a file there, read it.
-- When a change alters behavior, a rule, a log message or a function name a file describes, update that file in the same change.
-- Put new highly technical material there, not in `docs/` (operator guides) or in this file (rules only).
+- **Research order:** read `docs/internal/README.md`, then `architecture.md`, then the doc for each area you will touch. Open source only for the functions those docs name. Don't launch broad codebase exploration for something a doc already covers.
+- **Keep them current (required, same commit):** when a change affects core logic, a data flow, a rule or trap, a setting, a DB table or migration, a worker loop, a public/auth path, a log message, or a function or file name a doc mentions, update the matching doc in that change. This applies to anything complicated even if it isn't listed here.
+- After a bug fix that exposed a non-obvious cause, add a Troubleshooting row.
+- New area or new complicated mechanism: add a file in `docs/internal/` and a row in its README table.
+- If you had to dig through source because a doc was missing or wrong, fix or extend the doc before finishing.
+- Put new highly technical material there, not in `docs/` (operator guides) or in this file (rules only). Doc-only changes need no changelog line or test.
 
 ## Changelog and beta version
 

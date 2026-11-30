@@ -1,0 +1,68 @@
+# Auth, roles and permissions
+
+## Identity
+
+The portal does not log users in. It sits behind Caddy + Authentik `forward_auth` and trusts these headers (`services/portalAuth.middleware.js`):
+
+- `X-Authentik-Username` (required), `X-Authentik-Uid` (or `-User-Id`, `-Userid`, `-User-Pk`), `X-Authentik-Groups` (split on `;`, `,` or `|`, lower-cased for matching).
+
+Missing username → 401, except public paths. `PORTAL_AUTH_ENABLED=false` (default in code) turns auth **off**: every visitor becomes user `bootstrap` with global-admin rights and all permissions. Remember this when a test or local run "works" with no headers.
+
+`/logout` always passes through so blocked users can sign out.
+
+## Roles (derived from Authentik group names, not stored)
+
+| Role | How it is computed |
+|---|---|
+| `global_admin` | user is in any group listed in `PORTAL_AUTH_REQUIRED_GROUP` (comma list) |
+| `agency_admin` | `accessSvc.getAllowedAgencySuffixesForGroups(groups)` returns ≥1 suffix. Expected group per agency: `authentik-<AGENCY_ABBREV>-AgencyAdmin`; legacy `adminGroups` / `allowedAdminGroupIds` on the agency still honored |
+| `standard` | everything else |
+| bridge member | in `PORTAL_BRIDGE_MEMBER_GROUPS` (CloudTAK bridge injecting groups). Gets `PORTAL_BRIDGE_MEMBER_PERMISSIONS` (default `page.locate`), no admin rights |
+
+`services/authzRoles.service.js` mirrors the same logic for code that has group *names* but no request (keep the two in sync). `portalAuthEnrich.middleware.js` runs after auth for non-global admins and refreshes agency-admin scope from Authentik (`accessSvc.enrichAuthUserFromAuthentik`) so multi-agency admins see all their agencies without re-login. It is best-effort: failure falls back to header scope.
+
+`req.authentikUser` fields used everywhere: `username`, `uid`, `groups`, `isGlobalAdmin`, `isAgencyAdmin`, `allowedAgencySuffixes`, `isBridgeMember`.
+
+## Permissions
+
+`services/permissions.registry.js` defines permission ids (`page.dashboard`, `page.users`, `page.groups`, `page.templates`, `page.agencies`, `page.data_package`, `page.data_sync`, `page.email`, `page.integrations`, `page.mou`, `page.settings`, `page.channel_patch`, `page.locate`, `page.mutual_aid`, `page.audit_log`, `page.plugin_manager`, `page.cloudtak_marketplace`, `page.access_control`, …), per-role default sets, and `getRequiredPermissionsForRequest(path, method)`.
+
+Effective set (`permissions.service.js getEffectivePermissionSet`):
+
+1. auth disabled → all ids
+2. role default set
+3. + bridge-member ids
+4. + per-user `allow` overrides
+5. − per-user `deny` overrides (deny wins; saving removes any id present in both from allow)
+
+Overrides live in Postgres `permission_overrides`, read via `pgCache.caches.permissionOverrides` keyed by lower-cased username. Edit them only through `saveOverridesForUser`.
+
+Route use: `requirePermission("page.x")` in `server.js` returns 403 JSON for `/api/*` and renders `access-denied` otherwise. In views use `perm('page.x')` (set in `res.locals`).
+
+**Agency scoping is separate from permissions.** Having `page.users` does not mean access to every agency's users: agency admins are limited by `allowedAgencySuffixes` inside route/service code (`accessSvc`). When adding an endpoint that reads or mutates users, groups or agencies, enforce both the page permission and the agency scope.
+
+## Public / unauthenticated surface
+
+Two lists must agree: `PUBLIC_PATHS` + `isPublicPortalBypass()` in `server.js` and the path checks in `portalAuth.middleware.js`. They cover request-access, tokenized access-request review and MOU external signing (`/request-access/...` so Caddy's public bypass matches), locator share pages (`/locate/:slug`, `/api/public/locate/*`), `/public/atak.apk`, `/api/system/health`, `/api/qr/download`, plugin/ATAK/Beacon downloads.
+
+## User agreement (MOU) gate
+
+After auth, non-global-admins who have not accepted the current user agreement are blocked (423 for API, redirect to `/dashboard` or `/setup-my-device`) except exempt paths. Acceptance is per session (`userAgreementSession.service.js`). Details in [mou-mutual-aid-locate.md](mou-mutual-aid-locate.md).
+
+## Hidden / locked accounts
+
+`USERS_ACTIONS_HIDDEN_PREFIXES` / `GROUPS_ACTIONS_HIDDEN_PREFIXES` (settings): usernames/groups with those prefixes get no action buttons in the UI **and** mutating API calls are rejected (`users.service.js`, `groups.service.js`). `portalHidden.util.js` and the worker's hidden-prefix migration mark them in directory attributes. `activeUserGate.service.js` blocks inactive users.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| 401 "Authentication required…" | no `X-Authentik-Username` (proxy not forwarding) | check Caddy forward_auth header copy list |
+| Everyone is admin | `PORTAL_AUTH_ENABLED` false | set it true |
+| Admin sees "access denied" on one page | per-user deny override or role default lacks the id | Access Control page / `describeEffectiveForUser` |
+| Agency admin sees too few agencies | admin group name not `authentik-<ABBREV>-AgencyAdmin` or enrich failed | check group names; enrich errors are swallowed |
+| New public page demands login | not in both public lists | add to `isPublicPortalBypass` and `portalAuth` |
+
+## Where the code lives
+
+`services/portalAuth.middleware.js`, `portalAuthEnrich.middleware.js`, `authzRoles.service.js`, `access.service.js`, `permissions.service.js`, `permissions.registry.js`, `activeUserGate.service.js`, `routes/accessControl.routes.js`, `views/access-control.ejs`.

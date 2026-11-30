@@ -1,0 +1,51 @@
+# MOU / user agreement, Mutual Aid, Locator
+
+Three feature areas that share the same storage pattern (`pgCache` JSON-ish stores in Postgres, files under `data/`) and email/audit plumbing.
+
+## MOU and user agreement
+
+Two related things in `services/mouService.js` (~3.9k lines), `mouStore.js`, `mouScheduler.js`, `mouHtmlSanitizer.js`, `routes/mou.routes.js` (~2.7k lines), views `mou_*.ejs`:
+
+- **MOU streams**: per-agreement documents (HTML or PDF) with versions, per-agency acknowledgements/signatures, views, reminders, archived docs and external sign invites. Tables `mou_streams`, `mou_acks`, `mou_views`, `mou_reminders`, `mou_archived`, `mou_sign_invites`. Files: `data/mou/{versions,signed,signatures}`. `mouStore.js` is the only file/DB access layer.
+- **User agreement**: one current agreement (`mou_user_agreement`, `getCurrentUserAgreement`) that every non-global-admin must accept. Enforced by the gate in `server.js` ([auth-and-permissions.md](auth-and-permissions.md)); acceptance cached per session (`userAgreementSession.service.js`). Bumping the agreement version forces re-acceptance.
+- **Agency signing modes** (`normalizeAgencySigningMode`): an agency signs in-portal as an assigned admin, or via an **external sign invite**: a single-use token link under `/request-access/mou/<token>` (public, token is the credential, so it lives under the Caddy-bypassed prefix). Invites are revoked when the stream or assignment changes (`revokeActiveSignInvitesForAgency`, `revokeSignInvitesForStream`).
+- **Sanitizing**: uploaded/authored HTML goes through `mouHtmlSanitizer.js`; size caps via `getHtmlLimitBytes`/`enforcePdfSize`. Hash of content stored (`computeSha256`) to bind a signature to a version.
+- **Scheduler** (`mouScheduler.startScheduler`, worker): sweeps every `DEFAULT_SWEEP_HOURS` (6) and sends reminder/assignment emails (`shouldSendMouEmails`, recipients from agency-admin and global-admin group lookups).
+- `isEnabled()` gates the whole feature; most functions call `requireEnabled()`.
+
+Rule: signature/ack records are evidence. Never rewrite or delete them in a migration without keeping the archived copy.
+
+## Mutual Aid
+
+Temporary deployments that create a short-lived user + group so an outside team can join TAK (`services/mutualAid.service.js`, `mutualAid.store.js`, `mutualAid.status.js`, `routes/mutualAid.routes.js`, `views/mutual-aid.ejs`; table `mutual_aid`, cached in `pgCache.caches.mutualAid`).
+
+- A deployment has a type (with "sub" types for linked additional users, `isSubMutualAidType`), a title that becomes the username base (`buildMutualAidUsername`, numbered via `allocateNumberedUsernames`) and group name (`buildGroupName`), a random password, optional logo (`data/mutual-aid-logos`, public static), and an **enrollment QR** (`getOrBuildEnrollmentQr`, cached, regenerated when the group/user changes) that deep-links the TAK enrollment URL (`enrollUrlForCreds`, host from `getTakHost()` / `getTakPortalPublicUrl()`) and can embed the hosted ATAK APK link.
+- Groups can be newly created or linked to an existing group (`groupMode`, `groupWasCreated`). **Only groups the workflow created may be deleted with the deployment** (`listCreatedGroupItems`).
+- Linked sub-deployments share a group master (`findGroupMasterItem`); `syncLinkedSubDeployments` propagates changes.
+- **Expiration**: `initExpirationScheduler()` (worker) sets in-memory timers per item (`scheduleExpiration`, `handleExpirationFire`); timers are best-effort, so on start every item is rescheduled from persisted expiry. Expiry disables/removes the temporary users.
+- **Activity status** (`mutualAid.status.js`) is derived from unrevoked TAK client certificates. A failed cert listing must be reported as unknown, **not** as "no certificates" (`snapshot.ok !== true`).
+- Users are created through `users.service` with mutual-aid attributes (`mutual_aid`, `mutual_aid_type`, `mutual_aid_group` columns in `users`).
+
+## Locator (missing-person share links)
+
+`routes/locate.routes.js` (+ `locate-legacy.routes.js`), public handlers in `server.js` (`handlePublicLocatePing`, `handlePublicLocateClientConfig`, `handlePublicLocateStopSharing`), services `locators.service.js`, `locatorAccess`, `locatorForm`, `locatorCot`, `locatorReport`, `locateConfig`; tables `locators`, `locator_pings`.
+
+- An admin creates a locator with a **slug**; the public page `/locate/:slug` (no login) collects consent/form data and posts location pings to `/api/public/locate/:slug/ping` (CORS via `publicLocateApiCors`). Public pages and these APIs are in the public-bypass list.
+- Pings are stored (history capped at `HISTORY_CAP_PER_LOCATOR` = 5000) and published as CoT (`locatorCot`) on the portal TLS stream so the subject appears on TAK maps; optional mission drops.
+- `locatorReport.service.js` builds an after-action PDF (pdfkit) with a tile map (OSM/satellite tile fetches via `guardedFetch`, max 12 tiles) and ping history.
+- A CloudTAK bridge can reach `/api/locate/user-agreement*` without a portal session (exempt from the agreement gate).
+- Sharing is revocable (`stop-sharing`). Treat locator data as sensitive: no logging of coordinates or subject names.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Users stuck on setup-my-device / 423 | unaccepted current user agreement | accept it; check `getCurrentUserAgreement` and `isEnabled` |
+| External MOU link says not found | invite revoked/used or token under wrong prefix | `getSignInviteByToken`, `getActiveSignInviteForAgency` |
+| Mutual-aid item shows no users active | cert listing failed (unknown) | `mutualAid.status.js` handling |
+| Mutual-aid expiry did not fire | worker restarted and item not rescheduled | `initExpirationScheduler` on start |
+| Locator page asks for login | route not in public bypass | `isPublicPortalBypass` |
+
+## Where the code lives
+
+MOU: `mouService.js`, `mouStore.js`, `mouScheduler.js`, `mouHtmlSanitizer.js`, `userAgreementSession.service.js`, `routes/mou.routes.js`. Mutual aid: `mutualAid.*`, `routes/mutualAid.routes.js`. Locator: `locator*.js`, `locators.service.js`, `routes/locate*.routes.js`, `views/locate*.ejs`.

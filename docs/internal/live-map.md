@@ -1,0 +1,49 @@
+# Live map, geofences, channel patch, locators' CoT
+
+The map is the most performance-sensitive area. Pipeline: **TAK Server CoT → `cotStream` (server memory) → `mapMeta` enrichment → `mapRender` GeoJSON/diffs → SSE → browser Web Worker store → MapLibre**.
+
+## Server side
+
+- `services/cotStream.service.js` keeps one TLS connection to TAK Server as the portal's webadmin identity (reconnect backoff 2–30 s). It parses CoT into `markers` (a `Map` by UID), sweeps stale markers every 5 s (`cotStale.util.js`), batches SSE output (`SSE_BATCH_MS` 400) to `subscribers`, and keeps a **bounded** raw-CoT cache (`MAP_COT_RAW_CACHE_MAX`, 500) served lazily by `GET /api/map/cot-raw`. Do not store raw XML on the hot marker object. Other services hook in through `cotProcessedListeners` (geofence, channel patch).
+- `mapMeta.service.js` resolves which **channels/groups** a marker belongs to: portal group catalog + TAK subscription index (by callsign/username/uid, refreshed every 30 s from `takMetrics.getSubscriptionsAll`), connection-UID → publish groups (flow tags), data-feed filter groups, federation token groups. Unresolvable markers go to the internal `__unassigned__` channel (hidden from the channel list).
+- `mapRender.service.js` builds GeoJSON and applies **visibility filtering per viewer** (agency scope via `dataSyncAccess`/group rules; `GEOJSON_CACHE_MS` optional cache). Viewport endpoint: `POST /api/map/geojson/viewport`.
+- Icons: `mapIcon.service.js` + `mapIcon.resolve.js` resolve CoT type/usericon to bundled CloudTAK iconsets (`assets/map-icons/`, attribution in `ATTRIBUTION.md`) plus custom iconsets (`customIconsets.service.js`, `data/map-icon-supplement`). `mapIconRender` rasterizes (jimp via `jimpCompat.js`); military symbols via `mapMilSym.*`. Audit with `npm run audit:icons`; vendor with `npm run vendor:icons`.
+- Missions/packages overlays: `missionGeo`, `missionKml`, `missionRaster`, `missionContents.util`, `missionCotConvert.mjs`, `packageGeo.service.js`; routes `/api/map/missions*` and `/api/map/packages*`.
+- Geocode search: `geocode.service.js` and self-hosted `openaddresses.service.js` (SQLite FTS5 via `node:sqlite`; needs an OpenAddresses token; the zip is deleted after import).
+- Route guards: `requireMapAccess`, `requireLiveMapEnabled` (`LIVE_MAP_ENABLED`, default true); geofence admin endpoints are global-admin only.
+
+`GET /api/map/stream` is the SSE endpoint; `/state`, `/markers`, `/geojson` are the polling/resync endpoints.
+
+## Client side
+
+- Edit `client/map/legacy/*.js` (`map.js` is the app; `map-missions.js`, `map-packages.js`, `map-geofences.js` overlays) and `client/map/*.ts` (`main.ts` entry, `featureBuild.ts`, `labelDeclutter.ts`, `styleGate.ts`, `uidHash.ts`, `engine/` (`CotStoreClient`, `applyDiff`, `layers`), `worker/cotStore.worker.ts`).
+- `scripts/generate-map-app.mjs` transforms legacy → `client/map/ported/` (strips IIFEs, wires the hot path to `CotStoreClient`); `build-map.mjs` bundles to `public/dist/`. **Never edit `ported/` or `dist/`.** `scripts/ensure-map-built.mjs` runs before `npm start`.
+- The worker owns the marker store and computes `GeoJsonDiff`s; the main thread only applies diffs. Keep per-marker work out of the main thread.
+- Basemaps: `config/mapBasemaps.js`. Page assets/versioning: `mapPageAssets.service.js` (cache-busting).
+
+## Geofences (`geofence.engine.js`, `.store.js`, `.geometry.js`)
+
+Evaluator polls every 2.5 s using cotStream positions + subscription cache (8 s). Per fence: enter/exit → TAK group control (channel add/remove) and **enter-only** Data Sync invites. `OFFLINE_GRACE_MS` (45 s) keeps "inside" state across brief CoT/subscription drops so one-time enter actions don't refire. Actions are serialized per client UID (`clientQueues`). Fences/membership are in `geofences` / `geofence_memberships`; membership writes are debounced (~500 ms) dirty-key upserts. Runs in **web** (needs the live stream), not the worker.
+
+## Channel patch (`channelPatch.engine.js`, `.store.js`, `channelPatchAccess`, `channelPatchDataSync`)
+
+Rebroadcasts CoT across selected channels (bidirectional mesh, or unidirectional sources → destinations; `resolveFlowEnds`). Patched CoT is written on the webadmin stream. Design constraint: **one stable clone per source UID** (`…callsign.takportal.<srcUid>`) whose event lists every destination group; never reuse the EUD's UID and never mint a UID per destination (TAK/ATAK would show duplicates or treat webadmin as a second client instance). Endpoint/flow-tags are stripped from the copy; own echoes (`__takportal_patch`, `__takportal_bridge` tags) are ignored. Max 32 destinations per event; runtime state flushed every 5 s. Patch rows: `channel_patches`.
+
+## Locator CoT (`locatorCot.service.js`)
+
+Publishes live locator positions as EUD-style SA on the same TLS stream, optionally dropping into missions. See [mou-mutual-aid-locate.md](mou-mutual-aid-locate.md).
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Map empty, no errors | `LIVE_MAP_ENABLED` false, TAK bypassed/unconfigured, or TLS stream down | check `[cotStream]` logs, `/api/map/state` |
+| Markers in wrong/Unassigned channel | subscription index stale or flow tag unresolved | `mapMeta` refresh (30 s); check federation groups |
+| Duplicate contacts after channel patch | UID reuse regression | keep one clone per source UID |
+| Geofence fires repeatedly | membership grace too short / store flush lost | `OFFLINE_GRACE_MS`, `geofence.store` |
+| Map JS change has no effect | forgot `npm run build:map` or edited `ported/` | rebuild; edit `legacy/` |
+| Memory growth | raw CoT cache unbounded or per-marker raw XML | `MAP_COT_RAW_CACHE_MAX` |
+
+## Where the code lives
+
+`services/cotStream.service.js`, `mapMeta`, `mapRender`, `mapIcon*`, `mapMilSym.*`, `geofence.*`, `channelPatch.*`, `routes/map.routes.js`, `routes/channel-patch.routes.js`, `client/map/**`, `scripts/generate-map-app.mjs`, `scripts/build-map.mjs`, tests `map*.test.js`, `cotStream*.test.js`, `geofence*.test.js`, `channelPatch.*.test.js`, `mapPerfSoak.test.js`.
