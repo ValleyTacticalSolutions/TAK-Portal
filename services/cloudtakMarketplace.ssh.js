@@ -7,6 +7,7 @@ const { Client, utils: sshUtils } = require("ssh2");
 const { getString, getInt, getBool } = require("./env");
 const takSshSvc = require("./takSsh.service");
 const settingsSvc = require("./settings.service");
+const cryptoSecrets = require("./cryptoSecrets");
 
 const DATA_SSH_DIR = path.join(__dirname, "..", "data", "ssh");
 const DEFAULT_CLOUDTAK_KEY = path.join(DATA_SSH_DIR, "cloudtak_ssh_ed25519");
@@ -229,6 +230,12 @@ async function onboardWithPassword({ host, port, username, password, keyType }) 
     throw new Error(result.message || "Could not log in with that password to install the SSH key.");
   }
 
+  // Give the Marketplace a way to run privileged steps on THIS host: install the fixed-verb
+  // helper with a sudoers grant for only that helper, using the password just entered.
+  // (The TAK Server SSH setup does this for the TAK host only; its sudo password belongs to
+  // that host and must never be tried here.)
+  const priv = await installCloudtakMarketplaceHelper({ host: h, port: sshPort, username: u, password: p });
+
   const current = settingsSvc.getSettings() || {};
   settingsSvc.saveSettings({
     ...current,
@@ -238,13 +245,73 @@ async function onboardWithPassword({ host, port, username, password, keyType }) 
     CLOUDTAK_SSH_USER: u,
     CLOUDTAK_SSH_PRIVATE_KEY_PATH: keyStatus.privateKeyPath,
     CLOUDTAK_SSH_PUBLIC_KEY_PATH: keyStatus.publicKeyPath,
+    // Saved only when sudo accepted it, encrypted, and only for the CloudTAK host.
+    CLOUDTAK_SSH_SUDO_PASSWORD: priv.ok ? cryptoSecrets.encryptSecret(p) : "",
   });
 
   return {
     ok: true,
     keyStatus: getLocalKeyStatus(),
-    message: "SSH key generated and installed on the CloudTAK host.",
+    privilegeOk: priv.ok,
+    message: priv.ok
+      ? "SSH key generated and installed on the CloudTAK host. Marketplace helper installed and granted in sudoers."
+      : "SSH key generated and installed on the CloudTAK host, but the Marketplace helper could not be installed (" +
+        priv.message +
+        "). Installs that need root will fail until this user can use sudo with this password.",
   };
+}
+
+const CLOUDTAK_MP_HELPER_SUDOERS = "/etc/sudoers.d/tak-portal-mp-helper";
+
+function marketplaceHelperPath() {
+  return takSshSvc.TAK_PORTAL_MARKETPLACE_HELPER || "/usr/local/libexec/tak-portal/marketplace-helper";
+}
+
+/** Bash run as root: install the marketplace helper and a sudoers grant for only that helper. */
+function cloudtakHelperInstallScript(user) {
+  if (!/^[A-Za-z_][A-Za-z0-9_.-]{0,31}$/.test(String(user || ""))) throw new Error("Unsupported SSH username for sudoers.");
+  const helper = marketplaceHelperPath();
+  const helperB64 = Buffer.from(takSshSvc.readMarketplaceHelperSource(), "utf8").toString("base64");
+  return [
+    "set -euo pipefail",
+    `HELPER='${helper}'`,
+    'mkdir -p "$(dirname "$HELPER")"',
+    `echo '${helperB64}' | base64 -d > "$HELPER"`,
+    'chmod 755 "$HELPER"',
+    'chown root:root "$HELPER" 2>/dev/null || true',
+    'TMP="$(mktemp)"',
+    `printf '%s\\n' 'Defaults:${user} !requiretty' '${user} ALL=(root) NOPASSWD: ${helper}' > "$TMP"`,
+    'chmod 440 "$TMP"',
+    'if command -v visudo >/dev/null 2>&1; then visudo -cf "$TMP"; fi',
+    `mv "$TMP" '${CLOUDTAK_MP_HELPER_SUDOERS}'`,
+    "echo CTAK_HELPER_INSTALLED",
+  ].join("\n");
+}
+
+/** Install the helper over a password login. Returns { ok, message }. Never throws. */
+async function installCloudtakMarketplaceHelper({ host, port, username, password }) {
+  try {
+    const b64 = Buffer.from(cloudtakHelperInstallScript(username), "utf8").toString("base64");
+    const safePass = quoteForSingleQuotedShell(String(password || ""));
+    const cmd = `printf '%s\\n' '${safePass}' | sudo -S -p '' bash -c 'echo ${b64} | base64 -d | bash'`;
+    const res = await execOverSsh({ host, port, username, password, readyTimeout: 15000, tryKeyboard: true }, cmd, 90000);
+    if (/CTAK_HELPER_INSTALLED/.test(String((res && res.stdout) || ""))) return { ok: true, message: "" };
+    const why = String((res && (res.stderr || res.message)) || "sudo failed").replace(/\s+/g, " ").trim().slice(0, 200);
+    return { ok: false, message: why || "sudo failed" };
+  } catch (err) {
+    return { ok: false, message: (err && err.message) || String(err) };
+  }
+}
+
+/** Sudo password for the CloudTAK host (decrypted), or "". Never the TAK Server password. */
+function cloudtakSudoPassword() {
+  const stored = String((settingsSvc.getSettings() || {}).CLOUDTAK_SSH_SUDO_PASSWORD || "").trim();
+  if (!stored) return "";
+  try {
+    return cryptoSecrets.decryptSecret(stored);
+  } catch (_) {
+    return "";
+  }
 }
 
 function useTakSsh() {
@@ -1120,9 +1187,12 @@ async function testConnection() {
       };
     }
   }
+  const privilege = await checkMarketplacePrivilege(cfg);
   return {
     ok: true,
-    message: "SSH connected.",
+    message: privilege.ok ? "SSH connected." : "SSH connected. WARNING: " + privilege.message,
+    privilege: privilege.method,
+    privilegeOk: privilege.ok,
     host: cfg.host,
     username: cfg.username,
     source: cfg.source,
@@ -1134,6 +1204,50 @@ async function testConnection() {
       "api",
     composeFile: detected.composeFile || "",
   };
+}
+
+/**
+ * Bash probe: can this SSH user run the marketplace helper as root without a password?
+ * `sudo -n -l <cmd>` only asks whether the grant exists; it runs nothing and does not
+ * produce "incorrect password" or "command not allowed" mail to root.
+ */
+function privilegeProbeScript() {
+  const helper = shellQuote(marketplaceHelperPath());
+  return [
+    `H=${helper}`,
+    'if [ "$(id -u)" = "0" ]; then echo PRIV=root; exit 0; fi',
+    'if [ ! -x "$H" ]; then echo PRIV=no-helper; exit 0; fi',
+    'if sudo -n -l "$H" >/dev/null 2>&1; then echo PRIV=helper; else echo PRIV=not-granted; fi',
+  ].join("\n");
+}
+
+/**
+ * What the Marketplace can use for root steps on the SSH host. Returns { ok, method, message }.
+ * method: root | helper | password | none. A saved sudo password for the CloudTAK host also
+ * counts (it is checked by sudo itself at install time, never probed here).
+ */
+async function checkMarketplacePrivilege(cfg) {
+  let state = "";
+  try {
+    const res = await runCommand(`bash -c ${shellQuote(privilegeProbeScript())}`, 15000);
+    const m = String((res && res.stdout) || "").match(/^PRIV=([a-z-]+)$/m);
+    state = m ? m[1] : "";
+  } catch (_) {
+    state = "";
+  }
+  if (state === "root") return { ok: true, method: "root", message: "" };
+  if (state === "helper") return { ok: true, method: "helper", message: "" };
+  const hasPassword = cfg && cfg.source === "cloudtak" ? !!cloudtakSudoPassword() : !!String(getString("TAK_SSH_SUDO_PASSWORD", "") || "").trim();
+  if (hasPassword) return { ok: true, method: "password", message: "" };
+  const why = state === "no-helper"
+    ? "the Marketplace helper is not installed on this host"
+    : state === "not-granted"
+      ? "the Marketplace helper is not granted in sudoers for this user"
+      : "TAK Portal could not check sudo on this host";
+  const fix = cfg && cfg.source === "cloudtak"
+    ? " Re-enter the password and use Save SSH, generate key, and test to set it up."
+    : " Re-run the TAK Server SSH handshake to set it up.";
+  return { ok: false, method: "none", message: "Installs that need root will fail: " + why + " and no sudo password is saved." + fix };
 }
 
 function resolvedCheckoutPath() {
@@ -1153,6 +1267,11 @@ module.exports = {
   getLocalKeyStatus,
   ensureCloudtakSshKeyPair,
   onboardWithPassword,
+  cloudtakSudoPassword,
+  cloudtakHelperInstallScript,
+  installCloudtakMarketplaceHelper,
+  privilegeProbeScript,
+  checkMarketplacePrivilege,
   runCommand,
   runBashScript,
   uploadUtf8,

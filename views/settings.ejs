@@ -5462,7 +5462,7 @@
                     <span>SSH password</span>
                     <span class="settings-help-tip">
                       <button type="button" class="settings-help-btn" aria-label="Help" aria-expanded="false">?</button>
-                      <span class="settings-help-popover">Account password for the CloudTAK host. Used once to generate an SSH key and install it. Not saved.</span>
+                      <span class="settings-help-popover">Account password for the CloudTAK host. Used to install the SSH key and the Marketplace helper (sudo). Saved encrypted as this host's sudo password only if sudo accepts it.</span>
                     </span>
                   </span>
                   <div class="passwordWrap">
@@ -6431,6 +6431,7 @@
       var lines = [];
       if (prefix) lines.push(prefix);
       if (j && (j.message || j.error)) lines.push(j.message || j.error);
+      if (j && j.privilege) lines.push("Root access: " + ({ root: "logged in as root", helper: "Marketplace helper (sudoers)", password: "saved sudo password", none: "none" }[j.privilege] || j.privilege));
       if (j && j.path) lines.push("CloudTAK: " + j.path);
       if (j && j.composeService) lines.push("Service: " + j.composeService);
       if (j && j.uname) lines.push(j.uname);

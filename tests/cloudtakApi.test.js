@@ -541,6 +541,50 @@ function installFakeFetch() {
       marketplace.hostGoneCache.clear();
       installed = { plugins: {} };
 
+      // ---- A failed attempt's error-only row is not an old SSH install (no migration, no rebuild) ----
+      {
+        bundleSvc.clearCache();
+        installed = { plugins: { demo: { lastError: "No phone bundle exists for the latest version yet", dest: "demo" } } };
+        scan = { ok: true, plugins: [] };
+        plugins = [];
+        sshCalls.length = 0;
+        const r = await marketplace.tryApiInstall({ id: "job-errrow" }, plugin);
+        assert.deepStrictEqual({ via: r.via, skip: r.skipRebuild, path: r.path }, { via: "api", skip: true, path: "" });
+        assert.strictEqual(sshCalls.length, 0, "error-only row: no SSH uninstall, no rebuild");
+        assert.strictEqual(installed.plugins.demo.installMethod, "api");
+        // Uninstall with an error-only row for an API-only plugin: API path, row cleared, no SSH.
+        installed = { plugins: { demo: { lastError: "boom", dest: "demo" } } };
+        const un = await marketplace.performUninstall({ id: "job-errrow2" }, "demo", plugin);
+        assert.strictEqual(un.via, "api");
+        assert.strictEqual(installed.plugins.demo, undefined);
+        assert.strictEqual(sshCalls.length, 0);
+        // Uninstall output decides whether a rebuild is needed (lines taken from a real job log).
+        const notPresent = [
+          "CloudTAK plugin directory: /home/user/CloudTAK/app/plugins (also clearing legacy api/web paths)",
+          "WARNING: could not reclaim plugin paths; continuing and elevating per-operation",
+          "Uninstall: not present /home/user/CloudTAK/app/plugins/air-aware",
+          "Uninstall: not present /home/user/CloudTAK/api/web/plugins/air-aware",
+        ].join("\n");
+        assert.strictEqual(marketplace.uninstallChangedHost({ stdout: notPresent }), false, "nothing removed: no rebuild");
+        assert.strictEqual(marketplace.uninstallChangedHost({ stdout: notPresent + "\nRemoving plugin route plugin-air-aware.ts\nRemoved /home/user/CloudTAK/api/stateless/routes/plugin-air-aware.ts" }), true);
+        assert.strictEqual(marketplace.uninstallChangedHost({ stdout: "Uninstall: clearing /home/user/CloudTAK/app/plugins/x" }), true);
+        assert.strictEqual(marketplace.uninstallChangedHost({ stdout: "" }), true, "unknown output: rebuild (safe default)");
+        assert.match(svcSrc, /if \(loc\.changed\) \{\s*\r?\n\s*path = loc\.path;/, "migration rebuilds only when files were removed");
+        assert.match(svcSrc, /!\(un && un\.changed === false\)\) needsRebuild = true;/, "uninstall job rebuilds only when files were removed");
+      }
+
+      // ---- Elevated reclaim uses numeric uid:gid (docker fallback has no host user names) ----
+      {
+        const fnStart = svcSrc.indexOf("reclaim_cloudtak_plugin_paths() {");
+        const fnBody = svcSrc.slice(fnStart, svcSrc.indexOf("\n}", fnStart));
+        assert.ok(!/chown -R '\$me:\$grp'|chown '\$me:\$grp'|printf '%q' "\$me:\$grp"/.test(fnBody), "no name-based chown in elevated reclaim");
+        assert.ok(fnBody.includes("chown -R '$ids'"), "elevated reclaim chowns by uid:gid");
+        const idsLines = fnBody.split(/\r?\n/).filter((l) => /^\s*(ids=|case "\$ids")/.test(l)).join("\n");
+        const { spawnSync } = require("child_process");
+        const r = spawnSync("bash", ["-c", 'me=$(id -un); grp=$(id -gn)\n' + idsLines + '\necho "$ids"'], { encoding: "utf8" });
+        assert.match(r.stdout.trim(), /^\d+:\d+$/, "resolves to numeric uid:gid: " + r.stdout + r.stderr);
+      }
+
       // ---- Plugin removed from the catalog: "no longer supported" card, uninstall only ----
       {
         installed = {
@@ -605,6 +649,46 @@ function installFakeFetch() {
         // The page reloads once more when jobs finish (the job log is kept, no page reload).
         const viewSrc3 = require("fs").readFileSync(require("path").join(__dirname, "..", "views", "cloudtak-marketplace.ejs"), "utf8");
         assert.match(viewSrc3, /if \(wasBusy && !jobBusy\) window\.setTimeout\(loadAll, 1500\);/);
+      }
+
+      // ---- Separate CloudTAK SSH host: never try the TAK Server sudo password there ----
+      {
+        const saved = { ...settings };
+        const realCfg = ssh.getConnectConfig;
+        const realGetSetting = settingsSvc.get;
+        settingsSvc.get = (k, d) => (Object.prototype.hasOwnProperty.call(settings, k) ? settings[k] : d);
+        settings = { ...settings, TAK_SSH_SUDO_PASSWORD: "tak-server-password", CLOUDTAK_SSH_SUDO_PASSWORD: "" };
+        ssh.getConnectConfig = () => ({ host: "host1", username: "user", source: "cloudtak" });
+        assert.strictEqual(marketplace.marketplaceSudoPassword(), "", "CloudTAK host without its own password: none (not the TAK one)");
+        settings = { ...settings, CLOUDTAK_SSH_SUDO_PASSWORD: "enc:cloudtak-password" };
+        assert.strictEqual(marketplace.marketplaceSudoPassword(), "cloudtak-password", "CloudTAK host: its own saved password, decrypted");
+        ssh.getConnectConfig = () => ({ host: "host1", username: "user", source: "tak" });
+        assert.strictEqual(marketplace.marketplaceSudoPassword(), "tak-server-password", "Marketplace using the TAK SSH connection: TAK password");
+        ssh.getConnectConfig = realCfg;
+        settingsSvc.get = realGetSetting;
+        settings = saved;
+        // CloudTAK SSH setup installs the helper + a sudoers grant for only that helper on the CloudTAK host.
+        const script = ssh.cloudtakHelperInstallScript("user1");
+        assert.match(script, /'user1 ALL=\(root\) NOPASSWD: \/usr\/local\/libexec\/tak-portal\/marketplace-helper'/);
+        assert.ok(!/NOPASSWD: ALL/.test(script), "never NOPASSWD: ALL");
+        assert.match(script, /visudo -cf "\$TMP"/);
+        assert.match(script, /mv "\$TMP" '\/etc\/sudoers\.d\/tak-portal-mp-helper'/);
+        const b64 = script.match(/echo '([A-Za-z0-9+/=]+)' \| base64 -d > "\$HELPER"/)[1];
+        assert.strictEqual(Buffer.from(b64, "base64").toString("utf8"), require("../services/takSsh.service").readMarketplaceHelperSource(), "installs the shipped helper");
+        assert.throws(() => ssh.cloudtakHelperInstallScript("bad user; rm -rf /"), /Unsupported SSH username/);
+        const { spawnSync } = require("child_process");
+        assert.strictEqual(spawnSync("bash", ["-n"], { input: script }).status, 0, "install script parses");
+        // Setup saves the password (encrypted) only when sudo accepted it.
+        const sshSrc = require("fs").readFileSync(require("path").join(__dirname, "..", "services", "cloudtakMarketplace.ssh.js"), "utf8");
+        assert.match(sshSrc, /CLOUDTAK_SSH_SUDO_PASSWORD: priv\.ok \? cryptoSecrets\.encryptSecret\(p\) : ""/);
+        // The SSH test checks root access with `sudo -n -l` (asks about the grant, runs nothing, no mail to root).
+        const probe = ssh.privilegeProbeScript();
+        assert.match(probe, /sudo -n -l "\$H"/);
+        assert.ok(!/sudo -n true|sudo -S/.test(probe), "no probes that sudo reports as failures");
+        const pr = spawnSync("bash", ["-c", probe], { encoding: "utf8" });
+        assert.match(pr.stdout.trim(), /^PRIV=(root|no-helper|helper|not-granted)$/);
+        const settingsView = require("fs").readFileSync(require("path").join(__dirname, "..", "views", "settings.ejs"), "utf8");
+        assert.match(settingsView, /lines\.push\("Root access: "/, "SSH test shows root access");
       }
 
       // ---- infra-TAK API token import (helper `cloudtak-api`) ----

@@ -849,7 +849,19 @@ function pluginLayoutBash() {
   ].join("\n");
 }
 
+/**
+ * Sudo password for the host the Marketplace SSHes into. A dedicated CloudTAK SSH connection
+ * uses only the CloudTAK password saved by its own setup; the TAK Server password belongs to a
+ * different host and user, and trying it there only produces "incorrect password" mail to root.
+ */
 function marketplaceSudoPassword() {
+  let cfg = null;
+  try {
+    cfg = ssh.getConnectConfig();
+  } catch (_) {
+    cfg = null;
+  }
+  if (cfg && cfg.source === "cloudtak") return String(ssh.cloudtakSudoPassword() || "").trim();
   return String(getString("TAK_SSH_SUDO_PASSWORD", "") || "").trim();
 }
 
@@ -1327,7 +1339,7 @@ elevate_run() {
 }
 
 reclaim_cloudtak_plugin_paths() {
-  local me grp owner_u owner_g
+  local me grp owner_u owner_g ids
   me=$(id -un)
   grp=$(id -gn)
   # Root SSH into a takwerx-owned tree (infra-TAK re-home): reclaim as the checkout owner.
@@ -1337,13 +1349,18 @@ reclaim_cloudtak_plugin_paths() {
     me="$owner_u"
     grp="\${owner_g:-\$owner_u}"
   fi
+  # Numeric uid:gid for elevated chown: the docker fallback runs chown inside a container
+  # where the host user and group names do not exist ("chown: unknown user/group").
+  ids="$(id -u "$me" 2>/dev/null):$(getent group "$grp" 2>/dev/null | cut -d: -f3)"
+  case "$ids" in :*|*:) ids="$(id -u "$me" 2>/dev/null):$(id -g "$me" 2>/dev/null)" ;; esac
+  case "$ids" in :*|*:) ids="$me:$grp" ;; esac
   echo "Reclaiming CloudTAK plugin paths for $me — fixes root-owned leftovers from prior SSH users"
   # Install helper (takwerx) before stripping leftover NOPASSWD: ALL.
   ensure_marketplace_sudoers || true
   mkdir -p "$HOME/.cache/cloudtak-marketplace" 2>/dev/null || true
   if marketplace_helper_run reclaim "$CT" "$me" "$grp"; then
     chown -R "$me:$grp" "$HOME/.cache/cloudtak-marketplace" 2>/dev/null || \\
-      elevate_run "chown -R $(printf '%q' "$me:$grp") $(printf '%q' "$HOME/.cache/cloudtak-marketplace")" || true
+      elevate_run "chown -R $(printf '%q' "$ids") $(printf '%q' "$HOME/.cache/cloudtak-marketplace")" || true
     echo "Reclaim complete (marketplace-helper)"
     return 0
   fi
@@ -1352,7 +1369,7 @@ reclaim_cloudtak_plugin_paths() {
   # Also reclaim api/*/lib + api/test — Replay install.sh copies server files there
   # (routes alone is not enough; Permission denied on replay-player.ts is common).
   # Only mkdir plugin subdirs under an already-verified checkout (never fabricate api/).
-  if ! elevate_run "mkdir -p '$CT/app/plugins' '$CT/api/web/plugins' '$CT/app/src/plugins' '$CT/api/web/src/plugins' '$CT/api/stateless/routes' '$CT/api/stateless/lib' '$CT/api/stateful/lib' '$CT/api/test' '$CT/cloudtak-marketplace-plugins' '$HOME/.cache/cloudtak-marketplace' && chown -R '$me:$grp' '$CT/app/plugins' '$CT/api/web/plugins' '$CT/app/src/plugins' '$CT/api/web/src/plugins' '$CT/api/stateless/routes' '$CT/api/stateless/lib' '$CT/api/stateful/lib' '$CT/api/test' '$CT/cloudtak-marketplace-plugins' '$HOME/.cache/cloudtak-marketplace' && chmod -R u+rwX '$CT/app/plugins' '$CT/api/web/plugins' '$CT/app/src/plugins' '$CT/api/web/src/plugins' '$CT/api/stateless/routes' '$CT/api/stateless/lib' '$CT/api/stateful/lib' '$CT/api/test' '$CT/cloudtak-marketplace-plugins' '$HOME/.cache/cloudtak-marketplace' && { chown '$me:$grp' '$CT'/docker-compose.plugin-*.yml '$CT'/docker-compose.marketplace.yml 2>/dev/null || true; }"; then
+  if ! elevate_run "mkdir -p '$CT/app/plugins' '$CT/api/web/plugins' '$CT/app/src/plugins' '$CT/api/web/src/plugins' '$CT/api/stateless/routes' '$CT/api/stateless/lib' '$CT/api/stateful/lib' '$CT/api/test' '$CT/cloudtak-marketplace-plugins' '$HOME/.cache/cloudtak-marketplace' && chown -R '$ids' '$CT/app/plugins' '$CT/api/web/plugins' '$CT/app/src/plugins' '$CT/api/web/src/plugins' '$CT/api/stateless/routes' '$CT/api/stateless/lib' '$CT/api/stateful/lib' '$CT/api/test' '$CT/cloudtak-marketplace-plugins' '$HOME/.cache/cloudtak-marketplace' && chmod -R u+rwX '$CT/app/plugins' '$CT/api/web/plugins' '$CT/app/src/plugins' '$CT/api/web/src/plugins' '$CT/api/stateless/routes' '$CT/api/stateless/lib' '$CT/api/stateful/lib' '$CT/api/test' '$CT/cloudtak-marketplace-plugins' '$HOME/.cache/cloudtak-marketplace' && { chown '$ids' '$CT'/docker-compose.plugin-*.yml '$CT'/docker-compose.marketplace.yml 2>/dev/null || true; }"; then
     echo "WARNING: could not reclaim plugin paths; continuing and elevating per-operation" >&2
     return 0
   fi
@@ -6010,15 +6027,22 @@ async function tryApiInstall(job, plugin) {
   if (pub.proxy) appendJobLog(job.id, pub.proxy);
   appendJobLog(job.id, BUNDLE_LOAD_NOTE);
   const prev = store.readInstalled().plugins[plugin.id];
-  const viaSsh = (prev && prev.installMethod !== "api") || scanShowsPlugin(plugin);
+  // Only a real install counts: a failed attempt leaves an error-only row (lastError, no
+  // installedAt/sha) that must not trigger an SSH "migration" and a CloudTAK rebuild.
+  const viaSsh = (isMarketplaceInstalledRecord(prev) && prev.installMethod !== "api") || scanShowsPlugin(plugin);
   let path = "";
   let composeService = "";
   if (viaSsh) {
     appendJobLog(job.id, "Moving this plugin from the old SSH install to the API: removing the old files.");
     try {
       const loc = await performUninstall(job, plugin.web.dest, plugin, { keepBundle: true });
-      path = loc.path;
-      composeService = loc.composeService;
+      // Rebuild only when the uninstall actually removed something from the checkout.
+      if (loc.changed) {
+        path = loc.path;
+        composeService = loc.composeService;
+      } else {
+        appendJobLog(job.id, "Nothing from the old install was left on the host, so CloudTAK does not need a rebuild.");
+      }
     } catch (err) {
       appendJobLog(
         job.id,
@@ -6254,7 +6278,8 @@ async function performUninstall(job, dest, plugin, opts = {}) {
     : jobPluginId && rows[jobPluginId]
       ? jobPluginId
       : Object.keys(rows).find((id) => rows[id] && String(rows[id].dest || "") === dest) || "";
-  const before = rowId ? rows[rowId] : null;
+  // An error-only row (failed attempt) is not an install: keep it only so it gets cleared.
+  const before = rowId && isMarketplaceInstalledRecord(rows[rowId]) ? rows[rowId] : null;
   const apiOnly = !!plugin && cloudtakBundle.installPath(plugin) === "api";
   const bundleName = (before && before.bundleName) || (apiOnly && plugin.bundle.name) || "";
   if (!opts.keepBundle && bundleName && cloudtakApi.isConfigured()) {
@@ -6268,9 +6293,9 @@ async function performUninstall(job, dest, plugin, opts = {}) {
   // API-only plugins with nothing on the host: no SSH and no rebuild.
   if ((before && before.installMethod === "api") || (apiOnly && !opts.keepBundle && !before && !scanShowsPlugin(plugin))) {
     const rec = store.readInstalled();
-    delete rec.plugins[rowId];
+    if (rowId) delete rec.plugins[rowId];
     store.writeInstalled(rec);
-    return { path: "", composeService: "", via: "api" };
+    return { path: "", composeService: "", via: "api", changed: false };
   }
   const loc = await ensureCheckoutPath();
   if (!loc.ok) throw new Error(loc.message || "CloudTAK path not found");
@@ -6289,7 +6314,7 @@ async function performUninstall(job, dest, plugin, opts = {}) {
   const routeGuess = guessPluginRouteFiles(runtimeId, dest, [...extraRoutes, ...installedRoutes]);
   appendJobLog(job.id, `Removing ${dest} from the CloudTAK plugins directory`);
   await stageMarketplaceHelperSource(job.id);
-  await runLoggedScript(
+  const result = await runLoggedScript(
     job.id,
     uninstallRemoteScript(loc.path, dest, routeGuess, runtimeId, { composeService: loc.composeService }),
     5 * 60 * 1000
@@ -6303,7 +6328,22 @@ async function performUninstall(job, dest, plugin, opts = {}) {
     }
   }
   store.writeInstalled(rec);
-  return { path: loc.path, composeService: loc.composeService || ssh.resolvedComposeService() };
+  return {
+    path: loc.path,
+    composeService: loc.composeService || ssh.resolvedComposeService(),
+    changed: uninstallChangedHost(result),
+  };
+}
+
+/**
+ * True when the uninstall script removed or ran something on the host (so the CloudTAK image
+ * must be rebuilt to stop shipping it). "Uninstall: not present" lines alone mean nothing
+ * changed. Unknown output (no stdout) counts as changed, the safe default.
+ */
+function uninstallChangedHost(result) {
+  const out = String((result && result.stdout) || "");
+  if (!out.trim()) return true;
+  return /^(Removed \/|Uninstall: clearing |Removing plugin route |Cleaning plugin runtime|Found install\.sh)/m.test(out);
 }
 
 function rebuildTimeoutMs() {
@@ -6465,7 +6505,8 @@ async function runChangeBatch(jobs) {
         const un = await performUninstall(job, dest, plugin);
         // API-only removals need no host rebuild and carry no checkout path.
         if (un && un.path) lastLoc = un;
-        if (!(un && un.via === "api")) needsRebuild = true;
+        // Rebuild only when files actually left the checkout (not for API-only or "not present").
+        if (!(un && un.via === "api") && !(un && un.changed === false)) needsRebuild = true;
       } else if (job.kind === "cleanup") {
         const c = await performCleanup(job);
         if (c && c.path) lastLoc = c;
@@ -7082,11 +7123,13 @@ module.exports = {
   remoteMinCloudtakForPlugin,
   updateBlockedMessage,
   tryApiInstall,
+  marketplaceSudoPassword,
   tryHybridUiOnlyUpdate,
   hostInputPaths,
   remoteHostShaForPlugin,
   remoteHostShaCache,
   hostHalfGoneAtRelease,
+  uninstallChangedHost,
   hostGoneCache,
   effectivePlugin,
   mergeCatalogPlugin,

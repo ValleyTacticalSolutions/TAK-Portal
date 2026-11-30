@@ -460,7 +460,9 @@ router.post("/ssh/setup", async (req, res) => {
     res.json({
       ok: true,
       testPassed: true,
-      message: handshake.message,
+      message: handshake.message + (test.privilegeOk === false ? " " + test.message : ""),
+      privilege: test.privilege,
+      privilegeOk: test.privilegeOk,
       host: test.host,
       username: test.username,
       uname: test.uname,
