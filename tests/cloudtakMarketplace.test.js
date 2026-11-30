@@ -1858,3 +1858,42 @@ assertOnboardValidation()
   }
   fs.rmSync(tmp, { recursive: true, force: true });
 }
+
+// Orphaned plugin container (overlay already gone, e.g. "Found orphan containers (cloudtak-print)"):
+// uninstall removes the catalog's declared service by compose labels; CloudTAK core services never.
+{
+  const { spawnSync } = require("child_process");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ctm-orphan-"));
+  const stack = path.join(tmp, "CloudTAK");
+  fs.mkdirSync(stack);
+  fs.writeFileSync(path.join(stack, "docker-compose.yml"), "services:\n  api:\n    image: x\n");
+  const bin = path.join(tmp, "bin");
+  fs.mkdirSync(bin);
+  const log = path.join(tmp, "cli.log");
+  fs.writeFileSync(
+    path.join(bin, "docker"),
+    `#!/bin/bash\necho "$*" >> "${log}"\ncase "$1" in ps) echo cid-1 ;; inspect) echo sha256:img-1 ;; esac\n`,
+    { mode: 0o755 }
+  );
+  fs.writeFileSync(log, "");
+  const r = spawnSync("bash", ["-c", `${marketplace.pluginRuntimeCleanupBash()}\ncleanup_plugin_runtime print "${stack}" "cloudtak-print api cloudtak-api bad;name"`], {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    encoding: "utf8",
+  });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const calls = fs.readFileSync(log, "utf8");
+  assert.match(calls, /ps -a -q --filter label=com\.docker\.compose\.project\.working_dir=.* --filter label=com\.docker\.compose\.service=cloudtak-print/);
+  assert.match(calls, /^rm -f cid-1$/m, "orphaned plugin container removed");
+  assert.match(calls, /^rmi sha256:img-1$/m, "its image removed");
+  assert.match(r.stdout, /Removing plugin container cloudtak-print \(cid-1\)/);
+  assert.ok(!/service=(api|cloudtak-api)\b/.test(calls), "CloudTAK core services are never touched");
+  assert.ok(!/bad;name/.test(calls), "unsafe service names are skipped");
+  // Uninstall passes the catalog's declared services; reinstall passes the compose service hint.
+  const un = marketplace.uninstallRemoteScript("/root/CloudTAK", "print", [], "print", { pluginServices: ["cloudtak-print", "x;y"] });
+  assert.match(un, /^PLUGIN_SVCS='cloudtak-print'$/m);
+  assert.match(un, /cleanup_plugin_runtime "\$ID" "\$CT" "\$PLUGIN_SVCS"/);
+  const svcSrc = fs.readFileSync(path.join(__dirname, "..", "services", "cloudtakMarketplace.service.js"), "utf8");
+  assert.match(svcSrc, /'cleanup_plugin_runtime "\$plugin_id" "\$target_ct" "\$compose_svc_hint"'/);
+  assert.match(svcSrc, /pluginServices: pluginComposeServices\(plugin, installedRow\)/);
+  fs.rmSync(tmp, { recursive: true, force: true });
+}

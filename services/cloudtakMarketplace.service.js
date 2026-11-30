@@ -3798,9 +3798,35 @@ function pluginCspBash() {
 
 function pluginRuntimeCleanupBash() {
   return [
+    // Remove containers of the plugin's declared compose services in this CloudTAK stack, found by
+    // compose labels (project working dir + service), so a container left running after its overlay
+    // was deleted still goes away. CloudTAK's own services are never touched.
+    "remove_declared_plugin_containers() {",
+    '  local stack="$1" svcs="$2" svc cids cid img',
+    '  [ -n "$stack" ] && [ -n "$svcs" ] || return 0',
+    "  command -v docker >/dev/null 2>&1 || declare -F docker >/dev/null 2>&1 || return 0",
+    "  for svc in $svcs; do",
+    '    case "$svc" in',
+    "      api|events|media|store|postgis|tiles|db|caddy|cloudtak-api|cloudtak-events|cloudtak-media|cloudtak-store|cloudtak-postgis|cloudtak-tiles) continue ;;",
+    "    esac",
+    '    case "$svc" in *[!A-Za-z0-9._-]*|"") continue ;; esac',
+    '    cids=$(docker ps -a -q --filter "label=com.docker.compose.project.working_dir=$stack" --filter "label=com.docker.compose.service=$svc" 2>/dev/null || true)',
+    "    for cid in $cids; do",
+    '      [ -n "$cid" ] || continue',
+    "      img=$(docker inspect -f '{{.Image}}' \"$cid\" 2>/dev/null || true)",
+    '      echo "Removing plugin container $svc ($cid)"',
+    '      docker rm -f "$cid" >/dev/null 2>&1 || echo "WARNING: could not remove plugin container $svc ($cid)" >&2',
+    '      if [ -n "$img" ]; then docker rmi "$img" >/dev/null 2>&1 || true; fi',
+    "    done",
+    "  done",
+    "  return 0",
+    "}",
     "cleanup_plugin_runtime() {",
     '  local plugin_id="$1"',
     '  local target_ct="$2"',
+    // Optional: the plugin's own compose services from the catalog (e.g. cloudtak-print). Their
+    // containers are removed even when the overlay file is already gone (orphaned container).
+    '  local declared_svcs="${3:-}"',
     '  [ -n "$plugin_id" ] || return 0',
     "  local d STACK CF OVERRIDE SVCS svc cids cid img IMGS",
     '  STACK=""',
@@ -3818,6 +3844,7 @@ function pluginRuntimeCleanupBash() {
     "  done",
     '  OVERRIDE="$STACK/docker-compose.plugin-$plugin_id.yml"',
     '  PERSIST_DIR="$STACK/cloudtak-marketplace-plugins/$plugin_id"',
+    '  remove_declared_plugin_containers "$STACK" "$declared_svcs"',
     '  if [ ! -f "$OVERRIDE" ] && [ ! -d "$PERSIST_DIR" ]; then return 0; fi',
     '  echo "Cleaning plugin runtime for $plugin_id"',
     '  if [ -n "$CF" ] && [ -f "$OVERRIDE" ]; then',
@@ -3992,7 +4019,7 @@ function pluginRuntimeExtrasBash() {
     // Child bash does not inherit install-shell docker()/elevate_run — redefine them.
     pluginRuntimePrivilegeBash(),
     pluginRuntimeCleanupBash(),
-    'cleanup_plugin_runtime "$plugin_id" "$target_ct"',
+    'cleanup_plugin_runtime "$plugin_id" "$target_ct" "$compose_svc_hint"',
     "find_stack() {",
     '  local d',
     '  for d in "$target_ct" "$(dirname "$target_ct")"; do',
@@ -5442,6 +5469,21 @@ function guessPluginRouteFiles(pluginId, dest, extra) {
   return files;
 }
 
+/** Compose service names a plugin runs (catalog composeService + sidecar services, or what the install recorded). */
+function pluginComposeServices(plugin, row) {
+  const out = [];
+  const add = (v) => {
+    const s = String(v || "").trim();
+    if (s && !out.includes(s)) out.push(s);
+  };
+  if (plugin) {
+    add(plugin.composeService);
+    for (const sc of Array.isArray(plugin.sidecars) ? plugin.sidecars : []) if (sc && typeof sc === "object") add(sc.service);
+  }
+  for (const svc of (row && Array.isArray(row.composeServices) && row.composeServices) || []) add(svc);
+  return out;
+}
+
 function uninstallRemoteScript(ct, dest, routeFiles, pluginId, options = {}) {
   const destName = String(dest || "").trim();
   const id = String(pluginId || "").trim();
@@ -5450,9 +5492,14 @@ function uninstallRemoteScript(ct, dest, routeFiles, pluginId, options = {}) {
     .map((f) => `remove_plugin_tree "$CT/api/stateless/routes/${f}" || true`)
     .join("\n");
   const apiSvc = String((options && options.composeService) || "api").trim() || "api";
+  // The plugin's own compose services (catalog composeService / sidecars), safe names only.
+  const pluginSvcs = (Array.isArray(options && options.pluginServices) ? options.pluginServices : [])
+    .map((x) => String(x || "").trim())
+    .filter((x) => /^[A-Za-z0-9._-]+$/.test(x));
   return `
 set -euo pipefail
 CT=${ssh.shellQuote(ct)}
+PLUGIN_SVCS=${ssh.shellQuote(pluginSvcs.join(" "))}
 DEST=${ssh.shellQuote(dest)}
 ID=${ssh.shellQuote(id)}
 CT_COMPOSE_SVC=${ssh.shellQuote(apiSvc)}
@@ -5483,7 +5530,7 @@ remove_plugin_copied_routes() {
 }
 UNINSTALL_FAILED=0
 if [ -n "$ID" ]; then
-  cleanup_plugin_runtime "$ID" "$CT" || true
+  cleanup_plugin_runtime "$ID" "$CT" "$PLUGIN_SVCS" || true
   # Overlay update only; api recreate happens with the deferred CloudTAK rebuild (#146).
   apply_plugin_csp "$ID" "$CT" "$CT_COMPOSE_SVC" "" 1 1 || true
   CACHE="$HOME/.cache/cloudtak-marketplace/$ID"
@@ -6239,6 +6286,7 @@ async function performInstall(job, catalogPlugin) {
     repo: plugin.repo,
     ref: plugin.ref,
     ...(routeFiles.length ? { routeFiles } : {}),
+    ...(pluginComposeServices(plugin).length ? { composeServices: pluginComposeServices(plugin) } : {}),
   };
   store.writeInstalled(rec);
   const webRemoved = await publishBundleAfterSshInstall(job, plugin, loc.path).catch(() => false);
@@ -6316,7 +6364,10 @@ async function performUninstall(job, dest, plugin, opts = {}) {
   await stageMarketplaceHelperSource(job.id);
   const result = await runLoggedScript(
     job.id,
-    uninstallRemoteScript(loc.path, dest, routeGuess, runtimeId, { composeService: loc.composeService }),
+    uninstallRemoteScript(loc.path, dest, routeGuess, runtimeId, {
+      composeService: loc.composeService,
+      pluginServices: pluginComposeServices(plugin, installedRow),
+    }),
     5 * 60 * 1000
   );
   const rec = store.readInstalled();
