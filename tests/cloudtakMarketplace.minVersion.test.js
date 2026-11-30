@@ -131,7 +131,7 @@ assert.strictEqual(m.updateBlockedMessage("", "14.2.0"), "", "unknown server ver
   }
   for (const id of ["dispatcher", "crosstak"]) assert.strictEqual(byId(id).bundle, null, id + " ships only a source tarball: no bundle");
   // Every catalog plugin's install path is pinned here. Adding or moving a plugin means updating this table
-  // (see docs/cloudtak-marketplace.md), so a catalog edit can never change a path by accident.
+  // (see docs/internal/cloudtak-marketplace.md), so a catalog edit can never change a path by accident.
   const expectedPaths = {
     livewx: "api", "rubber-sheet": "api", measure: "api",
     "quick-point-dropper": "hybrid", "sidebar-configurator": "hybrid", "terrain-data-downloader": "hybrid", "air-aware": "api",

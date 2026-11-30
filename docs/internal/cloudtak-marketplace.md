@@ -122,7 +122,10 @@ All Marketplace changes run as jobs in one batch (`runChangeBatch()`). Uninstall
 1. Needs a CloudTAK API connection, CloudTAK ≥ 14.2.0, and the plugin's own minimum CloudTAK version if it declares one. Otherwise the job fails with "Nothing was changed". It never falls back to SSH.
 2. Find the release asset, download it, check it, upload it (`POST /api/plugin/bundle`) and enable it. If CloudTAK says this version is already uploaded, that counts as success.
 3. Apply `proxy.origins`.
-4. **Migration:** when `installed.json` shows an older SSH install, or the host scan shows the plugin on disk, remove those old files over SSH. This only runs after a successful publish, so a failed publish never removes anything. If SSH is unavailable the job still succeeds, and the log names the old folder to remove from the CloudTAK checkout by hand (then rebuild CloudTAK). A rebuild happens only when this step ran.
+4. **Migration:** when `installed.json` shows an older SSH install, or the host scan shows the plugin on disk, remove those old files over SSH. This only runs after a successful publish, so a failed publish never removes anything.
+   - Only a real install counts (`isMarketplaceInstalledRecord()`: `installedAt` or `sha`). A failed attempt leaves an error-only row (`lastError`, no `installedAt`), which must not trigger the migration.
+   - CloudTAK is rebuilt only if the uninstall actually removed something (`loc.changed`, see "Uninstall and plugin containers"). If every path is "not present", the log says no rebuild is needed.
+   - If SSH is unavailable, the job still succeeds and the log names the old folder to remove from the CloudTAK checkout by hand (then rebuild CloudTAK).
 5. Record `installMethod: "api"`, `bundleName` and `bundleVersion`.
 
 **Uninstall**: delete the plugin from CloudTAK by bundle name. If the `installed.json` row is missing, the catalog `bundle.name` is used. No SSH, unless the host scan still shows old files and no row exists.
@@ -149,7 +152,7 @@ A failed API-only install never runs the SSH rollback, because nothing was writt
 
 If the bundle can't be published, the plugin stays a plain SSH install with its compiled-in web copy. A later Update tries again.
 
-**Uninstall**: delete the bundle from CloudTAK, then run the normal SSH uninstall and rebuild.
+**Uninstall**: delete the bundle from CloudTAK, then run the normal SSH uninstall, and rebuild if it removed anything.
 
 **Update Available**: the commit SHA changed (as for legacy), or the release bundle is newer than the recorded `bundleVersion`.
 
@@ -166,8 +169,10 @@ The SSH install is unchanged. Clone the repo on the CloudTAK host, copy web and 
 | `hostSha` | Hybrid only: host-half fingerprint from the last SSH install. |
 | `sha` | Installed commit (SSH and hybrid; empty for api). |
 | `routeFiles` | Route files the SSH install copied, so uninstall can remove them. |
+| `composeServices` | The plugin's own compose services (catalog `composeService` and sidecar services), so uninstall can remove their containers even after the plugin leaves the catalog. |
 | `name` | Catalog name at install time, used on the card if the plugin is later removed from the catalog. |
 | `dest`, `repo`, `ref`, `installedAt` | As installed. |
+| `lastError` | Set by a failed job. A row with `lastError` and no `installedAt`/`sha` is **error-only**: not an install. It never counts as "installed over SSH" (no migration, no SSH uninstall); uninstall just clears it. |
 
 When every installed row is `"api"` and the API is set up, the Marketplace skips the SSH host scan (`canSkipHostScan()`).
 
@@ -199,9 +204,108 @@ The API needs a CloudTAK URL and a long-lived token (`etl.…`) from a CloudTAK 
 - **Standalone:** an admin pastes it under Settings → CloudTAK Plugin Marketplace → API connection.
 - **infra-TAK:** infra-TAK writes `/etc/infratak/cloudtak-api.json` (root-owned, mode 0600). When no token is saved, the Portal runs the marketplace helper's `cloudtak-api` command over SSH and saves the URL and token, exactly like a pasted token (`importInfratakApiConnection()`). This runs at most once every 10 minutes, on the API-connection status check and at the start of each change batch. The output never goes into a job log. If the helper is older than v7, not granted, or refuses the file, settings stay as they were and manual paste still works.
 
+## Uninstall and plugin containers
+
+The SSH uninstall (`performUninstall()` → `uninstallRemoteScript()`) removes the plugin's web folders, copied route files, runtime folder, compose overlay and clone cache. It also runs the plugin's `install.sh --remove` if it has one. Then:
+
+- **Containers** (`pluginRuntimeCleanupBash()`):
+  - With the overlay (`docker-compose.plugin-<id>.yml`) present, its services are stopped and removed, then their images.
+  - Separately, `remove_declared_plugin_containers` removes containers of the plugin's declared services (`pluginComposeServices()`: catalog `composeService` and sidecar services, or the row's `composeServices`). It does this even when the overlay is already gone, which is the "Found orphan containers (cloudtak-print)" case.
+  - It matches on Docker Compose labels (`com.docker.compose.project.working_dir` = the CloudTAK folder, `com.docker.compose.service` = the name), so only that stack's containers are touched.
+  - CloudTAK's own services (`api`, `events`, `media`, `store`, `postgis`, `tiles`, `db`, `caddy` and their `cloudtak-*` names) are always skipped, as are unsafe names.
+  - Reinstall runs the same cleanup with the compose service hint first, so a leftover container can't block the new one ("name already in use").
+- **Rebuild or not** (`uninstallChangedHost()`): the job rebuilds CloudTAK only if the script output shows something left the checkout. That means a `Removed /…`, `Uninstall: clearing …`, `Removing plugin route …`, `Cleaning plugin runtime` or `Found install.sh` line. Only `Uninstall: not present …` lines means nothing changed and there's no rebuild. Empty output counts as changed (safe default).
+
+## CloudTAK's own plugin folders
+
+From CloudTAK 14.5, `app/src/plugins/` is CloudTAK's **core plugin** folder: basemaps, channels, chats, connections, contacts, debugger, features, files, history, iconsets, map, missions, overlays, packages, routes, server, settings, videos, plus `index.ts` (`corePlugins`), `index.spec.ts` and `types.ts`. These are not Marketplace plugins. Marketplace plugins install into `app/plugins/` (`PLUGIN_ROOT`).
+
+`ctak_is_core_path <path>` (bash from `cloudtakCorePathBash()`) decides what belongs to CloudTAK:
+
+- **With git** (the checkout has `.git`): the path is core when CloudTAK's git repo tracks it (`git ls-files`). git decides alone, so an untracked folder (an old Marketplace copy in `app/src/plugins`) isn't core and can still be removed.
+- **Without git:** anything under `app/src/plugins/` is core when that folder's `index.ts` declares `corePlugins`.
+
+Every place that lists or deletes plugin folders uses it:
+
+- The host scan (`scanRemoteScript()`, `emit_plugin`) skips core paths, so they never show as cards.
+- `remove_plugin_tree` and `remove_plugin_dest_all_layouts` keep them ("Uninstall: keeping CloudTAK core path …") and don't count that as a failure. The uninstall and web-copy checks also skip them.
+- Install's "remove leftover copies in other plugin roots" loop skips them. A Marketplace plugin whose `dest` matches a core name (for example `routes`) therefore never deletes CloudTAK's folder of that name.
+- The leftovers script (`leftoverScript()`) never reports or removes them.
+- The helper's `rm-plugin` applies the same rule ("kept … (part of CloudTAK)"), from helper v10.
+
+## SSH and root access on the CloudTAK host
+
+The Marketplace SSHes into one host: either a separate **CloudTAK SSH** connection (Settings → CloudTAK Plugin Marketplace, `CLOUDTAK_SSH_*`, `source: "cloudtak"`) or the TAK Server connection (`CLOUDTAK_MARKETPLACE_USE_TAK_SSH`, `source: "tak"`). Root steps (reclaim folders, rebuild, Caddy) try, in order:
+
+1. **Marketplace helper**: `sudo -n /usr/local/libexec/tak-portal/marketplace-helper <verb>`, granted in `/etc/sudoers.d/tak-portal-mp-helper`.
+2. **Stored sudo password for that host** (`marketplaceSudoPassword()`):
+   - On a CloudTAK SSH connection, only `CLOUDTAK_SSH_SUDO_PASSWORD` (encrypted, `ssh.cloudtakSudoPassword()`).
+   - On the TAK SSH connection, `TAK_SSH_SUDO_PASSWORD`.
+   - The TAK password is **never** tried on a CloudTAK host. It belongs to another host and user, and a wrong attempt makes sudo mail root ("1 incorrect password attempt").
+   - After one rejection in a run, the password isn't tried again (`ctak_pass_priv`).
+3. **Docker**: run the command in a container as root with the folder bind-mounted. Ownership is handed back by **numeric** uid:gid, because host user names don't exist in the container ("chown: unknown user/group").
+
+**CloudTAK SSH setup** ("Save SSH, generate key, and test", `onboardWithPassword()`):
+
+1. Installs the SSH key.
+2. With the same password, runs `installCloudtakMarketplaceHelper()` through `sudo -S`. This writes the helper and a sudoers line for that helper only (never `NOPASSWD: ALL`).
+3. Saves the password as `CLOUDTAK_SSH_SUDO_PASSWORD`, encrypted, only if sudo accepted it.
+
+If sudo refuses, the setup result says why.
+
+**SSH test** (`testConnection()` → `checkMarketplacePrivilege()`):
+
+- Shows "Root access: …" (logged in as root, Marketplace helper, saved sudo password, or none).
+- Warns when installs that need root would fail.
+- The probe is `sudo -n -l <helper>`. It only asks whether the grant exists and runs nothing. Never probe with `sudo -n true` or `sudo -S`: narrow grants refuse those and sudo mails root.
+
+**Reclaim** (`reclaim_cloudtak_plugin_paths`, start of every SSH job): makes the plugin folders writable by the SSH user.
+
+- **Never creates checkout folders as root.** A root-owned folder such as `app/src/plugins` blocks the operator's own `./cloudtak.sh update` once CloudTAK ships files there ("cannot create directory at 'app/src/plugins/…': Permission denied").
+- Missing folders are created as the SSH user (`reclaim_mkdir_missing_as_user`), only under a parent that already exists, so `api/web` is never fabricated on CloudTAK 14.
+- Root is used only to chown/chmod existing paths that aren't owned by the user. It isn't used at all when everything is already owned correctly.
+- The helper's `reclaim` follows the same rules (`install -d -o user -g group` for missing folders).
+
 ## Marketplace helper
 
-`host-helpers/marketplace-helper` is a root-run script with fixed commands, granted to the SSH account through sudoers. Bump `HELPER_VERSION` whenever it changes. It cannot replace itself (there is no `self-install` since v8). On infra-TAK the installed helper is infra-TAK's pinned copy and the Portal leaves it alone. On standalone hosts the SSH handshake installs it, or a stored sudo password copies a newer staged version.
+`host-helpers/marketplace-helper` is a root-run script with fixed commands, granted to the SSH account through sudoers. **Bump `HELPER_VERSION` whenever it changes.** infra-TAK pins it by hash, and the tests assert the version (`tests/marketplaceHelper.*.test.js`, `tests/cloudtakMarketplace.checkout.test.js`). It is currently version **10**: v7 added `cloudtak-api`, v8 removed `self-install`, v9 stopped `reclaim` from creating root-owned folders, and v10 made `rm-plugin` keep CloudTAK's own files.
+
+It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinned copy and the Portal leaves it alone. On standalone hosts it's installed by the TAK Server SSH handshake (TAK host) or the CloudTAK SSH setup (CloudTAK host). A stored sudo password for that host can also copy a newer staged version (`marketplace_refresh_helper`).
+
+## Troubleshooting: job log line → cause
+
+| Job log / symptom | Cause | Fix |
+|---|---|---|
+| `sudo: 1 incorrect password attempt`, `stored sudo password was rejected` | Wrong stored password for the host the Marketplace SSHes into. Before this fix, a separate CloudTAK host was sent the TAK Server password. | Run CloudTAK SSH setup again with the CloudTAK password. |
+| `marketplace helper missing at /usr/local/libexec/tak-portal/marketplace-helper` | Helper never installed on that host. | CloudTAK SSH setup (CloudTAK host) or TAK SSH handshake (TAK host). |
+| `chown: unknown user/group <user>:<group>` | Old Docker fallback chowned by name inside the container. | Fixed: numeric uid:gid. |
+| `./cloudtak.sh update`: `cannot create directory at 'app/src/plugins/…': Permission denied` | A root-owned folder left by an old reclaim. | On the host: `sudo chown -R <user>:<user> ~/CloudTAK`, then update again. Reclaim no longer creates root-owned folders. |
+| Rebuild ran although every line says `Uninstall: not present` | Error-only row read as an SSH install, or uninstall ignored "nothing removed". | Fixed (error-only rows and `uninstallChangedHost()`). |
+| `Found orphan containers (cloudtak-print)` | A plugin container outlived its overlay file. | Uninstall now removes declared service containers; if the plugin is already gone, run `docker rm -f <name>` on the host. |
+| `No phone bundle exists for the latest version yet` | No release at or above `bundle.minVersion` has the exact asset. | Cut the release; check the asset name. |
+| `Could not check the plugin's releases (GitHub API rate limit reached …)` | GitHub API and website both unreachable. | Wait and retry; the API limit is 60 an hour per IP. |
+| Cards for basemaps, channels, chats, connections, contacts, debugger, features, files, history, iconsets, `index.spec.ts`, `index.ts`, … | CloudTAK 14.5+ core plugins in `app/src/plugins` read as host plugins. | Fixed: `ctak_is_core_path` (see "CloudTAK's own plugin folders"). The cards go after the next scan. Never uninstall one on an older Portal: it would delete CloudTAK code. |
+| Card still shows Update after "Complete" | (Old) jobs completed before the rescan. | Fixed: see "When a job finishes". |
+
+## Where the code lives
+
+| Topic | Functions (file) |
+|---|---|
+| Path rule, bundle lookup and publish | `installPath()`, `declaresBundle()`, `lookupReleaseBundle()`, `findReleaseBundle()`, `publishPlugin()`, `unpublishPlugin()` (`services/cloudtakBundle.service.js`) |
+| Catalog load and merge | `normalizeBundle()`, `normalizeCatalog()`, `mergeCatalogPlugin()`, `loadCatalog()` (`services/cloudtakMarketplace.service.js`) |
+| Auto-detect hybrid → api | `effectivePlugin()`, `hostHalfGoneAtRelease()`, `hostInputPaths()`, `remoteHostShaForPlugin()` |
+| Install routing | `performInstall()`, `tryApiInstall()`, `tryHybridUiOnlyUpdate()`, `publishBundleAfterSshInstall()`, `removeCompiledInWeb()` |
+| CloudTAK core folders | `cloudtakCorePathBash()` (`ctak_is_core_path`), used by `scanRemoteScript()`, `pluginRemoveBash()`, `removeCompiledInWebScript()`, `leftoverScript()`; helper `cmd_rm_plugin` |
+| Uninstall, containers, rebuild decision | `performUninstall()`, `uninstallRemoteScript()`, `pluginComposeServices()`, `pluginRuntimeCleanupBash()`, `uninstallChangedHost()`, `rollbackFailedInstall()` |
+| Batch and job completion | `runChangeBatch()`, `performRebuild()` |
+| Cards and updates | `buildUiPlugins()`, `enrichUpdateShas()`, `refreshShaCache()`, `uiSnapshot()`, `uiStateKey()`, `phoneStatus()`, `pluginArchitecture()` |
+| Removed plugins | `buildUiPlugins()` (`removed` rows), `assertMarketplaceInstallAllowed()`, `performUninstall()` (row lookup by id/dest) |
+| Root access | `pluginPrivilegeBash()`, `marketplaceSudoPassword()`, `reclaim_cloudtak_plugin_paths` (bash in `pluginPrivilegeBash()`), `marketplace_refresh_helper` |
+| CloudTAK SSH setup and test | `onboardWithPassword()`, `installCloudtakMarketplaceHelper()`, `cloudtakHelperInstallScript()`, `cloudtakSudoPassword()`, `testConnection()`, `checkMarketplacePrivilege()`, `privilegeProbeScript()` (`services/cloudtakMarketplace.ssh.js`) |
+| CloudTAK API and infra-TAK token | `services/cloudtakApi.service.js`, `importInfratakApiConnection()`, `parseInfratakApiConnection()` |
+| Helper | `host-helpers/marketplace-helper` (`cmd_reclaim`, `cmd_cloudtak_api`, …) |
+| Page | `views/cloudtak-marketplace.ejs` (`loadAll()`, `renderCards()`); SSH settings in `views/settings.ejs` (`formatCloudtakSshResult()`) |
+| Tests | `tests/cloudtakApi.test.js` (API, bundles, install paths, removed plugins, root access, reclaim), `tests/cloudtakMarketplace.minVersion.test.js` (catalog and paths), `tests/cloudtakMarketplace.test.js` (containers, staging), `tests/cloudtakMarketplace.issue178.test.js` (helper refresh), `tests/marketplaceHelper.*.test.js` (helper) |
 
 ## Adding a plugin: checklist
 

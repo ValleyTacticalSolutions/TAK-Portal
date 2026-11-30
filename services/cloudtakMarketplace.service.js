@@ -898,7 +898,12 @@ const MARKETPLACE_HELPER_STAGED_SRC = "/tmp/tak-portal-marketplace-helper.src";
  * Elevate helpers for CloudTAK marketplace (issue #68).
  * Never write NOPASSWD: ALL or rewrite tak-portal-repair-certs.sh.
  * Prefer: marketplace-helper (fixed verbs) → stored sudo password → docker on CT paths only.
+ * The stored password is the one for the host being SSHed into (marketplaceSudoPassword():
+ * CLOUDTAK_SSH_SUDO_PASSWORD for a separate CloudTAK host, TAK_SSH_SUDO_PASSWORD only when the
+ * Marketplace uses the TAK Server SSH connection). The docker fallback chowns by numeric uid:gid.
+ * reclaim_cloudtak_plugin_paths never creates checkout folders as root.
  * For SSH user takwerx (infra-TAK): auto-deploy the helper before removing leftover broad sudoers.
+ * Full write-up: docs/internal/cloudtak-marketplace.md ("SSH and root access on the CloudTAK host").
  */
 function pluginPrivilegeBash(options = {}) {
   const sudoPass = marketplaceSudoPassword();
@@ -977,7 +982,7 @@ marketplace_admin_enable_msg() {
   if marketplace_is_infratak || marketplace_should_auto_deploy_helper; then
     echo "ask your admin to enable marketplace installs (infra-TAK should install and grant $CTAK_MARKETPLACE_HELPER; broker denies docker bind mounts under /usr and /home)" >&2
   else
-    echo "ask your admin to enable marketplace installs (install $CTAK_MARKETPLACE_HELPER and grant it in sudoers; re-run TAK Portal SSH handshake on Portal-managed hosts)" >&2
+    echo "ask your admin to enable marketplace installs (install $CTAK_MARKETPLACE_HELPER and grant it in sudoers: re-run the TAK Portal SSH handshake, or for a separate CloudTAK host use Save SSH, generate key, and test)" >&2
   fi
 }
 
@@ -1010,7 +1015,7 @@ marketplace_helper_run() {
       return $?
     fi
   fi
-  echo "elevate: cannot run marketplace helper (no passwordless grant and no usable TAK_SSH_SUDO_PASSWORD)" >&2
+  echo "elevate: cannot run marketplace helper (no passwordless grant and no usable stored sudo password for this host)" >&2
   marketplace_admin_enable_msg
   return 1
 }
@@ -1427,8 +1432,37 @@ require_cloudtak_checkout() {
 `.trim();
 }
 
+/**
+ * Bash: ctak_is_core_path <abs path> is true when the path belongs to CloudTAK itself, never a
+ * Marketplace plugin. CloudTAK 14.5+ ships its own core plugins in app/src/plugins (basemaps,
+ * channels, chats, ..., index.ts), which the scan must not list and no removal may delete.
+ * Rule: with git, tracked by the CloudTAK checkout (git decides; an untracked folder, e.g. an old
+ * Marketplace copy, is not core). Without git: under app/src/plugins when its index.ts declares
+ * corePlugins (Marketplace installs never go there on that layout).
+ * Needs $CT. Docs: docs/internal/cloudtak-marketplace.md ("CloudTAK's own plugin folders").
+ */
+function cloudtakCorePathBash() {
+  return [
+    "ctak_is_core_path() {",
+    '  local p="$1" rel',
+    '  case "$p" in "$CT"/*) rel="${p#"$CT"/}" ;; *) return 1 ;; esac',
+    '  if [ -d "$CT/.git" ] && command -v git >/dev/null 2>&1; then',
+    "    [ -n \"$(git -C \"$CT\" -c safe.directory='*' ls-files -- \"$rel\" 2>/dev/null | head -n 1)\" ]",
+    "    return $?",
+    "  fi",
+    '  case "$rel" in',
+    "    app/src/plugins/*)",
+    "      if [ -f \"$CT/app/src/plugins/index.ts\" ] && grep -q 'corePlugins' \"$CT/app/src/plugins/index.ts\" 2>/dev/null; then return 0; fi",
+    "      ;;",
+    "  esac",
+    "  return 1",
+    "}",
+  ].join("\n");
+}
+
 function pluginRemoveBash() {
   return [
+    cloudtakCorePathBash(),
     "# Allowed roots: CloudTAK 13.102+ app/plugins and pre-13.102 api/web/plugins (plus src mirrors).",
     "plugin_tree_allowed() {",
     '  local target="$1"',
@@ -1445,6 +1479,10 @@ function pluginRemoveBash() {
     '  if ! plugin_tree_allowed "$target"; then',
     '    echo "Refusing to remove $target" >&2',
     "    return 1",
+    "  fi",
+    '  if ctak_is_core_path "$target"; then',
+    '    echo "Keeping $target: it is part of CloudTAK, not a Marketplace plugin"',
+    "    return 0",
     "  fi",
     '  if rm -rf "$target" 2>/dev/null && [ ! -e "$target" ] && [ ! -L "$target" ]; then',
     '    echo "Removed $target"',
@@ -1476,7 +1514,9 @@ function pluginRemoveBash() {
     '    "$CT/app/src/plugins/$DEST" \\',
     '    "$CT/api/web/src/plugins/$DEST"',
     "  do",
-    '    if [ -e "$t" ] || [ -L "$t" ]; then',
+    '    if ctak_is_core_path "$t"; then',
+    '      echo "Uninstall: keeping CloudTAK core path $t"',
+    '    elif [ -e "$t" ] || [ -L "$t" ]; then',
     '      echo "Uninstall: clearing $t"',
     '      remove_plugin_tree "$t" || failed=1',
     "    else",
@@ -1560,9 +1600,12 @@ set -eu
 CT='${ct}'
 if [ ! -d "$CT/api" ]; then echo SCAN_FAIL missing api/; exit 1; fi
 printf 'SCAN_BEGIN\\n'
+${cloudtakCorePathBash()}
 emit_plugin() {
   local p="$1"
   [ -e "$p" ] || return 0
+  # CloudTAK's own files (e.g. 14.5+ core plugins in app/src/plugins) are never plugins.
+  if ctak_is_core_path "$p"; then return 0; fi
   local name kind target has_index pkg ver remote head
   name=$(basename "$p")
   case "$name" in
@@ -2395,7 +2438,6 @@ function phoneStatus({ plugin, rec, serverVer, bundle, apiOn }) {
   return { code: "none", text: "No phone bundle in this release" };
 }
 
-/** "mobile" = phone-capable runtime bundle architecture; "legacy" = compiled-in web plugin only. */
 /** True when the API is set up and every plugin TAK Portal installed runs through it (no host scan needed). */
 function canSkipHostScan() {
   if (!cloudtakApi.isConfigured() || !store.readScanCache()) return false;
@@ -2403,6 +2445,7 @@ function canSkipHostScan() {
   return rows.length > 0 && rows.every((r) => r.installMethod === "api");
 }
 
+/** "mobile" = phone-capable runtime bundle architecture; "legacy" = compiled-in web plugin only. */
 function pluginArchitecture({ rec, bundle }) {
   if (rec && (rec.installMethod === "api" || rec.bundleName)) return "mobile";
   return bundle ? "mobile" : "legacy";
@@ -5405,6 +5448,8 @@ if [ -e "$PLUGIN_ROOT/$DEST" ]; then
   for _root in app/plugins api/web/plugins api/web/src/plugins app/src/plugins; do
     [ "$CT/$_root" = "$PLUGIN_ROOT" ] && continue
     [ -e "$CT/$_root/$DEST" ] || continue
+    # A same-named CloudTAK core plugin (14.5+ app/src/plugins/<name>) is not a leftover.
+    ctak_is_core_path "$CT/$_root/$DEST" && continue
     echo "Removing leftover $_root/$DEST"
     if ! remove_plugin_tree "$CT/$_root/$DEST"; then
       echo "WARNING: leftover $CT/$_root/$DEST could not be removed; continuing because $PLUGIN_ROOT/$DEST is installed" >&2
@@ -5594,6 +5639,7 @@ for leftover in \\
   "$CT/app/src/plugins/$DEST" \\
   "$CT/api/web/src/plugins/$DEST"
 do
+  if ctak_is_core_path "$leftover"; then continue; fi
   if [ -e "$leftover" ] || [ -L "$leftover" ]; then
     echo "ERROR: plugin path still present after uninstall: $leftover" >&2
     UNINSTALL_FAILED=1
@@ -6193,7 +6239,6 @@ async function tryHybridUiOnlyUpdate(job, plugin) {
   return { sha, path: "", composeService: "", skipRebuild: true, via: "api" };
 }
 
-/** After an SSH install, also publish the phone bundle when there is one (never fails the install). */
 /** Bash: remove the compiled-in web folder for one plugin from every CloudTAK layout. */
 function removeCompiledInWebScript(ct, dest) {
   return `
@@ -6208,6 +6253,7 @@ ${pluginRemoveBash()}
 remove_plugin_dest_all_layouts "$DEST"
 fail=0
 for t in "$CT/app/plugins/$DEST" "$CT/api/web/plugins/$DEST" "$CT/app/src/plugins/$DEST" "$CT/api/web/src/plugins/$DEST"; do
+  if ctak_is_core_path "$t"; then continue; fi
   if [ -e "$t" ] || [ -L "$t" ]; then fail=1; fi
 done
 if [ "$fail" -eq 0 ]; then echo WEB_REMOVED_OK; else echo WEB_REMOVED_FAILED; fi
@@ -6234,6 +6280,7 @@ async function removeCompiledInWeb(job, plugin, ctPath) {
   return false;
 }
 
+/** After an SSH install, also publish the phone bundle when there is one (never fails the install). */
 async function publishBundleAfterSshInstall(job, plugin, ctPath) {
   if (!cloudtakApi.isConfigured()) return false;
   const pub = await cloudtakBundle.publishPlugin(plugin);
@@ -6255,7 +6302,7 @@ async function publishBundleAfterSshInstall(job, plugin, ctPath) {
 
 /**
  * Install or update one catalog plugin. The path comes from the catalog entry
- * (cloudtakBundle.installPath; full write-up in docs/cloudtak-marketplace.md):
+ * (cloudtakBundle.installPath; full write-up in docs/internal/cloudtak-marketplace.md):
  *  0. effectivePlugin: a catalog-hybrid plugin whose latest release has no host files
  *     left is treated as "api" (hostHalfGoneAtRelease).
  *  1. "api"    → tryApiInstall: CloudTAK API only. Throws instead of falling back to SSH.
@@ -7053,6 +7100,7 @@ function leftoverScript(ct, entries, clean) {
     `CT=${ssh.shellQuote(ct)}`,
     'CACHE_ROOT="$HOME/.cache/cloudtak-marketplace"',
     '[ -d "$CT" ] || { echo "ERROR: CloudTAK path not found" >&2; exit 1; }',
+    cloudtakCorePathBash(),
   ];
   if (clean) {
     lines.push(
@@ -7071,11 +7119,13 @@ function leftoverScript(ct, entries, clean) {
       '    printf \'REMOVED\\t%s\\t%s\\n\' "$1" "$2"',
       "  fi",
       "}",
-      "act() { if [ -e \"$2\" ] || [ -L \"$2\" ]; then rm_path \"$1\" \"$2\"; fi; }"
+      // CloudTAK's own files are never leftovers.
+      "act() { if ctak_is_core_path \"$2\"; then return 0; fi; if [ -e \"$2\" ] || [ -L \"$2\" ]; then rm_path \"$1\" \"$2\"; fi; }"
     );
   } else {
     lines.push(
       "act() {",
+      '  if ctak_is_core_path "$2"; then return 0; fi',
       '  if [ -e "$2" ] || [ -L "$2" ]; then',
       '    printf \'FOUND\\t%s\\t%s\\t%s\\n\' "$1" "$2" "$(du -sk "$2" 2>/dev/null | cut -f1)"',
       "  fi",
@@ -7226,6 +7276,8 @@ module.exports = {
   parsePluginMinCloudtak,
   remoteVersionCache,
   scanRemoteScript,
+  pluginRemoveBash,
+  cloudtakCorePathBash,
   loadCatalog,
   fetchCatalog,
   scanHost,

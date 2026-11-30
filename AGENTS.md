@@ -45,6 +45,14 @@ Tests that shell out to bash must pass on Windows too (Git Bash): convert temp p
 - CloudTAK Marketplace: `services/cloudtakMarketplace.*`, `catalog/cloudtak-plugins.json`, `host-helpers/marketplace-helper` (bash, runs on Linux hosts).
 - `takportal` is the operator's bash CLI around Docker Compose.
 
+## Internal technical docs
+
+`docs/internal/` holds the deep technical write-ups for maintainers and agents: design rules, traps found in production, a "Troubleshooting" table (log line → cause → fix) and a "Where the code lives" index per area. Start at `docs/internal/README.md`.
+
+- Before changing an area that has a file there, read it.
+- When a change alters behavior, a rule, a log message or a function name a file describes, update that file in the same change.
+- Put new highly technical material there, not in `docs/` (operator guides) or in this file (rules only).
+
 ## Changelog and beta version
 
 - Every product change gets one line in `CHANGELOG.md` under the top `### vX.X.XX - IN PROGRESS` heading. Use the emoji/category formats in the comments at the top of the file and end the line with `<br>` like the existing entries.
@@ -75,7 +83,7 @@ Every page and UI change must work on mobile and match the rest of the site:
 
 ## CloudTAK Marketplace
 
-How installs work, every catalog field, and the add-a-plugin checklist: `docs/cloudtak-marketplace.md`. Read it before changing the catalog or install logic.
+How installs work, every catalog field, and the add-a-plugin checklist: `docs/internal/cloudtak-marketplace.md`. Read it before changing the catalog or install logic.
 
 ### Install paths and catalog `bundle`
 
@@ -89,6 +97,18 @@ How installs work, every catalog field, and the add-a-plugin checklist: `docs/cl
 - In the catalog merge the bundled entry wins, except that a downloaded entry that is api drops the merged host fields (`mergeCatalogPlugin()`). Don't widen that exception to add host fields.
 - api plugins put browser-side outbound origins in `proxy.origins` (CloudTAK plugin proxy). `csp` is only applied by SSH installs.
 - Every catalog plugin's expected path is asserted in `tests/cloudtakMarketplace.minVersion.test.js`. Extend it when you add one.
+
+### Jobs, uninstall and root access (see the doc's "Troubleshooting" table for log line → cause)
+
+- A batch marks jobs complete only after the post-batch rescan and update check (`runChangeBatch()`), so the page's buttons are fresh. Don't move "complete" earlier.
+- An error-only `installed.json` row (`lastError`, no `installedAt`/`sha`) is not an install. Check `isMarketplaceInstalledRecord()` before treating a row as "installed over SSH".
+- Rebuild CloudTAK only when the uninstall removed something (`uninstallChangedHost()`).
+- Uninstall removes a plugin's declared service containers by compose labels (`remove_declared_plugin_containers`). Keep the CloudTAK core-service skip list.
+- Sudo password: use `marketplaceSudoPassword()`. Never send `TAK_SSH_SUDO_PASSWORD` to a separate CloudTAK SSH host; it has its own encrypted `CLOUDTAK_SSH_SUDO_PASSWORD`.
+- Never create folders in the CloudTAK checkout as root: they block the operator's `git pull`. Create missing ones as the SSH user, under existing parents only. Use root only to chown existing paths, by numeric uid:gid in elevated or Docker commands.
+- Never probe sudo with `sudo -n true` or `sudo -S` (refused commands and bad passwords mail root). Use `sudo -n -l <cmd>`.
+- CloudTAK 14.5+ ships its own core plugins in `app/src/plugins`. Any code that lists or deletes plugin folders must skip CloudTAK's own paths with `ctak_is_core_path` (`cloudtakCorePathBash()`); the helper's `rm-plugin` does the same.
+- Bump `HELPER_VERSION` in `host-helpers/marketplace-helper` whenever it changes (infra-TAK pins it by hash; tests assert the number).
 
 ### Version bump (required)
 

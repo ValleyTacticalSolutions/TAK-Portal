@@ -9,7 +9,8 @@
  *   TAK_SSH_PORT       SSH port (default: 22)
  *   TAK_SSH_USER       SSH username (non-root OK; handshake configures sudo/dzdo)
  *   TAK_SSH_PRIVILEGE_CMD  "sudo" (default) or "dzdo"
- *   TAK_SSH_SUDO_PASSWORD Optional fallback when passwordless sudo/dzdo cannot be installed
+ *   TAK_SSH_SUDO_PASSWORD Optional fallback when passwordless sudo/dzdo cannot be installed (TAK Server host only;
+ *                      a separate CloudTAK Marketplace host uses CLOUDTAK_SSH_SUDO_PASSWORD)
  *   TAK_SSH_PRIVATE_KEY_PATH   Path to PEM private key file
  *   TAK_SSH_PASSPHRASE Optional passphrase for encrypted key
  *

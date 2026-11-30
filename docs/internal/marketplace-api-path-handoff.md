@@ -1,3 +1,5 @@
+> Historical design handoff, kept for context. The current behavior and rules are in [cloudtak-marketplace.md](cloudtak-marketplace.md).
+
 # CloudTAK Marketplace — API-first installer handoff
 
 Handoff for a coding agent. Implement the Marketplace changes below in **TAK-Portal**. 

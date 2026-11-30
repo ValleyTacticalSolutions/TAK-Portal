@@ -9,7 +9,7 @@
  * and enable it. No SSH, checkout or image rebuild is involved.
  *
  * installPath() is the single rule for how a catalog plugin installs (api / hybrid /
- * legacy). See docs/cloudtak-marketplace.md for the catalog fields and each path.
+ * legacy). See docs/internal/cloudtak-marketplace.md for the catalog fields and each path.
  */
 
 const crypto = require("crypto");

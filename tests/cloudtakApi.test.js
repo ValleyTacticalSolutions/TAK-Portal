@@ -629,7 +629,7 @@ function installFakeFetch() {
         assert.ok(!/mkdir -p/.test(cmd), "helper reclaim never mkdir -p as root");
         assert.match(cmd, /install -d -o "\$user" -g "\$group" -m 0755 "\$d"/);
         assert.match(cmd, /elif \[ -d "\$\(dirname "\$d"\)" \]; then/);
-        assert.match(helperSrc, /^HELPER_VERSION=9$/m);
+        assert.match(helperSrc, /^HELPER_VERSION=10$/m);
       }
 
       // ---- Plugin removed from the catalog: "no longer supported" card, uninstall only ----

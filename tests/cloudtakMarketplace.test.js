@@ -1859,6 +1859,60 @@ assertOnboardValidation()
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
+// CloudTAK 14.5+ ships its own core plugins in app/src/plugins (basemaps, chats, ..., index.ts).
+// They are not Marketplace plugins: the scan must not list them and no removal may delete them.
+{
+  const { spawnSync } = require("child_process");
+  const toBash = (p) => (process.platform === "win32" ? p.replace(/^([A-Za-z]):/, (_, d) => "/" + d.toLowerCase()).replace(/\\/g, "/") : p);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ctm-core-"));
+  const ct = path.join(tmp, "CloudTAK");
+  const w = (rel, body) => {
+    fs.mkdirSync(path.dirname(path.join(ct, rel)), { recursive: true });
+    fs.writeFileSync(path.join(ct, rel), body);
+  };
+  w("api/package.json", "{}");
+  w("app/src/plugins/index.ts", "export const corePlugins = [];\n");
+  w("app/src/plugins/types.ts", "export {};\n");
+  w("app/src/plugins/basemaps/index.ts", "export default {};\n");
+  w("app/src/plugins/routes/index.ts", "export default {};\n");
+  w("app/plugins/README.md", "# plugins\n");
+  const git = (...args) => spawnSync("git", ["-C", ct, "-c", "user.email=test@example.com", "-c", "user.name=test", ...args], { encoding: "utf8" });
+  assert.strictEqual(git("init", "-q").status, 0);
+  git("add", "-A");
+  assert.strictEqual(git("commit", "-qm", "core").status, 0);
+  // Untracked: a real Marketplace plugin, and an old Marketplace copy left in app/src/plugins.
+  w("app/plugins/myplug/index.ts", "export default {};\n");
+  w("app/src/plugins/oldcopy/index.ts", "export default {};\n");
+  const CT = toBash(ct);
+  const scanNames = () => {
+    const r = spawnSync("bash", ["-c", marketplace.scanRemoteScript(CT, [], {})], { encoding: "utf8" });
+    return [...String(r.stdout).matchAll(/^PLUGIN\t([^\t]+)\t/gm)].map((m) => m[1]).sort();
+  };
+  assert.deepStrictEqual(scanNames(), ["myplug", "oldcopy"], "core plugins (basemaps, routes, index.ts, types.ts) are not listed");
+  // Uninstall removal keeps a same-named core plugin and still clears untracked copies.
+  const remove = (dest) =>
+    spawnSync("bash", ["-c", `CT=${JSON.stringify(CT)}\nDEST=${JSON.stringify(dest)}\n${marketplace.pluginRemoveBash()}\nremove_plugin_dest_all_layouts "$DEST"; echo rc=$?`], { encoding: "utf8" });
+  let rr = remove("routes");
+  assert.match(rr.stdout, /keeping CloudTAK core path .*app\/src\/plugins\/routes/);
+  assert.match(rr.stdout, /rc=0/, "keeping core is not a failure");
+  assert.ok(fs.existsSync(path.join(ct, "app/src/plugins/routes/index.ts")), "core plugin never deleted");
+  rr = remove("oldcopy");
+  assert.ok(!fs.existsSync(path.join(ct, "app/src/plugins/oldcopy")), "untracked old copy is removed");
+  // The helper's rm-plugin follows the same rule.
+  const helper = path.join(__dirname, "..", "host-helpers", "marketplace-helper");
+  const hr = spawnSync("bash", [helper, "rm-plugin", CT, "basemaps"], { encoding: "utf8" });
+  assert.strictEqual(hr.status, 0, hr.stderr);
+  assert.match(hr.stdout, /kept .*app\/src\/plugins\/basemaps \(part of CloudTAK\)/);
+  assert.ok(fs.existsSync(path.join(ct, "app/src/plugins/basemaps/index.ts")));
+  // Without git: app/src/plugins is CloudTAK's when its index.ts declares corePlugins.
+  fs.rmSync(path.join(ct, ".git"), { recursive: true, force: true });
+  w("app/src/plugins/oldcopy/index.ts", "export default {};\n");
+  assert.deepStrictEqual(scanNames(), ["myplug"], "no git: everything under a corePlugins app/src/plugins is core");
+  rr = remove("basemaps");
+  assert.ok(fs.existsSync(path.join(ct, "app/src/plugins/basemaps/index.ts")), "no git: core plugin still kept");
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
 // Orphaned plugin container (overlay already gone, e.g. "Found orphan containers (cloudtak-print)"):
 // uninstall removes the catalog's declared service by compose labels; CloudTAK core services never.
 {

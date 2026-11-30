@@ -4,7 +4,7 @@
 # Do not add shell/eval; validate every argument.
 set -euo pipefail
 
-HELPER_VERSION=9
+HELPER_VERSION=10
 CADDY_SITES_D="${TAK_PORTAL_CADDY_SITES_D:-/etc/caddy/sites.d}"
 
 die() {
@@ -414,13 +414,32 @@ cmd_rm_plugin() {
   is_abs_no_dotdot "$ct" || die "invalid cloudtak path"
   is_safe_dest "$dest" || die "invalid plugin dest"
   require_checkout_package_json "$ct"
-  local target
+  local target rel
   for target in \
     "$ct/app/plugins/$dest" \
     "$ct/api/web/plugins/$dest" \
     "$ct/app/src/plugins/$dest" \
     "$ct/api/web/src/plugins/$dest"
   do
+    # Never delete CloudTAK's own files (14.5+ ships core plugins in app/src/plugins).
+    # With git: tracked by the CloudTAK checkout (git decides). Without git: app/src/plugins
+    # when its index.ts declares corePlugins. Same rule as ctak_is_core_path in TAK Portal.
+    rel="${target#"$ct"/}"
+    if [ -d "$ct/.git" ] && command -v git >/dev/null 2>&1; then
+      if [ -n "$(git -C "$ct" -c safe.directory='*' ls-files -- "$rel" 2>/dev/null | head -n 1)" ]; then
+        echo "kept $target (part of CloudTAK)"
+        continue
+      fi
+    else
+      case "$rel" in
+        app/src/plugins/*)
+          if [ -f "$ct/app/src/plugins/index.ts" ] && grep -q 'corePlugins' "$ct/app/src/plugins/index.ts" 2>/dev/null; then
+            echo "kept $target (part of CloudTAK)"
+            continue
+          fi
+          ;;
+      esac
+    fi
     if [ -e "$target" ] || [ -L "$target" ]; then
       rm -rf "$target"
       echo "removed $target"
