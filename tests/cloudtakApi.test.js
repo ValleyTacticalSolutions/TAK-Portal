@@ -541,6 +541,72 @@ function installFakeFetch() {
       marketplace.hostGoneCache.clear();
       installed = { plugins: {} };
 
+      // ---- Plugin removed from the catalog: "no longer supported" card, uninstall only ----
+      {
+        installed = {
+          plugins: {
+            "gone-api": { sha: "", dest: "gone-api", name: "Gone API Plugin", installedAt: "2026-01-01", installMethod: "api", bundleName: "gone-bundle", bundleVersion: "1.0.0" },
+          },
+        };
+        scan = { ok: true, plugins: [
+          { dest: "gone-ssh", catalogId: "gone-ssh", origin: "marketplace", onDisk: true },
+          { dest: "handmade", origin: "host", onDisk: true },
+        ] };
+        const snap = marketplace.buildUiPlugins({ skipRemoteSha: true });
+        const row = (id) => snap.plugins.find((p) => p.id === id);
+        assert.deepStrictEqual(
+          { r: row("gone-api").removed, u: row("gone-api").unknown, n: row("gone-api").name, i: row("gone-api").installed },
+          { r: true, u: true, n: "Gone API Plugin", i: true },
+          "recorded plugin missing from the catalog: removed card with its saved name"
+        );
+        assert.match(row("gone-api").description, /No longer supported/);
+        assert.strictEqual(row("gone-ssh").removed, true, "scan matched it to a catalog id that is gone");
+        const hand = snap.plugins.find((p) => p.dest === "handmade");
+        assert.deepStrictEqual({ r: hand.removed, u: hand.unknown }, { r: false, u: true }, "never-in-catalog host plugin is not 'removed'");
+        // Uninstall of the removed API-only plugin: finds the row by job plugin id, deletes the bundle, no SSH.
+        plugins = [{ id: "id-gone", name: "gone-bundle", version: "1.0.0", enabled: true }];
+        sshCalls.length = 0;
+        const un = await marketplace.performUninstall({ id: "job-gone", pluginId: "gone-api" }, "gone-api", null);
+        assert.strictEqual(un.via, "api");
+        assert.strictEqual(plugins.length, 0, "bundle deleted from CloudTAK");
+        assert.strictEqual(installed.plugins["gone-api"], undefined, "row cleared");
+        assert.strictEqual(sshCalls.length, 0, "no SSH for an API-only plugin");
+        // Once the row is gone and nothing is on disk, the card goes away.
+        scan = { ok: true, plugins: [] };
+        assert.ok(!marketplace.buildUiPlugins({ skipRemoteSha: true }).plugins.some((p) => p.id === "gone-api"));
+        // The page keeps removed plugins' ids for uninstall and shows a "No Longer Supported" pill.
+        const viewSrc2 = require("fs").readFileSync(require("path").join(__dirname, "..", "views", "cloudtak-marketplace.ejs"), "utf8");
+        assert.match(viewSrc2, /pluginId: p\.unknown && !p\.removed \? null : p\.id/);
+        assert.match(viewSrc2, /pillLabel = "No Longer Supported"/);
+        assert.match(viewSrc2, /\.plugin-version-pill\.is-removed\s*\{/);
+      }
+
+      // ---- After a job: buttons refresh without a page reload ----
+      {
+        // The web process rebuilds its cached snapshot as soon as installed.json changes (no 20 s lag).
+        settings = { ...settings, CLOUDTAK_MARKETPLACE_ENABLED: true };
+        installed = { plugins: {} };
+        scan = { ok: true, plugins: [] };
+        marketplace.refreshUiSnapshot();
+        assert.ok(!marketplace.uiSnapshot().plugins.some((p) => p.id === "late-row"));
+        installed = { plugins: { "late-row": { sha: "", dest: "late-row", name: "Late", installedAt: "2026-01-01", installMethod: "api" } } };
+        assert.ok(marketplace.uiSnapshot().plugins.some((p) => p.id === "late-row"), "snapshot follows the new installed record at once");
+        settings = { ...settings, CLOUDTAK_MARKETPLACE_ENABLED: false };
+        installed = { plugins: {} };
+        // Jobs are marked complete only after the rescan and update check, so the page's last poll is fresh.
+        const batch = svcSrc.slice(svcSrc.indexOf("async function runChangeBatch("), svcSrc.indexOf("async function claimAndRunJobs("));
+        const iRefresh = batch.indexOf("await refreshShaCache();");
+        const iComplete = batch.indexOf('for (const j of toComplete) {');
+        assert.ok(iRefresh > 0 && iComplete > iRefresh, "complete after refresh");
+        // Only "Update All with nothing to update" completes earlier (it changed nothing).
+        const early = batch.slice(0, iRefresh).match(/status: "complete"/g) || [];
+        assert.strictEqual(early.length, 1, "no successful change is marked complete before the refresh");
+        assert.match(batch.slice(0, iRefresh), /No updates available\.[\s\S]{0,120}status: "complete"/);
+        // The page reloads once more when jobs finish (the job log is kept, no page reload).
+        const viewSrc3 = require("fs").readFileSync(require("path").join(__dirname, "..", "views", "cloudtak-marketplace.ejs"), "utf8");
+        assert.match(viewSrc3, /if \(wasBusy && !jobBusy\) window\.setTimeout\(loadAll, 1500\);/);
+      }
+
       // ---- infra-TAK API token import (helper `cloudtak-api`) ----
       const script = marketplace.infratakApiConnectionScript();
       assert.match(script, /"\$CTAK_PRIV" -n "\$CTAK_MARKETPLACE_HELPER" cloudtak-api/);

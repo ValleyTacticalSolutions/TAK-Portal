@@ -75,8 +75,12 @@ try {
   assert.strictEqual(items[0].sizeKb, 120);
 
   const view = fs.readFileSync(path.join(__dirname, "..", "views", "cloudtak-marketplace.ejs"), "utf8");
-  assert.ok(view.includes("mpCheckLeftovers") && view.includes("/api/cloudtak-marketplace/leftovers/clean"));
-  assert.match(view, /\.mp-leftovers\s*\{[^}]*overflow-wrap/);
+  // The Clean Up Existing button was removed from the page (the API routes stay for now).
+  assert.ok(!view.includes("mpCheckLeftovers"), "no Clean Up Existing button");
+  assert.ok(!/Clean Up Existing/.test(view), "no Clean Up Existing text");
+  assert.ok(!view.includes("/api/cloudtak-marketplace/leftovers"), "page never calls the leftovers API");
+  const svcSrc = fs.readFileSync(path.join(__dirname, "..", "services", "cloudtakMarketplace.service.js"), "utf8");
+  assert.ok(!/Clean Up Existing/.test(svcSrc), "job logs never point at the removed button");
   const routes = fs.readFileSync(path.join(__dirname, "..", "routes", "cloudtakMarketplace.routes.js"), "utf8");
   assert.ok(routes.includes('"/leftovers"') && routes.includes('"/leftovers/clean"'));
   console.log("cloudtakLeftovers tests passed");

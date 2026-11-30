@@ -122,7 +122,7 @@ All Marketplace changes run as jobs in one batch (`runChangeBatch()`). Uninstall
 1. Needs a CloudTAK API connection, CloudTAK ≥ 14.2.0, and the plugin's own minimum CloudTAK version if it declares one. Otherwise the job fails with "Nothing was changed". It never falls back to SSH.
 2. Find the release asset, download it, check it, upload it (`POST /api/plugin/bundle`) and enable it. If CloudTAK says this version is already uploaded, that counts as success.
 3. Apply `proxy.origins`.
-4. **Migration:** when `installed.json` shows an older SSH install, or the host scan shows the plugin on disk, remove those old files over SSH. This only runs after a successful publish, so a failed publish never removes anything. If SSH is unavailable the log says to run **Clean Up Existing** later. A rebuild happens only when this step ran.
+4. **Migration:** when `installed.json` shows an older SSH install, or the host scan shows the plugin on disk, remove those old files over SSH. This only runs after a successful publish, so a failed publish never removes anything. If SSH is unavailable the job still succeeds, and the log names the old folder to remove from the CloudTAK checkout by hand (then rebuild CloudTAK). A rebuild happens only when this step ran.
 5. Record `installMethod: "api"`, `bundleName` and `bundleVersion`.
 
 **Uninstall**: delete the plugin from CloudTAK by bundle name. If the `installed.json` row is missing, the catalog `bundle.name` is used. No SSH, unless the host scan still shows old files and no row exists.
@@ -166,18 +166,31 @@ The SSH install is unchanged. Clone the repo on the CloudTAK host, copy web and 
 | `hostSha` | Hybrid only: host-half fingerprint from the last SSH install. |
 | `sha` | Installed commit (SSH and hybrid; empty for api). |
 | `routeFiles` | Route files the SSH install copied, so uninstall can remove them. |
+| `name` | Catalog name at install time, used on the card if the plugin is later removed from the catalog. |
 | `dest`, `repo`, `ref`, `installedAt` | As installed. |
 
 When every installed row is `"api"` and the API is set up, the Marketplace skips the SSH host scan (`canSkipHostScan()`).
 
-## Clean Up Existing
+## When a job finishes
 
-`leftoverPlan()` lists files left on the host after a plugin moved to the API:
+A batch's successful jobs stay **running** until the post-batch rescan (`scanHost()`) and update check (`refreshShaCache()`) are done. Only then are they marked complete. The page polls every 2 seconds while anything is running, so its last poll already shows the new state (no stale Update button). It also reloads the cards once more about 1.5 seconds after the last job ends. That's not a page reload, so the job log stays on screen.
 
-- API rows: every old compiled-in copy, routes, runtime folder, overlay and clone cache.
-- Hybrid rows and SSH rows with a published bundle: only the duplicate compiled-in web copy. Routes and sidecars are still in use.
+Jobs run in the worker process and the page is served by the web process. The web process caches its card snapshot for up to 20 seconds, but rebuilds it as soon as the stored scan, update cache or `installed.json` changes (`uiStateKey()`).
 
-Clean Up removes them in one job and rebuilds once if anything was removed.
+## Plugins removed from the catalog
+
+When a plugin's entry is deleted from the catalog:
+
+- **Not installed:** it disappears from the Marketplace.
+- **Still installed:** its card stays with a **No Longer Supported** label, the saved name (installed rows record `name`), and only an **Uninstall** button. Install and Update are refused on the server too ("…no longer in the CloudTAK Plugin Marketplace. It can only be uninstalled.").
+- "Still installed" means a successful `installed.json` row or a host-scan hit tied to that catalog id. The card goes away once Uninstall has cleared the row and the next scan finds nothing on disk. If any file is left, the card stays.
+- Uninstall finds the installed row by the plugin id (or folder), even with no catalog entry. API-only plugins have their CloudTAK bundle deleted by its recorded `bundleName`, with no SSH. SSH-installed plugins get the normal SSH uninstall, using the row's recorded route files.
+
+Plugins that were never in the catalog (found on the host only) still show as "Not in the marketplace catalog" with Uninstall. They are not labelled No Longer Supported.
+
+## Old host files after a move to the API
+
+The Clean Up Existing button was removed from the page. The leftovers API (`GET /leftovers`, `POST /leftovers/clean`, `leftoverPlan()`) is still in the code, but nothing in the UI calls it. A move to the API already removes the old files as part of the Update, so leftovers only remain when SSH was unavailable at that moment. The job log then names what to remove by hand.
 
 ## CloudTAK API connection
 

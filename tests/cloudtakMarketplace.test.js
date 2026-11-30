@@ -338,6 +338,12 @@ assert.strictEqual(udashHidden.hidden, true, "udash hidden while upstream repo 4
   assert.strictEqual(blockedHello.ok, false);
   assert.match(String(blockedHello.error || ""), /temporarily unavailable/i);
   assert.strictEqual(marketplace.stageJob({ kind: "install", pluginId: "udash", createdBy: "test" }).ok, false);
+  // A plugin removed from the catalog can only be uninstalled.
+  for (const kind of ["install", "update"]) {
+    const gone = marketplace.stageJob({ kind, pluginId: "plugin-removed-from-catalog", createdBy: "test" });
+    assert.strictEqual(gone.ok, false, kind + " of a removed plugin is refused");
+    assert.match(String(gone.error || ""), /no longer in the CloudTAK Plugin Marketplace/);
+  }
 }
 
 // #70: failed clone leaves error-only installed.json; must not count as installed or crash check-updates

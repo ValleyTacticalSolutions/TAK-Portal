@@ -20,12 +20,10 @@
         <button type="button" class="btn mp-filter-btn" id="mpFilterNew" data-mp-filter="new">New</button>
         <button type="button" class="btn mp-filter-btn" id="mpFilterInstalled" data-mp-filter="installed">Installed</button>
         <button type="button" class="btn" id="mpCheckUpdates">Check for Updates</button>
-        <button type="button" class="btn" id="mpCheckLeftovers">Clean Up Existing</button>
         <button type="button" class="btn qr" id="mpUpdateAll" style="display:none;">Queue All Updates</button>
       </div>
     </div>
     <div id="mpMsg" class="msg" style="margin-top:8px;"></div>
-    <div id="mpLeftovers" class="mp-leftovers" style="display:none;margin-top:12px;"></div>
     <div id="mpApiBanner" class="mp-banner error" role="alert" style="display:none;margin-top:12px;"></div>
     <div id="mpGrid" class="plugin-cards marketplace-grid"></div>
     <div id="mpEmpty" class="muted" style="display:none;margin-top:16px;">No plugins match this filter.</div>
@@ -250,6 +248,10 @@
   .plugin-cards .plugin-version-pill.is-error {
     background: color-mix(in srgb, var(--danger, #c44) 22%, transparent);
     color: var(--danger, #c44);
+  }
+  .plugin-cards .plugin-version-pill.is-removed {
+    background: color-mix(in srgb, var(--warning, #d97706) 22%, transparent);
+    color: var(--text);
   }
   .plugin-cards .plugin-version-pill.is-progress {
     background: color-mix(in srgb, #6b7280 22%, transparent);
@@ -509,10 +511,6 @@
     overflow-wrap: anywhere;
     min-width: 0;
   }
-  .mp-leftovers { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; overflow-wrap: anywhere; }
-  .mp-leftovers ul { margin: 6px 0; padding-left: 18px; }
-  .mp-leftovers li { margin: 2px 0; font-size: 0.85rem; }
-  .mp-leftovers .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
   .mp-banner.error a { color: inherit; text-decoration: underline; }
   @media (max-width: 990px) {
     .marketplace-grid { grid-template-columns: minmax(0, 1fr); }
@@ -962,6 +960,10 @@
       if (progress) {
         pillClass = "plugin-version-pill is-progress";
         pillLabel = progress;
+      } else if (p.removed) {
+        // Removed from the catalog: never installable again; shown until Uninstall removes every file.
+        pillClass = "plugin-version-pill is-removed";
+        pillLabel = "No Longer Supported";
       } else if (p.error) {
         pillClass = "plugin-version-pill is-error";
         pillLabel = "Error";
@@ -1517,8 +1519,12 @@
           if (/Failed to load plugin catalog|returned 0 plugins|Failed to load marketplace/i.test(curMsg)) setMsg("");
         }
       }
+      var wasBusy = jobBusy;
       jobBusy = !!(status && (status.busy || changeJobsBusy(status.jobs)));
       if (jobBusy) uninstallArmedId = "";
+      // Jobs just finished: reload the cards once more (the job log stays as it is) so
+      // Update/Uninstall buttons match the result without a page reload.
+      if (wasBusy && !jobBusy) window.setTimeout(loadAll, 1500);
       // Drop the wait hint once change jobs finish (banner also clears via renderBanners).
       if (!jobBusy) {
         var waitEl = $("mpMsg");
@@ -1604,49 +1610,6 @@
         btn.textContent = "Check for Updates";
       });
   });
-  (function wireLeftovers() {
-    var btn = $("mpCheckLeftovers");
-    var box = $("mpLeftovers");
-    if (!btn || !box) return;
-    function esc(s) { return String(s).replace(/[<>&]/g, function (c) { return ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]; }); }
-    function render(items) {
-      var found = items.filter(function (i) { return i.state === "found"; });
-      var html = "";
-      if (!found.length) {
-        html += "<strong>Nothing to clean up.</strong> No old files remain for plugins that run through the API.";
-      } else {
-        html += "<strong>" + found.length + " leftover" + (found.length === 1 ? "" : "s") + " found</strong> from plugins that now run through the API:<ul>" +
-          found.map(function (i) { return "<li>" + esc(i.plugin) + " — " + esc(i.label) + " <span class=\"muted\">" + esc(i.path) + (i.sizeKb ? " (" + i.sizeKb + " KB)" : "") + "</span></li>"; }).join("") + "</ul>";
-        html += '<div class="row"><button type="button" class="btn danger" id="mpCleanLeftovers">Remove these leftovers</button></div>';
-      }
-      box.innerHTML = html;
-      box.style.display = "";
-      var clean = $("mpCleanLeftovers");
-      if (clean) clean.addEventListener("click", runClean);
-    }
-    function runClean() {
-      var clean = $("mpCleanLeftovers");
-      if (clean) { clean.disabled = true; clean.textContent = "Queuing…"; }
-      fetch("/api/cloudtak-marketplace/leftovers/clean", { method: "POST", headers: { Accept: "application/json" } })
-        .then(function (r) { return r.json(); })
-        .then(function (j) {
-          if (!j.ok) throw new Error(j.error || "Cleanup failed");
-          box.innerHTML = "<strong>Cleanup queued.</strong> Watch the job log below. Removed web and route files stop shipping once CloudTAK rebuilds, which the job does for you.";
-          return loadAll();
-        })
-        .catch(function (e) { setMsg(e.message || "Cleanup failed", true); if (clean) { clean.disabled = false; clean.textContent = "Remove these leftovers"; } });
-    }
-    btn.addEventListener("click", function () {
-      if (jobBusy || btn.disabled) return;
-      btn.disabled = true;
-      btn.textContent = "Checking…";
-      fetch("/api/cloudtak-marketplace/leftovers", { headers: { Accept: "application/json" } })
-        .then(function (r) { return r.json(); })
-        .then(function (j) { if (!j.ok) throw new Error(j.error || "Leftover check failed"); render(j.items || [], false); })
-        .catch(function (e) { setMsg(e.message || "Leftover check failed", true); })
-        .finally(function () { btn.disabled = false; btn.textContent = "Clean Up Existing"; });
-    });
-  })();
   $("mpUpdateAll").addEventListener("click", function () {
     if (jobBusy || $("mpUpdateAll").disabled) return;
     postJob({ kind: "update-all" }).then(function (out) {
@@ -1765,7 +1728,8 @@
       uninstallArmedId = "";
       postJob({
         kind: "uninstall",
-        pluginId: p.unknown ? null : p.id,
+        // Removed plugins keep their id so the server can find the installed record (and bundle).
+        pluginId: p.unknown && !p.removed ? null : p.id,
         dest: p.dest
       }).then(function () {
         setMsg("Uninstall added to queue.");

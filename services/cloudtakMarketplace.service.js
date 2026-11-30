@@ -25,6 +25,7 @@ let _cancelRequested = false;
 let _lastBackgroundAt = 0;
 let _uiSnapshot = null;
 let _uiSnapshotAt = 0;
+let _uiSnapshotKey = "";
 /** One-shot: clear queued/running jobs left over from a previous process. */
 let _recoveredInterruptedJobs = false;
 /** Job ids that were queued/running when this process first loaded the store. */
@@ -2617,12 +2618,23 @@ function buildUiPlugins(options = {}) {
   }
   const destListed = (dest) =>
     [...byId.values()].some((row) => String(row.dest || "").toLowerCase() === String(dest || "").toLowerCase());
-  const hostOnlyPlugin = ({ id, dest, repo, scan }) => {
+  // A plugin the Marketplace installed (or the scan matched to a catalog id) whose entry has since
+  // been removed from the catalog: no Install, "no longer supported", and an Uninstall that stays
+  // until every file is gone (the installed.json row is cleared by uninstall; the scan shows disk).
+  const catalogIds = new Set(catalog.plugins.map((p) => p.id));
+  const removedName = (id) => {
+    const rec = installedRec.plugins && installedRec.plugins[id];
+    return String((rec && rec.name) || "").trim();
+  };
+  const hostOnlyPlugin = ({ id, dest, repo, scan, removed = false }) => {
     const errorMessage = pluginErrorMessage(installedRec, id, dest);
     return {
       id,
-      name: dest,
-      description: "Installed on this CloudTAK host. Not in the marketplace catalog.",
+      name: (removed && removedName(id)) || dest,
+      removed,
+      description: removed
+        ? "No longer supported in the CloudTAK Plugin Marketplace. Uninstall it to remove its files from CloudTAK."
+        : "Installed on this CloudTAK host. Not in the marketplace catalog.",
       maintainer: "",
       repo: repo || "",
       ref: "",
@@ -2662,14 +2674,17 @@ function buildUiPlugins(options = {}) {
       continue;
     }
     const id = s.catalogId || `unknown:${s.dest}`;
-    byId.set(id, hostOnlyPlugin({ id, dest: s.dest, repo: s.gitRemote || "", scan: s }));
+    const removed = !!s.catalogId && !catalogIds.has(s.catalogId);
+    byId.set(id, hostOnlyPlugin({ id, dest: s.dest, repo: s.gitRemote || "", scan: s, removed }));
   }
   for (const [id, rec] of Object.entries(installedRec.plugins || {})) {
     if (byId.has(id)) continue;
     if (!isMarketplaceInstalledRecord(rec)) continue;
     const dest = String((rec && rec.dest) || "").trim();
     if (!dest || !safeDestName(dest) || destListed(dest)) continue;
-    byId.set(id, hostOnlyPlugin({ id, dest, repo: (rec && rec.repo) || "", scan: null }));
+    // Recorded by the Marketplace but gone from the catalog (API-only plugins have no files on disk,
+    // so this row is what keeps their card until Uninstall deletes the bundle from CloudTAK).
+    byId.set(id, hostOnlyPlugin({ id, dest, repo: (rec && rec.repo) || "", scan: null, removed: !catalogIds.has(id) }));
   }
 
   const shaCache = store.readShaCache();
@@ -2761,14 +2776,34 @@ function refreshUiSnapshot() {
   }
   _uiSnapshot = buildUiPlugins({ skipRemoteSha: true });
   _uiSnapshotAt = Date.now();
+  _uiSnapshotKey = uiStateKey();
   return _uiSnapshot;
 }
 
 const UI_SNAPSHOT_MS = 20 * 1000;
 
+/**
+ * What the UI snapshot is built from. Jobs run in the worker process, so the web process's
+ * cached snapshot is rebuilt as soon as the worker writes a new scan, update cache or
+ * installed record, instead of up to UI_SNAPSHOT_MS later.
+ */
+function uiStateKey() {
+  try {
+    const sha = store.readShaCache();
+    const scan = store.readScanCache();
+    return [
+      (sha && sha.updatedAt) || "",
+      (scan && scan.scannedAt) || "",
+      JSON.stringify(store.readInstalled().plugins || {}),
+    ].join("|");
+  } catch (_) {
+    return "";
+  }
+}
+
 function uiSnapshot() {
   if (!isEnabled()) return buildUiPlugins({ skipRemoteSha: true });
-  if (_uiSnapshot && Date.now() - _uiSnapshotAt < UI_SNAPSHOT_MS) return _uiSnapshot;
+  if (_uiSnapshot && Date.now() - _uiSnapshotAt < UI_SNAPSHOT_MS && uiStateKey() === _uiSnapshotKey) return _uiSnapshot;
   return refreshUiSnapshot();
 }
 
@@ -3394,7 +3429,10 @@ function assertMarketplaceInstallAllowed(kind, pluginId) {
   const id = String(pluginId || "").trim();
   if (!id) return null;
   const plugin = pluginById(id);
-  if (!plugin || !plugin.hidden) return null;
+  if (!plugin) {
+    return { ok: false, error: `${id} is no longer in the CloudTAK Plugin Marketplace. It can only be uninstalled.` };
+  }
+  if (!plugin.hidden) return null;
   return {
     ok: false,
     error: `${plugin.name || id} is temporarily unavailable in the marketplace.`,
@@ -5984,7 +6022,7 @@ async function tryApiInstall(job, plugin) {
     } catch (err) {
       appendJobLog(
         job.id,
-        `Old files could not be removed over SSH (${err.message}). The bundle is published; run Clean Up Existing later to remove them.`
+        `Old files could not be removed over SSH (${err.message}). The bundle is published. Remove the old ${plugin.web.dest} plugin folder from the CloudTAK checkout by hand, then rebuild CloudTAK.`
       );
     }
   }
@@ -5992,6 +6030,7 @@ async function tryApiInstall(job, plugin) {
   rec.plugins[plugin.id] = {
     sha: "",
     dest: plugin.web.dest,
+    name: plugin.name || plugin.id,
     installedAt: new Date().toISOString(),
     repo: plugin.repo,
     ref: plugin.ref,
@@ -6042,6 +6081,7 @@ async function tryHybridUiOnlyUpdate(job, plugin) {
   rec.plugins[plugin.id] = {
     ...prev,
     sha,
+    name: plugin.name || plugin.id,
     installedAt: new Date().toISOString(),
     repo: plugin.repo,
     ref: plugin.ref,
@@ -6086,7 +6126,7 @@ async function removeCompiledInWeb(job, plugin, ctPath) {
       appendJobLog(job.id, `Removed the old compiled-in ${plugin.web.dest} web copy. The phone bundle is the plugin's UI now.`);
       return true;
     }
-    appendJobLog(job.id, `Could not remove the old compiled-in ${plugin.web.dest} web copy. Run Clean Up Existing later.`);
+    appendJobLog(job.id, `Could not remove the old compiled-in ${plugin.web.dest} web copy. Remove it from the CloudTAK checkout by hand, then rebuild CloudTAK.`);
   } catch (err) {
     appendJobLog(job.id, `Could not remove the old compiled-in web copy (${err && err.message ? err.message : err}).`);
   }
@@ -6170,6 +6210,7 @@ async function performInstall(job, catalogPlugin) {
   rec.plugins[plugin.id] = {
     sha,
     dest: plugin.web.dest,
+    name: plugin.name || plugin.id,
     installedAt: new Date().toISOString(),
     repo: plugin.repo,
     ref: plugin.ref,
@@ -6204,7 +6245,16 @@ async function performInstall(job, catalogPlugin) {
 
 async function performUninstall(job, dest, plugin, opts = {}) {
   if (!safeDestName(dest)) throw new Error("Invalid plugin dest folder");
-  const before = plugin && store.readInstalled().plugins[plugin.id];
+  // The installed.json row: by catalog id, or (plugin no longer in the catalog) by the job's
+  // plugin id, or by dest. That row is how a removed API-only plugin's bundle is found.
+  const rows = store.readInstalled().plugins || {};
+  const jobPluginId = job && job.pluginId ? String(job.pluginId) : "";
+  const rowId = plugin
+    ? plugin.id
+    : jobPluginId && rows[jobPluginId]
+      ? jobPluginId
+      : Object.keys(rows).find((id) => rows[id] && String(rows[id].dest || "") === dest) || "";
+  const before = rowId ? rows[rowId] : null;
   const apiOnly = !!plugin && cloudtakBundle.installPath(plugin) === "api";
   const bundleName = (before && before.bundleName) || (apiOnly && plugin.bundle.name) || "";
   if (!opts.keepBundle && bundleName && cloudtakApi.isConfigured()) {
@@ -6218,7 +6268,7 @@ async function performUninstall(job, dest, plugin, opts = {}) {
   // API-only plugins with nothing on the host: no SSH and no rebuild.
   if ((before && before.installMethod === "api") || (apiOnly && !opts.keepBundle && !before && !scanShowsPlugin(plugin))) {
     const rec = store.readInstalled();
-    delete rec.plugins[plugin.id];
+    delete rec.plugins[rowId];
     store.writeInstalled(rec);
     return { path: "", composeService: "", via: "api" };
   }
@@ -6232,10 +6282,10 @@ async function performUninstall(job, dest, plugin, opts = {}) {
   }
   const extraRoutes = job && job.extra && Array.isArray(job.extra.routeFiles) ? job.extra.routeFiles : [];
   const recBefore = store.readInstalled();
-  const installedRow = plugin && recBefore.plugins[plugin.id];
+  const installedRow = rowId ? recBefore.plugins[rowId] : null;
   const installedRoutes =
     installedRow && Array.isArray(installedRow.routeFiles) ? installedRow.routeFiles : [];
-  const runtimeId = (plugin && plugin.id) || dest;
+  const runtimeId = rowId || dest;
   const routeGuess = guessPluginRouteFiles(runtimeId, dest, [...extraRoutes, ...installedRoutes]);
   appendJobLog(job.id, `Removing ${dest} from the CloudTAK plugins directory`);
   await stageMarketplaceHelperSource(job.id);
@@ -6245,8 +6295,8 @@ async function performUninstall(job, dest, plugin, opts = {}) {
     5 * 60 * 1000
   );
   const rec = store.readInstalled();
-  if (plugin) {
-    delete rec.plugins[plugin.id];
+  if (rowId) {
+    delete rec.plugins[rowId];
   } else {
     for (const [id, row] of Object.entries(rec.plugins || {})) {
       if (row && String(row.dest || "") === dest) delete rec.plugins[id];
@@ -6455,6 +6505,9 @@ async function runChangeBatch(jobs) {
   const succeeded = store
     .readJobs()
     .jobs.filter((j) => jobs.some((x) => x.id === j.id) && j.status === "running");
+  // Jobs that worked stay "running" until the rescan below has refreshed the plugin state, so
+  // the page keeps polling and its buttons (Update, Uninstall) match the result without a reload.
+  const toComplete = [];
   if (_cancelRequested) {
     // skip rebuild when cancelled
   } else if (succeeded.length && lastLoc && needsRebuild) {
@@ -6463,11 +6516,7 @@ async function runChangeBatch(jobs) {
       succeeded.forEach((j) => appendJobLog(j.id, msg));
       await performRebuild(succeeded, lastLoc.path, lastLoc.composeService);
       succeeded.forEach((j) => appendJobLog(j.id, "Containers recreated and running."));
-      for (const j of succeeded) {
-        updateJob(j.id, { status: "complete", finishedAt: new Date().toISOString() });
-        appendJobLog(j.id, "Complete. In CloudTAK use Settings → Refresh App.");
-        clearJobInstallError(j);
-      }
+      toComplete.push(...succeeded);
     } catch (err) {
       const cancelled = _cancelRequested || isCancelledError(err);
       if (cancelled) {
@@ -6507,13 +6556,10 @@ async function runChangeBatch(jobs) {
       }
     }
   } else if (succeeded.length) {
-    for (const j of succeeded) {
-      updateJob(j.id, { status: "complete", finishedAt: new Date().toISOString() });
-      appendJobLog(j.id, "Complete. In CloudTAK use Settings → Refresh App.");
-      clearJobInstallError(j);
-    }
+    toComplete.push(...succeeded);
   }
   if (!_cancelRequested) {
+    toComplete.forEach((j) => appendJobLog(j.id, "Refreshing plugin status..."));
     try {
       await scanHost();
       await refreshShaCache();
@@ -6522,6 +6568,11 @@ async function runChangeBatch(jobs) {
     }
   }
   refreshUiSnapshot();
+  for (const j of toComplete) {
+    updateJob(j.id, { status: "complete", finishedAt: new Date().toISOString() });
+    appendJobLog(j.id, "Complete. In CloudTAK use Settings → Refresh App.");
+    clearJobInstallError(j);
+  }
 }
 
 async function claimAndRunJobs() {
