@@ -41,7 +41,7 @@
   },
   "dependencies": {
     "@tak-ps/node-cot": "^14.51.0",
-    "@tak-ps/node-tak": "^12.37.0",
+    "@tak-ps/node-tak": "^12.38.0",
     "@tmcw/togeojson": "^7.1.4",
     "@xmldom/xmldom": "^0.9.12",
     "archiver": "^8.0.0",
