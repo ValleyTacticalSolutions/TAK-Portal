@@ -125,19 +125,53 @@ function versionAtLeast(version, min) {
  * Find the bundle asset on the plugin's GitHub release: the asset named exactly
  * `bundle.asset` ({version} = tag without a leading v). No asset name in the
  * catalog means no bundle (source tarballs are never guessed as bundles).
- * Returns { url, name, tag, version } or null. Cached for a few minutes.
+ * Returns { url, name, tag, version } or null. See lookupReleaseBundle for caching
+ * and the GitHub API fallback.
  */
 async function findReleaseBundle(plugin, deps = {}) {
-  if (!declaresBundle(plugin)) return null;
+  return (await lookupReleaseBundle(plugin, deps)).value;
+}
+
+/** "No matching release" is re-checked after a minute, so a new release shows up quickly. */
+const RELEASE_MISS_TTL_MS = 60 * 1000;
+
+function shortHttpError(err) {
+  const status = err && err.response && err.response.status;
+  if (status === 403 || status === 429) return "GitHub API rate limit reached (HTTP " + status + ")";
+  return status ? "HTTP " + status : (err && err.message) || String(err);
+}
+
+/**
+ * Like findReleaseBundle, but also says why nothing was found: { value, error }.
+ * `error` is set only when GitHub could not be read (value is then null), so callers
+ * can tell "no bundle for this version" from "could not check".
+ *
+ * 1. GitHub API, newest 10 releases: the newest non-draft, non-prerelease release at or
+ *    above bundle.minVersion that has the exact asset.
+ * 2. If the API fails (unauthenticated calls are limited to 60 an hour per IP), the
+ *    website instead: /releases/latest redirects to the latest tag, and
+ *    /releases/download/<tag>/<asset> redirects when that asset exists. Neither counts
+ *    against the API limit. This only sees the latest release.
+ * Found: cached 10 minutes. Not found: cached 1 minute. Error: not cached.
+ */
+async function lookupReleaseBundle(plugin, deps = {}) {
+  if (!declaresBundle(plugin)) return { value: null, error: "" };
   const gh = githubRepo(plugin);
-  if (!gh) return null;
+  if (!gh) return { value: null, error: "" };
   // bundle.minVersion: older bundles need host-side parts that are gone, so never publish them.
   const minVersion = (plugin.bundle && plugin.bundle.minVersion) || "";
   const key = gh.owner + "/" + gh.repo + "@" + ((plugin.bundle && plugin.bundle.asset) || "") + ">=" + minVersion;
   const now = Date.now();
   const hit = releaseCache.get(key);
-  if (hit && now - hit.at < RELEASE_TTL_MS && !deps.noCache) return hit.value;
+  if (hit && !deps.noCache && now - hit.at < (hit.value ? RELEASE_TTL_MS : RELEASE_MISS_TTL_MS)) {
+    return { value: hit.value, error: "" };
+  }
   const get = deps.get || ((url, cfg) => guardedAxios(axios).get(url, cfg));
+  const pick = (tag) => {
+    const version = String(tag || "").replace(/^v(?=\d)/i, "");
+    if (!version || (minVersion && !versionAtLeast(version, minVersion))) return null;
+    return { version, name: plugin.bundle.asset.replace(/\{version\}/g, version) };
+  };
   let value = null;
   try {
     const res = await get(`https://api.github.com/repos/${gh.owner}/${gh.repo}/releases?per_page=10`, {
@@ -147,21 +181,46 @@ async function findReleaseBundle(plugin, deps = {}) {
     const releases = Array.isArray(res.data) ? res.data.filter((r) => r && !r.draft && !r.prerelease) : [];
     for (const rel of releases) {
       const tag = String(rel.tag_name || "");
-      const version = tag.replace(/^v(?=\d)/i, "");
-      if (minVersion && !versionAtLeast(version, minVersion)) continue;
+      const want = pick(tag);
+      if (!want) continue;
       const assets = Array.isArray(rel.assets) ? rel.assets : [];
-      const wanted = plugin.bundle.asset.replace(/\{version\}/g, version);
-      const asset = assets.find((a) => a && a.name === wanted);
+      const asset = assets.find((a) => a && a.name === want.name);
       if (asset && asset.browser_download_url) {
-        value = { url: asset.browser_download_url, name: asset.name, tag, version };
+        value = { url: asset.browser_download_url, name: asset.name, tag, version: want.version };
         break;
       }
     }
-  } catch (_) {
-    value = null;
+  } catch (apiErr) {
+    try {
+      value = await latestReleaseFromWebsite(gh, pick, get);
+    } catch (webErr) {
+      return { value: null, error: "could not read GitHub releases: " + shortHttpError(apiErr) };
+    }
   }
   releaseCache.set(key, { at: now, value });
-  return value;
+  return { value, error: "" };
+}
+
+/** Website fallback for lookupReleaseBundle. Throws when GitHub cannot be read at all. */
+async function latestReleaseFromWebsite(gh, pick, get) {
+  const base = `https://github.com/${gh.owner}/${gh.repo}/releases`;
+  const noFollow = { timeout: 10000, maxRedirects: 0, validateStatus: (s) => s >= 200 && s < 400, headers: { "User-Agent": "TAK-Portal" } };
+  const latest = await get(base + "/latest", noFollow);
+  const loc = String((latest && latest.headers && latest.headers.location) || "");
+  const m = loc.match(/\/releases\/tag\/([^/?#]+)$/);
+  if (!m) return null; // no releases at all
+  const tag = decodeURIComponent(m[1]);
+  const want = pick(tag);
+  if (!want) return null;
+  const url = `${base}/download/${encodeURIComponent(tag)}/${encodeURIComponent(want.name)}`;
+  try {
+    const res = await get(url, noFollow);
+    if (res && res.status >= 300 && res.status < 400) return { url, name: want.name, tag, version: want.version };
+  } catch (err) {
+    if (err && err.response && err.response.status === 404) return null; // release without the asset
+    throw err;
+  }
+  return null;
 }
 
 async function downloadBundle(asset, deps = {}) {
@@ -187,7 +246,8 @@ async function publishPlugin(plugin, { serverVersion, deps } = {}) {
     if (!cloudtakApi.supportsBundles(version)) {
       return { status: "unsupported", message: "Needs CloudTAK v" + cloudtakApi.MIN_BUNDLE_CLOUDTAK + " (this server runs v" + version + ")" };
     }
-    const asset = await findReleaseBundle(plugin, deps);
+    const { value: asset, error: lookupError } = await lookupReleaseBundle(plugin, deps);
+    if (lookupError) return { status: "failed", message: "Could not check the plugin's releases (" + lookupError + "). Try again later." };
     if (!asset) return { status: "no-bundle", message: "No phone bundle in this release." };
     const buffer = await downloadBundle(asset, deps);
     const { manifest } = parseBundle(buffer);
@@ -235,6 +295,7 @@ module.exports = {
   declaresBundle,
   installPath,
   findReleaseBundle,
+  lookupReleaseBundle,
   downloadBundle,
   publishPlugin,
   unpublishPlugin,

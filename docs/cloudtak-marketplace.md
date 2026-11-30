@@ -86,6 +86,8 @@ Fields every plugin has:
 
 The VTS bundle script (`scripts/bundle.mjs` in the plugin repos) writes `release/<cloudtakBundle.name>-<version>.tar.gz`, where `cloudtakBundle.name` comes from the plugin's `package.json`. That gives `"name": "<name>"` and `"asset": "<name>-{version}.tar.gz"`.
 
+**Finding the release** (`lookupReleaseBundle()`): the GitHub API lists the newest 10 releases, and the newest one at or above `minVersion` that has the exact asset wins. Unauthenticated GitHub API calls are limited to 60 an hour per IP. When the API fails, the Marketplace uses the website instead: `/releases/latest` redirects to the latest tag, and `/releases/download/<tag>/<asset>` redirects when the asset exists. Neither counts against the API limit, but this only sees the latest release. A found bundle is cached 10 minutes. "No matching release" is cached 1 minute, so a new release shows up quickly. Errors are not cached. If GitHub can't be read at all, the job says "Could not check the plugin's releases (…rate limit…)" rather than "no phone bundle".
+
 ### Host fields (they make a plugin hybrid or legacy)
 
 | Field | Meaning |

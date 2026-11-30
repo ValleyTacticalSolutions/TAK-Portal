@@ -209,6 +209,51 @@ function installFakeFetch() {
       assert.ok(!calls.some((c) => c.startsWith("POST /api/plugin/bundle")));
     }
 
+    // GitHub API rate-limited (403): fall back to the website redirects, which have no API limit.
+    {
+      const rateLimited = Object.assign(new Error("Request failed with status code 403"), { response: { status: 403 } });
+      const notFound = Object.assign(new Error("Request failed with status code 404"), { response: { status: 404 } });
+      const web = ({ latestTag = "v1.2.0", assetExists = true, webDown = false } = {}) => ({
+        noCache: true,
+        get: async (url, cfg) => {
+          if (isGithubApiRepos(url)) throw rateLimited;
+          if (webDown) throw Object.assign(new Error("ECONNRESET"), { code: "ECONNRESET" });
+          assert.strictEqual(cfg.maxRedirects, 0, "website lookups never follow redirects");
+          const p = new URL(url).pathname;
+          if (p.endsWith("/releases/latest")) return { status: 302, headers: { location: "https://github.com/example/demo/releases/tag/" + latestTag } };
+          if (p.includes("/releases/download/")) {
+            if (!assetExists) throw notFound;
+            return { status: 302, headers: { location: "https://release-assets.githubusercontent.com/x" } };
+          }
+          throw notFound;
+        },
+      });
+      let r = await bundleSvc.lookupReleaseBundle(plugin, web());
+      assert.deepStrictEqual(r, {
+        value: { url: "https://github.com/example/demo/releases/download/v1.2.0/demo-1.2.0.tar.gz", name: "demo-1.2.0.tar.gz", tag: "v1.2.0", version: "1.2.0" },
+        error: "",
+      }, "rate-limited API: found through the website");
+      r = await bundleSvc.lookupReleaseBundle(plugin, web({ assetExists: false }));
+      assert.deepStrictEqual(r, { value: null, error: "" }, "latest release without the asset: no bundle");
+      r = await bundleSvc.lookupReleaseBundle({ ...plugin, bundle: { ...plugin.bundle, minVersion: "2.0.0" } }, web());
+      assert.deepStrictEqual(r, { value: null, error: "" }, "latest release below minVersion: no bundle");
+      r = await bundleSvc.lookupReleaseBundle(plugin, web({ webDown: true }));
+      assert.strictEqual(r.value, null);
+      assert.match(r.error, /rate limit reached \(HTTP 403\)/, "both unreachable: says why");
+      // Publish reports the rate limit instead of "no phone bundle".
+      calls.length = 0;
+      const limited = await bundleSvc.publishPlugin(plugin, { deps: web({ webDown: true }) });
+      assert.strictEqual(limited.status, "failed");
+      assert.match(limited.message, /Could not check the plugin's releases .*rate limit/);
+      assert.ok(!calls.some((c) => c.startsWith("POST /api/plugin/bundle")));
+      // A lookup error is not cached: the next lookup (cache allowed) asks GitHub again.
+      bundleSvc.clearCache();
+      await bundleSvc.lookupReleaseBundle(plugin, { ...web({ webDown: true }), noCache: false });
+      r = await bundleSvc.lookupReleaseBundle(plugin, { ...web(), noCache: false });
+      assert.strictEqual(r.value && r.value.version, "1.2.0", "error was not cached");
+      bundleSvc.clearCache();
+    }
+
     // Remove deletes it by manifest name.
     plugins = [{ id: "id-demo", name: "demo", version: "1.2.0", enabled: true }];
     await bundleSvc.unpublishPlugin("demo");
