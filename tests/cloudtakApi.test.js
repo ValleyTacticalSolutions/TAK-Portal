@@ -144,7 +144,7 @@ function installFakeFetch() {
     assert.deepStrictEqual({ ok: t.ok, version: t.version, bundles: t.bundles }, { ok: true, version: "14.4.1", bundles: true });
 
     // Publish: upload + enable; second publish treats "already uploaded" as success.
-    const plugin = { id: "demo", name: "Demo", repo: "https://github.com/example/demo", ref: "main", routes: null, sidecars: [], web: { dest: "demo" } };
+    const plugin = { id: "demo", name: "Demo", repo: "https://github.com/example/demo", ref: "main", routes: null, sidecars: [], web: { dest: "demo" }, bundle: { name: "demo", asset: "demo-{version}.tar.gz", minVersion: "" } };
     const bundle = makeBundle();
     const deps = {
       noCache: true,
@@ -182,6 +182,33 @@ function installFakeFetch() {
     assert.match(bad.message, /sha256/);
     assert.ok(!calls.some((c) => c.startsWith("POST /api/plugin/bundle")));
 
+    // Bundle asset must be declared: no "first .tar.gz" guess, never a *-source.tar.gz.
+    {
+      const src = { name: "demo-plugin-v1.2.0-source.tar.gz", browser_download_url: "https://github.com/example/demo/releases/download/v1.2.0/src.tar.gz" };
+      const real = { name: "demo-1.2.0.tar.gz", browser_download_url: "https://github.com/example/demo/releases/download/v1.2.0/demo-1.2.0.tar.gz" };
+      const rel = (assets) => ({ noCache: true, get: async () => ({ data: [{ tag_name: "v1.2.0", assets }] }) });
+      assert.strictEqual(await bundleSvc.findReleaseBundle({ ...plugin, bundle: null }, rel([src, real])), null, "no bundle declared => no bundle");
+      assert.strictEqual(await bundleSvc.findReleaseBundle({ ...plugin, bundle: { name: "demo", asset: "" } }, rel([src, real])), null, "bundle without asset => no bundle");
+      assert.strictEqual(await bundleSvc.findReleaseBundle(plugin, rel([src])), null, "source tarball is never picked");
+      assert.strictEqual((await bundleSvc.findReleaseBundle(plugin, rel([src, real]))).name, "demo-1.2.0.tar.gz", "exact asset is picked");
+      // Plugins without a declared bundle (Dispatcher/CrossTAK style) never publish.
+      calls.length = 0;
+      const srcOnly = await bundleSvc.publishPlugin({ ...plugin, bundle: null }, { deps: rel([src]) });
+      assert.strictEqual(srcOnly.status, "no-bundle");
+      assert.ok(!calls.some((c) => c.startsWith("POST /api/plugin/bundle")));
+      assert.strictEqual(bundleSvc.installPath(plugin), "api");
+      assert.strictEqual(bundleSvc.installPath({ ...plugin, routes: { source: "server" } }), "hybrid");
+      assert.strictEqual(bundleSvc.installPath({ ...plugin, bundle: null }), "legacy");
+      assert.strictEqual(bundleSvc.installPath({ ...plugin, bundle: null, routes: { source: "server" } }), "legacy");
+      // Manifest name must match the catalog bundle.name, checked before upload.
+      plugins = [];
+      calls.length = 0;
+      const wrong = await bundleSvc.publishPlugin({ ...plugin, bundle: { ...plugin.bundle, name: "other" } }, { deps });
+      assert.strictEqual(wrong.status, "failed");
+      assert.match(wrong.message, /manifest name is demo/);
+      assert.ok(!calls.some((c) => c.startsWith("POST /api/plugin/bundle")));
+    }
+
     // Remove deletes it by manifest name.
     plugins = [{ id: "id-demo", name: "demo", version: "1.2.0", enabled: true }];
     await bundleSvc.unpublishPlugin("demo");
@@ -197,19 +224,40 @@ function installFakeFetch() {
     store.appendJobLog = undefined;
     const sshCalls = [];
     ssh.runCommand = async (cmd) => { sshCalls.push(cmd); return { ok: true, stdout: "", stderr: "" }; };
+    ssh.runBashScript = async (script) => { sshCalls.push(script); return { ok: true, stdout: "", stderr: "" }; };
+    ssh.getConnectConfig = () => null;
 
     // Fresh install of a bundle-only plugin over the API: no SSH at all.
     plugins = [];
     const realGet = require("axios").get;
     let pkgVersion = "";
+    let servedBundle = bundle;
+    let hostCommit = "h1";
+    let hostLookupFails = false;
+    // Repo paths that are gone at a release tag (contents API answers 404); "error" = GitHub 500.
+    let goneAtTag = new Set();
+    let contentsError = false;
+    const contentsCalls = [];
     require("axios").get = async (url) => {
       if (url.includes("/commits/")) return { data: { sha: "abc1234567" } };
+      if (isGithubApiRepos(url) && new URL(url).pathname.includes("/contents/")) {
+        const u = new URL(url);
+        const p = decodeURIComponent(u.pathname.split("/contents/")[1]);
+        contentsCalls.push(p + "@" + u.searchParams.get("ref"));
+        if (contentsError) throw Object.assign(new Error("server error"), { response: { status: 500 } });
+        if (goneAtTag.has(p)) throw Object.assign(new Error("Not Found"), { response: { status: 404 } });
+        return { data: [] };
+      }
+      if (isGithubApiRepos(url) && new URL(url).pathname.endsWith("/commits")) {
+        if (hostLookupFails) throw new Error("rate limited");
+        return { data: [{ sha: hostCommit + ":" + new URL(url).searchParams.get("path") }] };
+      }
       if (isGithubApiRepos(url)) return deps.get(url);
       if (hostOf(url) === "raw.githubusercontent.com") {
         if (pkgVersion && url.endsWith("/package.json")) return { data: { version: pkgVersion } };
         throw new Error("404");
       }
-      return { data: bundle };
+      return { data: servedBundle };
     };
     bundleSvc.clearCache();
     try {
@@ -249,6 +297,7 @@ function installFakeFetch() {
       assert.strictEqual(row.migratesToApi, true);
       // Already on the API: no migration prompt.
       installed.plugins.demo.installMethod = "api";
+      plugins = [{ id: "id-demo", name: "demo", version: "1.2.0", enabled: true }];
       const [row2] = await marketplace.enrichUpdateShas([
         { id: "demo", installed: true, catalog: plugin, scan: null, installedVersion: "" },
       ]);
@@ -282,7 +331,7 @@ function installFakeFetch() {
       assert.strictEqual(ar.updateAvailable, false, "installed 1.2.0 matches package.json 1.2.0");
       pkgVersion = "";
       // API-managed + no bundle for the new version: stop, never fall back to an SSH rebuild.
-      const noBundle = { ...plugin, bundle: { minVersion: "9.0.0" } };
+      const noBundle = { ...plugin, bundle: { ...plugin.bundle, minVersion: "9.0.0" } };
       bundleSvc.clearCache();
       sshCalls.length = 0;
       await assert.rejects(() => marketplace.tryApiInstall({ id: "job2" }, noBundle), /No phone bundle exists/);
@@ -307,6 +356,189 @@ function installFakeFetch() {
       const iPub = svcSrc.indexOf("cloudtakBundle.publishPlugin(plugin, { serverVersion })");
       const iUn = svcSrc.indexOf("performUninstall(job, plugin.web.dest, plugin, { keepBundle: true })");
       assert.ok(iPub > 0 && iUn > iPub, "bundle is published before the old SSH files are removed");
+
+      // ---- API-only plugins never touch the host ----
+      bundleSvc.clearCache();
+      installed = { plugins: {} };
+      plugins = [];
+      sshCalls.length = 0;
+      let r1 = await marketplace.performInstall({ id: "job-api", kind: "install" }, plugin);
+      assert.deepStrictEqual({ via: r1.via, skip: r1.skipRebuild, path: r1.path }, { via: "api", skip: true, path: "" }, "API-only install: no rebuild");
+      assert.strictEqual(sshCalls.length, 0, "API-only install: no SSH");
+      // Update to the same version is a no-op publish ("already"), still no SSH or rebuild.
+      r1 = await marketplace.performInstall({ id: "job-api2", kind: "update" }, plugin);
+      assert.strictEqual(r1.skipRebuild, true);
+      assert.strictEqual(sshCalls.length, 0);
+      // Uninstall with no installed.json row (e.g. lost state): bundle removed by catalog name, still no SSH.
+      installed = { plugins: {} };
+      const un2 = await marketplace.performUninstall({ id: "job-api3" }, "demo", plugin);
+      assert.strictEqual(un2.via, "api");
+      assert.strictEqual(plugins.length, 0, "bundle deleted by catalog bundle.name");
+      assert.strictEqual(sshCalls.length, 0);
+      // A failed API-only fresh install never runs the SSH rollback.
+      assert.strictEqual(await marketplace.rollbackFailedInstall({ id: "job-api4", kind: "install", pluginId: "livewx" }), false);
+      assert.strictEqual(sshCalls.length, 0);
+      // No API connection: refuse clearly, never fall back to SSH.
+      const savedToken = settings.CLOUDTAK_API_TOKEN;
+      settings = { ...settings, CLOUDTAK_API_TOKEN: "" };
+      await assert.rejects(() => marketplace.performInstall({ id: "job-api5", kind: "install" }, plugin), /installs over the CloudTAK API.*Nothing was changed/);
+      // CloudTAK older than 14.2: same.
+      settings = { ...settings, CLOUDTAK_API_TOKEN: savedToken };
+      serverVersion = "14.1.1";
+      await assert.rejects(() => marketplace.performInstall({ id: "job-api6", kind: "install" }, plugin), /needs CloudTAK v14\.2\.0/);
+      serverVersion = "14.4.1";
+      assert.strictEqual(sshCalls.length, 0, "no SSH without an API connection or on old CloudTAK");
+
+      // Migration: a failed publish stops before any host file is removed.
+      installed = { plugins: { demo: { sha: "abc1234567", dest: "demo", installedAt: "2026-01-01" } } };
+      scan = { ok: true, plugins: [{ catalogId: "demo", dest: "demo", onDisk: true }] };
+      servedBundle = makeBundle({ badSha: true });
+      bundleSvc.clearCache();
+      await assert.rejects(() => marketplace.performInstall({ id: "job-mig", kind: "update" }, plugin), /could not be published/);
+      assert.strictEqual(sshCalls.length, 0, "old SSH files are kept when publish fails");
+      assert.strictEqual(installed.plugins.demo.installMethod, undefined, "row still says SSH");
+      servedBundle = bundle;
+      scan = { ok: true, plugins: [] };
+
+      // ---- Hybrid: UI-only bump skips the host half; host change or first install does not ----
+      const hybridPlugin = { ...plugin, id: "hy", name: "Hybrid", routes: { source: "server" }, web: { dest: "hy" } };
+      assert.deepStrictEqual(marketplace.hostInputPaths(hybridPlugin), ["server", "install.sh"]);
+      marketplace.remoteHostShaCache.clear();
+      const hostSha = await marketplace.remoteHostShaForPlugin(hybridPlugin);
+      assert.strictEqual(hostSha, "server=h1:server,install.sh=h1:install.sh");
+      bundleSvc.clearCache();
+      plugins = [{ id: "id-demo", name: "demo", version: "1.1.0", enabled: true }];
+      installed = { plugins: { hy: { sha: "old", dest: "hy", installedAt: "2026-01-01", installMethod: "hybrid", hostSha, bundleName: "demo", bundleVersion: "1.1.0", routeFiles: ["plugin-hy.ts"] } } };
+      sshCalls.length = 0;
+      const hr = await marketplace.performInstall({ id: "job-hy", kind: "update" }, hybridPlugin);
+      assert.deepStrictEqual({ skip: hr.skipRebuild, path: hr.path }, { skip: true, path: "" }, "UI-only hybrid update: no rebuild");
+      assert.strictEqual(sshCalls.length, 0, "UI-only hybrid update: no SSH");
+      assert.strictEqual(plugins.find((p) => p.name === "demo").version, "1.2.0", "UI bundle republished over the API");
+      assert.deepStrictEqual(
+        { m: installed.plugins.hy.installMethod, v: installed.plugins.hy.bundleVersion, h: installed.plugins.hy.hostSha, r: installed.plugins.hy.routeFiles },
+        { m: "hybrid", v: "1.2.0", h: hostSha, r: ["plugin-hy.ts"] }
+      );
+      // Install / Reinstall always does the host half.
+      assert.strictEqual(await marketplace.tryHybridUiOnlyUpdate({ id: "j", kind: "install" }, hybridPlugin), null);
+      assert.strictEqual(await marketplace.tryHybridUiOnlyUpdate({ id: "j", kind: "update", extra: { reinstall: true } }, hybridPlugin), null);
+      // Host half changed upstream: full SSH install.
+      hostCommit = "h2";
+      marketplace.remoteHostShaCache.clear();
+      assert.strictEqual(await marketplace.tryHybridUiOnlyUpdate({ id: "j", kind: "update" }, hybridPlugin), null, "host inputs changed");
+      // Lookup failed: unknown counts as changed.
+      hostLookupFails = true;
+      marketplace.remoteHostShaCache.clear();
+      assert.strictEqual(await marketplace.tryHybridUiOnlyUpdate({ id: "j", kind: "update" }, hybridPlugin), null, "unknown host state");
+      hostLookupFails = false;
+      hostCommit = "h1";
+      marketplace.remoteHostShaCache.clear();
+      // First install (no row) or an old fully-SSH row: full SSH install.
+      installed = { plugins: {} };
+      assert.strictEqual(await marketplace.tryHybridUiOnlyUpdate({ id: "j", kind: "update" }, hybridPlugin), null);
+      installed = { plugins: { hy: { sha: "old", dest: "hy", installedAt: "2026-01-01" } } };
+      assert.strictEqual(await marketplace.tryHybridUiOnlyUpdate({ id: "j", kind: "update" }, hybridPlugin), null);
+      // And performInstall then takes the SSH path (here: fails because SSH is not set up) instead of the API.
+      plugins = [];
+      await assert.rejects(() => marketplace.performInstall({ id: "job-hy2", kind: "update" }, hybridPlugin));
+      assert.strictEqual(plugins.length, 0, "SSH path ran first; nothing published before the host half");
+      // The SSH path records hybrid + hostSha so later UI-only bumps can skip the host.
+      assert.match(svcSrc, /row\.installMethod = "hybrid";\s*\r?\n\s*if \(hostSha\) row\.hostSha = hostSha;/);
+      // A newer bundle on a hybrid row is offered as an update even if the commit SHA matched.
+      installed = { plugins: { hy: { sha: "abc1234567", dest: "hy", installedAt: "2026-01-01", installMethod: "hybrid", hostSha, bundleName: "demo", bundleVersion: "1.1.0" } } };
+      bundleSvc.clearCache();
+      const [hyRow] = await marketplace.enrichUpdateShas([{ id: "hy", installed: true, catalog: hybridPlugin, scan: null, installedVersion: "" }]);
+      assert.strictEqual(hyRow.updateAvailable, true, "bundle 1.2.0 > recorded 1.1.0");
+      installed.plugins.hy.bundleVersion = "1.2.0";
+      const [hyRow2] = await marketplace.enrichUpdateShas([{ id: "hy", installed: true, catalog: hybridPlugin, scan: null, installedVersion: "" }]);
+      assert.strictEqual(hyRow2.updateAvailable, false);
+
+      // ---- Auto-detect: a hybrid plugin whose latest release has no server-side files is API-only ----
+      marketplace.hostGoneCache.clear();
+      bundleSvc.clearCache();
+      contentsCalls.length = 0;
+      assert.strictEqual(await marketplace.hostHalfGoneAtRelease(hybridPlugin), null, "server/ still in v1.2.0: stays hybrid");
+      assert.strictEqual(contentsCalls[0], "server@v1.2.0", "checked at the release tag that has the bundle");
+      assert.strictEqual(await marketplace.hostHalfGoneAtRelease(plugin), null, "API-only plugins are not checked");
+      // GitHub error: unknown, keep the catalog path, and do not cache it.
+      marketplace.hostGoneCache.clear();
+      contentsError = true;
+      assert.strictEqual(await marketplace.hostHalfGoneAtRelease(hybridPlugin), null);
+      assert.strictEqual(marketplace.hostGoneCache.size, 0, "an error is retried later");
+      contentsError = false;
+      // Only server/ gone but install.sh still there: stays hybrid.
+      goneAtTag = new Set(["server"]);
+      assert.strictEqual(await marketplace.hostHalfGoneAtRelease(hybridPlugin), null);
+      // Every host input gone at the release: API-only, without any catalog edit.
+      marketplace.hostGoneCache.clear();
+      goneAtTag = new Set(["server", "install.sh"]);
+      assert.deepStrictEqual(await marketplace.hostHalfGoneAtRelease(hybridPlugin), { tag: "v1.2.0", paths: ["server", "install.sh"] });
+      const eff = await marketplace.effectivePlugin(hybridPlugin);
+      assert.strictEqual(bundleSvc.installPath(eff), "api");
+      assert.strictEqual(eff.routes, null);
+      assert.deepStrictEqual(eff.autoApi, { tag: "v1.2.0", paths: ["server", "install.sh"] });
+      assert.strictEqual(hybridPlugin.routes.source, "server", "catalog object is not changed");
+      // Cached per tag: no more GitHub calls.
+      contentsCalls.length = 0;
+      await marketplace.effectivePlugin(hybridPlugin);
+      assert.strictEqual(contentsCalls.length, 0);
+      // Card: the hybrid row is offered the move to the API.
+      installed = { plugins: { hy: { sha: "abc1234567", dest: "hy", installedAt: "2026-01-01", installMethod: "hybrid", hostSha, bundleName: "demo", bundleVersion: "1.2.0", routeFiles: ["plugin-hy.ts"] } } };
+      plugins = [{ id: "id-demo", name: "demo", version: "1.2.0", enabled: true }];
+      const [autoRow] = await marketplace.enrichUpdateShas([{ id: "hy", installed: true, catalog: hybridPlugin, scan: null, installedVersion: "" }]);
+      assert.deepStrictEqual({ u: autoRow.updateAvailable, m: autoRow.migratesToApi }, { u: true, m: true });
+      // Update: published over the API, row moves to "api", never the SSH install script.
+      sshCalls.length = 0;
+      const auto = await marketplace.performInstall({ id: "job-auto", kind: "update" }, hybridPlugin);
+      assert.strictEqual(auto.via, "api");
+      assert.strictEqual(installed.plugins.hy.installMethod, "api");
+      assert.ok(!sshCalls.some((s) => /INSTALL_SHA|install-plugin/.test(String(s))), "no SSH install of the host half");
+      goneAtTag = new Set();
+      marketplace.hostGoneCache.clear();
+      installed = { plugins: {} };
+
+      // ---- infra-TAK API token import (helper `cloudtak-api`) ----
+      const script = marketplace.infratakApiConnectionScript();
+      assert.match(script, /"\$CTAK_PRIV" -n "\$CTAK_MARKETPLACE_HELPER" cloudtak-api/);
+      const goodOut = 'noise\nCTAK_API_JSON_BEGIN\n{"url":"https://cloudtak.infra.example.com/","token":"etl.new.tok","version":"14.5.1"}\nCTAK_API_JSON_END\n';
+      assert.deepStrictEqual(marketplace.parseInfratakApiConnection(goodOut), { url: "https://cloudtak.infra.example.com", token: "etl.new.tok" });
+      assert.strictEqual(marketplace.parseInfratakApiConnection("CTAK_API_IMPORT_NONE\n"), null);
+      assert.strictEqual(marketplace.parseInfratakApiConnection('CTAK_API_JSON_BEGIN\n{"url":"https://x.example.com","token":"nope"}\nCTAK_API_JSON_END'), null);
+      assert.strictEqual(marketplace.parseInfratakApiConnection('CTAK_API_JSON_BEGIN\n{"url":"file:///etc","token":"etl.a.b"}\nCTAK_API_JSON_END'), null);
+      const savedSettings = { ...settings };
+      let helperOut = "CTAK_API_IMPORT_NONE\n";
+      ssh.getConnectConfig = () => ({ host: "host1", username: "user" });
+      ssh.runBashScript = async () => ({ ok: true, stdout: helperOut, stderr: "" });
+      // Already configured: nothing runs.
+      assert.deepStrictEqual(await marketplace.importInfratakApiConnection({ force: true }), { imported: false });
+      settings = { ...settings, CLOUDTAK_API_TOKEN: "", CLOUDTAK_API_URL: "" };
+      const unset = { ...settings };
+      // Helper missing/refused: settings unchanged.
+      assert.deepStrictEqual(await marketplace.importInfratakApiConnection({ force: true }), { imported: false });
+      assert.deepStrictEqual(settings, unset, "failed import leaves settings unchanged");
+      helperOut = 'CTAK_API_JSON_BEGIN\n{"url":"https://cloudtak.infra.example.com","token":"bad token"}\nCTAK_API_JSON_END\n';
+      assert.deepStrictEqual(await marketplace.importInfratakApiConnection({ force: true }), { imported: false });
+      assert.deepStrictEqual(settings, unset);
+      // Throttled: a second try within the window does not run SSH.
+      let runs = 0;
+      ssh.runBashScript = async () => { runs += 1; return { ok: true, stdout: goodOut, stderr: "" }; };
+      assert.deepStrictEqual(await marketplace.importInfratakApiConnection(), { imported: false }, "throttled");
+      assert.strictEqual(runs, 0);
+      // Success: URL saved, token saved encrypted.
+      assert.deepStrictEqual(await marketplace.importInfratakApiConnection({ force: true }), { imported: true });
+      assert.strictEqual(settings.CLOUDTAK_API_URL, "https://cloudtak.infra.example.com");
+      assert.strictEqual(settings.CLOUDTAK_API_TOKEN, "enc:etl.new.tok");
+      // The API connection route never returns the token.
+      settings = { ...settings, CLOUDTAK_API_TOKEN: "", CLOUDTAK_API_URL: "" };
+      marketplace.resetInfratakImportThrottle();
+      const router = require("../routes/cloudtakMarketplace.routes");
+      const layer = router.stack.find((l) => l.route && l.route.path === "/api-connection" && l.route.methods.get);
+      let body = null;
+      await layer.route.stack[0].handle({ query: {} }, { json: (b) => { body = b; }, status() { return this; } });
+      assert.strictEqual(body.imported, true);
+      assert.strictEqual(body.configured, true);
+      assert.ok(!JSON.stringify(body).includes("etl."), "token never in the API JSON");
+      settings = savedSettings;
+      ssh.getConnectConfig = () => null;
     } finally {
       require("axios").get = realGet;
     }

@@ -75,6 +75,21 @@ Every page and UI change must work on mobile and match the rest of the site:
 
 ## CloudTAK Marketplace
 
+How installs work, every catalog field, and the add-a-plugin checklist: `docs/cloudtak-marketplace.md`. Read it before changing the catalog or install logic.
+
+### Install paths and catalog `bundle`
+
+- The catalog entry alone picks the path (`installPath()` in `services/cloudtakBundle.service.js`):
+  - **api**: `bundle` set, and no `routes` / `sidecars` / `composeFile` / `composeService`. CloudTAK API only. Never SSH, never rebuild.
+  - **hybrid**: `bundle` set, plus host fields. UI through the API. Host half over SSH only on Install/Reinstall or when its `hostSha` changed.
+  - **legacy**: no `bundle`. SSH install and rebuild. Don't add features to this path.
+- `bundle.asset` is required and is the exact release asset name (`{version}` = tag without a leading `v`). Without it the `bundle` is ignored. Never add a fallback that guesses a `.tar.gz` (source archives are not bundles).
+- `bundle.name` must equal the bundle's `manifest.json` `name` (it defaults to `id`). Publish refuses a mismatch.
+- Move a plugin between paths by editing its catalog entry. Don't special-case plugin ids in code. One move is automatic: a catalog-hybrid plugin whose latest bundle release no longer has any host input files is treated as api (`effectivePlugin()` / `hostHalfGoneAtRelease()`). Keep that detection one-way (toward api only) and fail-safe (any GitHub error keeps the catalog path).
+- In the catalog merge the bundled entry wins, except that a downloaded entry that is api drops the merged host fields (`mergeCatalogPlugin()`). Don't widen that exception to add host fields.
+- api plugins put browser-side outbound origins in `proxy.origins` (CloudTAK plugin proxy). `csp` is only applied by SSH installs.
+- Every catalog plugin's expected path is asserted in `tests/cloudtakMarketplace.minVersion.test.js`. Extend it when you add one.
+
 ### Version bump (required)
 
 Whenever CloudTAK Marketplace plugins or marketplace behavior changes, bump `cloudtak-marketplace-version` in `package.json` (semver patch/minor as appropriate). This is separate from `version` / `beta-version`.

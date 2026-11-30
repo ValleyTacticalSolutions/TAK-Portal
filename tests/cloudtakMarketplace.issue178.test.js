@@ -80,34 +80,36 @@ assert.deepStrictEqual(passProbes, [], "no `$CTAK_PRIV -S -p '' true` probes may
 
 // 4. Helper refresh: never `-n cp` over the helper (narrow grants only allow running it,
 // so each refused cp mailed root, 7x per update-all). Skip identical files, try once per
-// run, update through the helper's own self-install verb, leave an old helper alone on infra-TAK.
+// run. No self-install verb (it let the SSH user replace the root-run helper): infra-TAK
+// keeps its pinned helper; elsewhere only a stored password copies it.
 const helperFile = path.join(__dirname, "../host-helpers/marketplace-helper");
 const helperSource = fs.readFileSync(helperFile, "utf8");
 const rf = src.match(/\nmarketplace_refresh_helper\(\) \{\n[\s\S]*?\n\}\n/);
 assert.ok(rf, "marketplace_refresh_helper found");
 const refreshFn = new Function(`return \`${rf[0]}\`;`)();
 assert.doesNotMatch(refreshFn, /-n cp\b/, "refresh must not try a passwordless cp");
+assert.doesNotMatch(refreshFn, /self-install/, "refresh never uses a self-install verb");
+assert.doesNotMatch(src, /self-install "\$CTAK_MARKETPLACE_HELPER_SRC"/, "no caller runs self-install");
 const installFn = src.match(/\ninstall_marketplace_helper\(\) \{\n[\s\S]*?\n\}\n/)[0];
 assert.doesNotMatch(installFn, /"\$CTAK_PRIV" -n (cp|chmod)\b/);
 
 const rdir = fs.mkdtempSync(path.join(os.tmpdir(), "ctak178r-"));
 fs.writeFileSync(path.join(rdir, "fakepriv"), `#!/bin/bash
 echo "$*" >> calls.log
-[ "$1" = "-n" ] || { echo "sudo: a password is required" >&2; exit 1; }
-shift
-case "$1" in */helper) exec bash "$@" ;; esac
 echo "sudo: a password is required" >&2; exit 1
 `, { mode: 0o755 });
 
 // infratak: 0/1 stub for marketplace_is_infratak. Runs refresh twice to prove once-per-run.
-function refresh({ installed, staged, infratak = true }) {
+function refresh({ installed, staged, infratak = true, pass = "" }) {
   fs.writeFileSync(path.join(rdir, "helper"), installed, { mode: 0o755 });
   fs.writeFileSync(path.join(rdir, "staged.src"), staged, { mode: 0o644 });
   fs.writeFileSync(path.join(rdir, "calls.log"), "");
   const script = [
     refreshFn,
     `marketplace_is_infratak() { return ${infratak ? 0 : 1}; }`,
-    'CTAK_PRIV="$PWD/fakepriv"; CTAK_SUDO_PASS=""',
+    // Stored-password stub: logs, then runs the command unprivileged.
+    'ctak_pass_priv() { echo "pass $*" >> calls.log; "$@"; }',
+    `CTAK_PRIV="$PWD/fakepriv"; CTAK_SUDO_PASS='${pass}'`,
     'CTAK_MARKETPLACE_HELPER="$PWD/helper"; CTAK_MARKETPLACE_HELPER_SRC="$PWD/staged.src"',
     "marketplace_refresh_helper; marketplace_refresh_helper; echo rc=$?",
   ].join("\n");
@@ -123,66 +125,39 @@ function refresh({ installed, staged, infratak = true }) {
 const same = refresh({ installed: helperSource, staged: helperSource });
 assert.deepStrictEqual(same.calls, [], "identical helper must not be refreshed");
 
-// Older helper that knows self-install (v6 shape, lower version): updated in-band, once.
-const olderWithVerb = helperSource.replace(/^HELPER_VERSION=\d+$/m, "HELPER_VERSION=1");
-const updated = refresh({ installed: olderWithVerb, staged: helperSource });
-assert.strictEqual(updated.calls.length, 1, updated.out);
-assert.match(updated.calls[0], /^-n .*\/helper self-install .*\/staged\.src$/);
-assert.match(updated.out, /refreshed marketplace helper from staged source \(self-install\)/);
-assert.strictEqual(updated.helper, helperSource);
+// Different helper on infra-TAK: left alone (infra-TAK's pin), no privileged call.
+const older = helperSource.replace(/^HELPER_VERSION=\d+$/m, "HELPER_VERSION=1");
+const infra = refresh({ installed: older, staged: helperSource });
+assert.deepStrictEqual(infra.calls, [], infra.out);
+assert.match(infra.out, /infra-TAK manages it/);
+assert.match(infra.out, /rc=0/);
+assert.strictEqual(infra.helper, older);
+// Even with a stored password, infra-TAK's helper is not overwritten.
+const infraPass = refresh({ installed: older, staged: helperSource, pass: "pw" });
+assert.deepStrictEqual(infraPass.calls, [], infraPass.out);
+assert.strictEqual(infraPass.helper, older);
 
-// Helper that predates self-install on infra-TAK: left alone, one quiet attempt, no cp.
-const preVerb = '#!/bin/bash\n# TAK Portal CloudTAK marketplace helper\necho "marketplace-helper: unknown verb: $1" >&2; exit 1\n';
-const old = refresh({ installed: preVerb, staged: helperSource });
-assert.strictEqual(old.calls.length, 1, old.out);
-assert.ok(!old.calls.some((c) => /\bcp\b/.test(c)));
-assert.match(old.out, /update it through infra-TAK/);
-assert.match(old.out, /rc=0/);
-assert.strictEqual(old.helper, preVerb);
-
-// Same on a Portal-managed host without a stored password: points at the SSH handshake.
-const oldPortal = refresh({ installed: preVerb, staged: helperSource, infratak: false });
-assert.ok(!oldPortal.calls.some((c) => /\bcp\b/.test(c)));
+// Portal-managed host without a stored password: points at the SSH handshake.
+const oldPortal = refresh({ installed: older, staged: helperSource, infratak: false });
+assert.deepStrictEqual(oldPortal.calls, []);
 assert.match(oldPortal.out, /re-run the TAK Portal SSH handshake/);
+assert.strictEqual(oldPortal.helper, older);
 
-// 5. The helper's self-install verb validates what it installs.
-function selfInstall(staged, mode = 0o644) {
-  fs.writeFileSync(path.join(rdir, "helper"), helperSource, { mode: 0o755 });
-  fs.writeFileSync(path.join(rdir, "staged.src"), staged);
-  fs.chmodSync(path.join(rdir, "staged.src"), mode);
-  const r = spawnSync("bash", ["-c", 'bash ./helper self-install "$PWD/staged.src"'], { cwd: rdir, encoding: "utf8" });
-  return { status: r.status, out: r.stdout + r.stderr, helper: fs.readFileSync(path.join(rdir, "helper"), "utf8") };
-}
-const newer = helperSource.replace(/^HELPER_VERSION=(\d+)$/m, (_, v) => `HELPER_VERSION=${Number(v) + 1}`);
-const ok = selfInstall(newer);
-assert.strictEqual(ok.status, 0, ok.out);
-assert.match(ok.out, /SELF_INSTALL_OK/);
-assert.strictEqual(ok.helper, newer);
+// Portal-managed host with a stored password: copied once through ctak_pass_priv.
+const withPw = refresh({ installed: older, staged: helperSource, infratak: false, pass: "pw" });
+assert.match(withPw.calls[0] || "", /^pass cp .*\/staged\.src .*\/helper$/, withPw.out);
+assert.strictEqual(withPw.calls.filter((c) => /^pass cp /.test(c)).length, 1, "once per run");
+assert.match(withPw.out, /refreshed marketplace helper from staged source \(stored password\)/);
+assert.strictEqual(withPw.helper, helperSource);
 
-const down = selfInstall(olderWithVerb);
-assert.notStrictEqual(down.status, 0);
-assert.match(down.out, /refusing downgrade/);
-assert.strictEqual(down.helper, helperSource);
-
-const notHelper = selfInstall("#!/bin/bash\necho pwned\n");
-assert.notStrictEqual(notHelper.status, 0);
-assert.match(notHelper.out, /not a TAK Portal marketplace helper/);
-assert.strictEqual(notHelper.helper, helperSource);
-
-const badSyntax = selfInstall(`${helperSource}\nif then fi (\n`);
-assert.notStrictEqual(badSyntax.status, 0);
-assert.match(badSyntax.out, /syntax check/);
-
-const relPath = spawnSync("bash", ["-c", "bash ./helper self-install staged.src"], { cwd: rdir, encoding: "utf8" });
-assert.notStrictEqual(relPath.status, 0);
-
-if (process.platform !== "win32") {
-  const worldWritable = selfInstall(newer, 0o666);
-  assert.notStrictEqual(worldWritable.status, 0);
-  assert.match(worldWritable.out, /group or world writable/);
-  assert.strictEqual(worldWritable.helper, helperSource);
-}
-assert.deepStrictEqual(fs.readdirSync(rdir).filter((f) => f.startsWith(".marketplace-helper.")), [], "no temp files left");
+// 5. The helper has no self-install verb any more.
+assert.doesNotMatch(helperSource, /self[-_]install/);
+fs.writeFileSync(path.join(rdir, "helper"), helperSource, { mode: 0o755 });
+fs.writeFileSync(path.join(rdir, "staged.src"), "#!/bin/bash\necho pwned\n", { mode: 0o644 });
+const gone = spawnSync("bash", ["-c", 'bash ./helper self-install "$PWD/staged.src"'], { cwd: rdir, encoding: "utf8" });
+assert.notStrictEqual(gone.status, 0);
+assert.match(gone.stdout + gone.stderr, /unknown verb: self-install/);
+assert.strictEqual(fs.readFileSync(path.join(rdir, "helper"), "utf8"), helperSource, "helper not replaced");
 
 fs.rmSync(rdir, { recursive: true, force: true });
 

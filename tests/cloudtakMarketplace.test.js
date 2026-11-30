@@ -316,7 +316,15 @@ assert.strictEqual(udashHidden.hidden, true, "udash hidden while upstream repo 4
   );
   assert.strictEqual(airAware.ref, "main");
   assert.strictEqual(airAware.web.dest, "air-aware");
-  assert.strictEqual(airAware.routes && airAware.routes.source, "server");
+  // Air Aware 3.x has no server route: every request goes through CloudTAK's plugin proxy.
+  assert.strictEqual(airAware.routes, null, "air-aware 3.x has no server route");
+  assert.deepStrictEqual(airAware.proxy.origins, [
+    "https://mapdepot.takwerx.org",
+    "https://tfr.faa.gov",
+    "https://services6.arcgis.com",
+    "https://aviationweather.gov",
+  ]);
+  assert.strictEqual(airAware.bundle.minVersion, "3.0.0", "2.x bundles call the removed server route: never publish them");
   assert.ok(
     !airAware.additionalActions || airAware.additionalActions.length === 0,
     "air-aware has no additionalActions (egress/refresh are not required manual steps)"

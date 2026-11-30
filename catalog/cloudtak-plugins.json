@@ -3,6 +3,7 @@
   "plugins": [
     {
       "id": "quick-point-dropper",
+      "bundle": { "name": "quick-point-dropper", "asset": "quick-point-dropper-{version}.tar.gz" },
       "name": "Quick Point Dropper",
       "description": "Drop and edit map points from icon packs, with shared Favorites.",
       "repo": "https://github.com/ValleyTacticalSolutions/cloudtak-plugin-quick-point-dropper.git",
@@ -176,7 +177,7 @@
       "added": "2026-09-21",
       "maintainer": "ValleyTacticalSolutions",
       "web": { "dest": "livewx-radar" },
-      "bundle": { "minVersion": "4.0.0" },
+      "bundle": { "name": "livewx", "asset": "livewx-{version}.tar.gz", "minVersion": "4.0.0" },
       "proxy": { "origins": ["https://api.weather.gov","https://api.open-meteo.com","https://mesonet.agron.iastate.edu","https://mapservices.weather.noaa.gov","https://opengeo.ncep.noaa.gov","https://geo.weather.gc.ca","https://api.rainviewer.com","https://tilecache.rainviewer.com","https://nowcoast.noaa.gov","https://nomads.ncep.noaa.gov","https://maps.water.noaa.gov","https://api.water.noaa.gov","https://www.ndbc.noaa.gov","https://api.tidesandcurrents.noaa.gov","https://www.nhc.noaa.gov","https://api.avalanche.org","https://wcc.sc.egov.usda.gov","https://services.arcgis.com","https://services3.arcgis.com","https://geocoding.geo.census.gov","https://fsapps.nwcg.gov","https://www.nfmdb.org","https://data.cocorahs.org","https://waterservices.usgs.gov","https://waterdata.usgs.gov","https://earthquake.usgs.gov","https://services.dat.noaa.gov","https://gacc.nifc.gov","https://radar.weather.gov","https://aviationweather.gov"] },
       "detect": [
         "api/web/plugins/livewx-radar/index.ts",
@@ -206,6 +207,7 @@
     },
     {
       "id": "rubber-sheet",
+      "bundle": { "name": "rubber-sheet", "asset": "rubber-sheet-{version}.tar.gz" },
       "name": "Rubber Sheet",
       "description": "Stretch an image or PDF over the map (ATAK-style rubber sheet), edit pixels, and export KMZ, GeoTIFF, or GeoPDF.",
       "repo": "https://github.com/ValleyTacticalSolutions/cloudtak-plugin-rubbersheet.git",
@@ -221,6 +223,7 @@
     },
     {
       "id": "sidebar-configurator",
+      "bundle": { "name": "sidebar-configurator", "asset": "sidebar-configurator-{version}.tar.gz" },
       "name": "Sidebar Configurator",
       "description": "System admins set default main-menu order and visibility for users.",
       "repo": "https://github.com/ValleyTacticalSolutions/cloudtak-plugin-sidebar-configurator.git",
@@ -287,6 +290,7 @@
     },
     {
       "id": "measure",
+      "bundle": { "name": "measure", "asset": "measure-{version}.tar.gz" },
       "name": "Measure",
       "description": "Measure distances and bearings along a line, with optional terrain profile, without creating a CoT.",
       "repo": "https://github.com/clptak/cloudtak-plugin-measure.git",
@@ -348,6 +352,7 @@
     },
     {
       "id": "terrain-data-downloader",
+      "bundle": { "name": "terrain-data-downloader", "asset": "terrain-data-downloader-{version}.tar.gz" },
       "name": "Terrain Data Downloader",
       "description": "Download US state terrain (elevation) and customizable OSM snapping data into CloudTAK. Admin only.",
       "repo": "https://github.com/ValleyTacticalSolutions/cloudtak-plugin-terrain-data-downloader.git",
@@ -364,6 +369,8 @@
     },
     {
       "id": "air-aware",
+      "bundle": { "name": "air-aware", "asset": "air-aware-{version}.tar.gz", "minVersion": "3.0.0" },
+      "proxy": { "origins": ["https://mapdepot.takwerx.org", "https://tfr.faa.gov", "https://services6.arcgis.com", "https://aviationweather.gov"] },
       "name": "Air Aware",
       "description": "TFRs, NOTAMs, airspace, UAS ceilings, UAS no-fly zones, obstacles, METARs and a UAS flight planner.",
       "repo": "https://github.com/ValleyTacticalSolutions/cloudtak-plugin-air-aware.git",
@@ -371,7 +378,6 @@
       "added": "2026-11-20",
       "maintainer": "ValleyTacticalSolutions",
       "web": { "source": "plugin", "dest": "air-aware" },
-      "routes": { "source": "server" },
       "exclude": ["test", "docs", "**/*.md"],
       "detect": [
         "api/web/plugins/air-aware/index.ts",

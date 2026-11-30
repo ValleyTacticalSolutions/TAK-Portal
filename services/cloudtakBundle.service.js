@@ -7,6 +7,9 @@
  * a plugin repo's GitHub release. Publishing is: find the release asset, check
  * the manifest sha256 against index.js, upload it through the CloudTAK admin API
  * and enable it. No SSH, checkout or image rebuild is involved.
+ *
+ * installPath() is the single rule for how a catalog plugin installs (api / hybrid /
+ * legacy). See docs/cloudtak-marketplace.md for the catalog fields and each path.
  */
 
 const crypto = require("crypto");
@@ -92,11 +95,22 @@ function isBundleOnlyLayout(plugin) {
   return !plugin.routes && !plugin.composeFile && !plugin.composeService && sidecars.length === 0;
 }
 
+/** True when the catalog declares a runtime bundle (a release asset name is required). */
+function declaresBundle(plugin) {
+  return !!(plugin && plugin.bundle && plugin.bundle.asset);
+}
+
 /**
- * Find the bundle asset on the plugin's GitHub release. Uses the catalog
- * `bundle.asset` name ({version} is replaced) or any *.tar.gz asset.
- * Returns { url, name, tag } or null. Cached for a few minutes.
+ * How Marketplace installs a catalog plugin:
+ *  - "api": declares a bundle and needs nothing on the host. Never SSH, never rebuild.
+ *  - "hybrid": declares a bundle and has routes/sidecars/compose. UI over the API, host half over SSH.
+ *  - "legacy": no bundle. SSH install and CloudTAK rebuild.
  */
+function installPath(plugin) {
+  if (!declaresBundle(plugin)) return "legacy";
+  return isBundleOnlyLayout(plugin) ? "api" : "hybrid";
+}
+
 function versionAtLeast(version, min) {
   const parts = (v) => String(v || "").replace(/^v/i, "").split(/[-+]/)[0].split(".").map((p) => parseInt(p, 10) || 0);
   const a = parts(version);
@@ -107,7 +121,14 @@ function versionAtLeast(version, min) {
   return true;
 }
 
+/**
+ * Find the bundle asset on the plugin's GitHub release: the asset named exactly
+ * `bundle.asset` ({version} = tag without a leading v). No asset name in the
+ * catalog means no bundle (source tarballs are never guessed as bundles).
+ * Returns { url, name, tag, version } or null. Cached for a few minutes.
+ */
 async function findReleaseBundle(plugin, deps = {}) {
+  if (!declaresBundle(plugin)) return null;
   const gh = githubRepo(plugin);
   if (!gh) return null;
   // bundle.minVersion: older bundles need host-side parts that are gone, so never publish them.
@@ -129,10 +150,8 @@ async function findReleaseBundle(plugin, deps = {}) {
       const version = tag.replace(/^v(?=\d)/i, "");
       if (minVersion && !versionAtLeast(version, minVersion)) continue;
       const assets = Array.isArray(rel.assets) ? rel.assets : [];
-      const wanted = plugin.bundle && plugin.bundle.asset ? plugin.bundle.asset.replace(/\{version\}/g, version) : "";
-      const asset = wanted
-        ? assets.find((a) => a && a.name === wanted)
-        : assets.find((a) => a && /\.(tar\.gz|tgz)$/i.test(String(a.name || "")));
+      const wanted = plugin.bundle.asset.replace(/\{version\}/g, version);
+      const asset = assets.find((a) => a && a.name === wanted);
       if (asset && asset.browser_download_url) {
         value = { url: asset.browser_download_url, name: asset.name, tag, version };
         break;
@@ -172,6 +191,10 @@ async function publishPlugin(plugin, { serverVersion, deps } = {}) {
     if (!asset) return { status: "no-bundle", message: "No phone bundle in this release." };
     const buffer = await downloadBundle(asset, deps);
     const { manifest } = parseBundle(buffer);
+    const wantName = String((plugin.bundle && plugin.bundle.name) || "").trim();
+    if (wantName && manifest.name.toLowerCase() !== wantName.toLowerCase()) {
+      throw new BundleError("Bundle manifest name is " + manifest.name + ", but the catalog expects " + wantName + "; refusing to upload it");
+    }
     const { alreadyUploaded } = await cloudtakApi.uploadBundle(buffer, asset.name);
     const existing = await cloudtakApi.findPluginByName(manifest.name);
     if (existing && existing.id) await cloudtakApi.setPluginEnabled(existing.id, true);
@@ -209,6 +232,8 @@ module.exports = {
   readTarGz,
   parseBundle,
   isBundleOnlyLayout,
+  declaresBundle,
+  installPath,
   findReleaseBundle,
   downloadBundle,
   publishPlugin,

@@ -533,6 +533,10 @@ router.post("/ssh/key", upload.single("key"), (req, res) => {
 // CloudTAK API connection (admin API token). The token is stored encrypted and never returned.
 let apiTestCache = { at: 0, key: "", result: null };
 router.get("/api-connection", async (req, res) => {
+  // infra-TAK: import the URL/token from the host once when none is saved. The token is never returned.
+  const { imported } = cloudtakApi.isConfigured()
+    ? { imported: false }
+    : await marketplace.importInfratakApiConnection().catch(() => ({ imported: false }));
   const configured = cloudtakApi.isConfigured();
   let test = null;
   if (configured && req.query.test) {
@@ -546,6 +550,7 @@ router.get("/api-connection", async (req, res) => {
     ok: true,
     url: cloudtakApi.baseUrl(),
     configured,
+    imported: !!imported,
     test,
     userSync: settingsSvc.getSettings().CLOUDTAK_USER_SYNC !== false,
   });

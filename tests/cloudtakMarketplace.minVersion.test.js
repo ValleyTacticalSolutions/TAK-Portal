@@ -100,16 +100,69 @@ assert.strictEqual(m.updateBlockedMessage("", "14.2.0"), "", "unknown server ver
     { tag_name: "v3.0.1", assets: [{ name: "x-3.0.1.tar.gz", browser_download_url: "https://example.com/x-3.0.1.tar.gz" }] },
   ];
   const deps = { noCache: true, get: async () => ({ data: releases }) };
-  const base = { id: "x", repo: "https://github.com/example/x.git", ref: "main", routes: null, sidecars: [] };
+  const base = { id: "x", repo: "https://github.com/example/x.git", ref: "main", routes: null, sidecars: [], bundle: { name: "x", asset: "x-{version}.tar.gz" } };
   assert.strictEqual((await bundleSvc.findReleaseBundle(base, deps)).version, "3.0.1", "no minimum: latest release");
-  assert.strictEqual(await bundleSvc.findReleaseBundle({ ...base, bundle: { minVersion: "4.0.0" } }, deps), null, "3.0.1 is below 4.0.0");
+  assert.strictEqual(await bundleSvc.findReleaseBundle({ ...base, bundle: { ...base.bundle, minVersion: "4.0.0" } }, deps), null, "3.0.1 is below 4.0.0");
   releases.unshift({ tag_name: "v4.0.0", assets: [{ name: "x-4.0.0.tar.gz", browser_download_url: "https://example.com/x-4.0.0.tar.gz" }] });
-  assert.strictEqual((await bundleSvc.findReleaseBundle({ ...base, bundle: { minVersion: "4.0.0" } }, deps)).version, "4.0.0");
+  assert.strictEqual((await bundleSvc.findReleaseBundle({ ...base, bundle: { ...base.bundle, minVersion: "4.0.0" } }, deps)).version, "4.0.0");
   const normalized = require("../services/cloudtakMarketplace.service").normalizeCatalog({
     version: 1,
-    plugins: [{ id: "x", name: "X", repo: base.repo, web: { dest: "x" }, bundle: { minVersion: "v4.0.0" } }],
+    plugins: [
+      { id: "x", name: "X", repo: base.repo, web: { dest: "x" }, bundle: { asset: "x-{version}.tar.gz", minVersion: "v4.0.0" } },
+      { id: "y", name: "Y", repo: base.repo, web: { dest: "y" }, bundle: { minVersion: "1.0.0" } },
+      { id: "z", name: "Z", repo: base.repo, web: { dest: "z" }, bundle: { name: "zed", asset: "../evil.tar.gz" } },
+    ],
   });
-  assert.strictEqual(normalized.plugins[0].bundle.minVersion, "4.0.0", "catalog keeps bundle.minVersion");
+  assert.deepStrictEqual(normalized.plugins[0].bundle, { name: "x", asset: "x-{version}.tar.gz", minVersion: "4.0.0" }, "bundle normalized; name defaults to id");
+  assert.strictEqual(normalized.plugins[1].bundle, null, "bundle without asset is ignored (no tarball guessing)");
+  assert.strictEqual(normalized.plugins[2].bundle, null, "asset must be a plain file name");
+  // Shipped catalog: plugins with phone bundles declare the exact asset; source-tarball plugins declare none.
+  const cat = require("../services/cloudtakMarketplace.service").loadCatalog().plugins;
+  const byId = (id) => cat.find((p) => p.id === id);
+  for (const id of ["livewx", "rubber-sheet", "measure", "quick-point-dropper", "sidebar-configurator", "terrain-data-downloader", "air-aware"]) {
+    const p = byId(id);
+    assert.ok(p && p.bundle, id + " declares a bundle");
+    assert.deepStrictEqual({ n: p.bundle.name, a: p.bundle.asset }, { n: id, a: id + "-{version}.tar.gz" }, id + " bundle name/asset");
+  }
+  for (const id of ["livewx", "rubber-sheet", "measure", "air-aware"]) assert.strictEqual(bundleSvc.installPath(byId(id)), "api", id + " is API-only");
+  for (const id of ["quick-point-dropper", "sidebar-configurator", "terrain-data-downloader"]) {
+    assert.ok(byId(id).routes, id + " keeps its routes");
+    assert.strictEqual(bundleSvc.installPath(byId(id)), "hybrid", id + " stays hybrid");
+  }
+  for (const id of ["dispatcher", "crosstak"]) assert.strictEqual(byId(id).bundle, null, id + " ships only a source tarball: no bundle");
+  // Every catalog plugin's install path is pinned here. Adding or moving a plugin means updating this table
+  // (see docs/cloudtak-marketplace.md), so a catalog edit can never change a path by accident.
+  const expectedPaths = {
+    livewx: "api", "rubber-sheet": "api", measure: "api",
+    "quick-point-dropper": "hybrid", "sidebar-configurator": "hybrid", "terrain-data-downloader": "hybrid", "air-aware": "api",
+    helloworld: "legacy", udash: "legacy", print: "legacy", cellphone: "legacy", d4h: "legacy", "location-search": "legacy",
+    "incident-manager": "legacy", dispatcher: "legacy", replay: "legacy", skydio: "legacy", "search-containment": "legacy",
+    "wmd-plotter": "legacy", crosstak: "legacy", "cam-depot": "legacy",
+  };
+  // Downloaded catalog moving a plugin to API-only wins over the bundled entry's host half.
+  // Otherwise the usual merge applies (bundled entry first, missing fields from the download).
+  {
+    const mp = require("../services/cloudtakMarketplace.service");
+    const entry = (extra) => ({ id: "p", name: "P", repo: base.repo, web: { dest: "p" }, ...extra });
+    const merge = (seed, remote) => {
+      const n = mp.normalizeCatalog({ plugins: [seed, remote] }).plugins;
+      return mp.mergeCatalogPlugin(n[0], n[1]);
+    };
+    const b = { name: "p", asset: "p-{version}.tar.gz" };
+    let m = merge(entry({ bundle: b, routes: { source: "server" } }), entry({ bundle: b }));
+    assert.strictEqual(bundleSvc.installPath(m), "api", "remote dropped routes: API-only without a Portal update");
+    assert.strictEqual(m.routes, null);
+    m = merge(entry({ routes: { source: "server" } }), entry({ bundle: b }));
+    assert.strictEqual(bundleSvc.installPath(m), "api", "legacy with routes -> remote API-only");
+    m = merge(entry({ bundle: b }), entry({ bundle: b, routes: { source: "server" } }));
+    assert.strictEqual(bundleSvc.installPath(m), "hybrid", "remote adding routes (developer added server code) still applies");
+    m = merge(entry({ bundle: b, routes: { source: "server" } }), entry({ bundle: b, routes: { source: "server" } }));
+    assert.strictEqual(bundleSvc.installPath(m), "hybrid");
+    m = merge(entry({ routes: { source: "server" } }), entry({ routes: { source: "srv2" } }));
+    assert.deepStrictEqual({ p: bundleSvc.installPath(m), r: m.routes.source }, { p: "legacy", r: "server" }, "bundled entry still wins otherwise");
+  }
+  const actualPaths = Object.fromEntries(cat.map((p) => [p.id, bundleSvc.installPath(p)]));
+  assert.deepStrictEqual(actualPaths, expectedPaths, "catalog install paths (update this table when adding or moving a plugin)");
   const lw = require("../services/cloudtakMarketplace.service").loadCatalog().plugins.find((p) => p.id === "livewx");
   assert.ok(lw && lw.bundle && lw.bundle.minVersion === "4.0.0", "LiveWX only publishes its v4+ (route-less) bundle");
   console.log("cloudtakMarketplace minVersion tests passed");
