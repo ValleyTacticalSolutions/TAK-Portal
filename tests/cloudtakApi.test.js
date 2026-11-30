@@ -578,11 +578,58 @@ function installFakeFetch() {
         const fnStart = svcSrc.indexOf("reclaim_cloudtak_plugin_paths() {");
         const fnBody = svcSrc.slice(fnStart, svcSrc.indexOf("\n}", fnStart));
         assert.ok(!/chown -R '\$me:\$grp'|chown '\$me:\$grp'|printf '%q' "\$me:\$grp"/.test(fnBody), "no name-based chown in elevated reclaim");
-        assert.ok(fnBody.includes("chown -R '$ids'"), "elevated reclaim chowns by uid:gid");
+        assert.ok(fnBody.includes(`elevate_run "chown -R $(printf '%q' "$ids") $q`), "elevated reclaim chowns by uid:gid");
         const idsLines = fnBody.split(/\r?\n/).filter((l) => /^\s*(ids=|case "\$ids")/.test(l)).join("\n");
         const { spawnSync } = require("child_process");
         const r = spawnSync("bash", ["-c", 'me=$(id -un); grp=$(id -gn)\n' + idsLines + '\necho "$ids"'], { encoding: "utf8" });
         assert.match(r.stdout.trim(), /^\d+:\d+$/, "resolves to numeric uid:gid: " + r.stdout + r.stderr);
+      }
+
+      // ---- Reclaim never creates checkout folders as root (they block the operator's git pull) ----
+      {
+        const fs2 = require("fs");
+        const os2 = require("os");
+        const path2 = require("path");
+        const { spawnSync } = require("child_process");
+        const start = svcSrc.indexOf("reclaim_cloudtak_plugin_paths() {");
+        const helperStart = svcSrc.indexOf("reclaim_mkdir_missing_as_user() {", start);
+        const end = svcSrc.indexOf("\n}", helperStart);
+        assert.ok(start > 0 && helperStart > start && end > helperStart);
+        // The bash lives in a JS template literal: evaluate it the same way the service does.
+        const bashFns = new Function("return `" + svcSrc.slice(start, end + 2) + "`")();
+        assert.ok(!/elevate_run "mkdir/.test(bashFns), "no elevated mkdir in reclaim");
+        const tmp = fs2.mkdtempSync(path2.join(os2.tmpdir(), "ctm-reclaim-"));
+        const toBash = (p) => (process.platform === "win32" ? p.replace(/^([A-Za-z]):/, (_, d) => "/" + d.toLowerCase()).replace(/\\/g, "/") : p);
+        const ct = path2.join(tmp, "CloudTAK");
+        // CloudTAK 14.x layout: app/src exists, api/web does not.
+        for (const d of ["app/src", "api/stateless", "api/stateful"]) fs2.mkdirSync(path2.join(ct, d), { recursive: true });
+        const log = path2.join(tmp, "elevate.log");
+        fs2.writeFileSync(log, "");
+        const script = [
+          `CT=${JSON.stringify(toBash(ct))}`,
+          `HOME=${JSON.stringify(toBash(tmp))}`,
+          "cloudtak_owner() { :; }",
+          "ensure_marketplace_sudoers() { :; }",
+          "marketplace_helper_run() { return 1; }",
+          `elevate_run() { echo "$1" >> ${JSON.stringify(toBash(log))}; return 0; }`,
+          bashFns,
+          "reclaim_cloudtak_plugin_paths",
+        ].join("\n");
+        const rr = spawnSync("bash", ["-c", script], { encoding: "utf8" });
+        assert.strictEqual(rr.status, 0, rr.stderr);
+        assert.match(rr.stdout, /Reclaim complete/);
+        assert.ok(fs2.existsSync(path2.join(ct, "app", "src", "plugins")), "missing folder created as this user");
+        assert.ok(fs2.existsSync(path2.join(ct, "app", "plugins")));
+        assert.ok(!fs2.existsSync(path2.join(ct, "api", "web")), "never creates a missing parent (api/web)");
+        assert.strictEqual(fs2.readFileSync(log, "utf8"), "", "nothing to hand back: no root at all");
+        fs2.rmSync(tmp, { recursive: true, force: true });
+        // The helper's own reclaim (root) creates missing folders already owned by the user, under existing parents only.
+        const helperSrc = fs2.readFileSync(path2.join(__dirname, "..", "host-helpers", "marketplace-helper"), "utf8");
+        const cmd = helperSrc.slice(helperSrc.indexOf("cmd_reclaim() {"), helperSrc.indexOf('echo "reclaim ok"'));
+        assert.ok(!/mkdir -p/.test(cmd), "helper reclaim never mkdir -p as root");
+        assert.match(cmd, /install -d -o "\$user" -g "\$group" -m 0755 "\$d"/);
+        assert.match(cmd, /elif \[ -d "\$\(dirname "\$d"\)" \]; then/);
+        assert.match(helperSrc, /^HELPER_VERSION=9$/m);
       }
 
       // ---- Plugin removed from the catalog: "no longer supported" card, uninstall only ----

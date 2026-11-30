@@ -1364,16 +1364,46 @@ reclaim_cloudtak_plugin_paths() {
     echo "Reclaim complete (marketplace-helper)"
     return 0
   fi
-  # Include cloudtak-marketplace-plugins (runtime persist) and plugin compose overlays —
-  # prior root SSH installs leave those root-owned and break takwerx rm/cp.
-  # Also reclaim api/*/lib + api/test — Replay install.sh copies server files there
-  # (routes alone is not enough; Permission denied on replay-player.ts is common).
-  # Only mkdir plugin subdirs under an already-verified checkout (never fabricate api/).
-  if ! elevate_run "mkdir -p '$CT/app/plugins' '$CT/api/web/plugins' '$CT/app/src/plugins' '$CT/api/web/src/plugins' '$CT/api/stateless/routes' '$CT/api/stateless/lib' '$CT/api/stateful/lib' '$CT/api/test' '$CT/cloudtak-marketplace-plugins' '$HOME/.cache/cloudtak-marketplace' && chown -R '$ids' '$CT/app/plugins' '$CT/api/web/plugins' '$CT/app/src/plugins' '$CT/api/web/src/plugins' '$CT/api/stateless/routes' '$CT/api/stateless/lib' '$CT/api/stateful/lib' '$CT/api/test' '$CT/cloudtak-marketplace-plugins' '$HOME/.cache/cloudtak-marketplace' && chmod -R u+rwX '$CT/app/plugins' '$CT/api/web/plugins' '$CT/app/src/plugins' '$CT/api/web/src/plugins' '$CT/api/stateless/routes' '$CT/api/stateless/lib' '$CT/api/stateful/lib' '$CT/api/test' '$CT/cloudtak-marketplace-plugins' '$HOME/.cache/cloudtak-marketplace' && { chown '$ids' '$CT'/docker-compose.plugin-*.yml '$CT'/docker-compose.marketplace.yml 2>/dev/null || true; }"; then
-    echo "WARNING: could not reclaim plugin paths; continuing and elevating per-operation" >&2
-    return 0
+  # Paths the Marketplace writes to. Include cloudtak-marketplace-plugins (runtime persist) and
+  # api/*/lib + api/test (Replay install.sh copies server files there; Permission denied on
+  # replay-player.ts is common). Prior root SSH installs leave these root-owned.
+  local -a paths=(
+    "$CT/app/plugins" "$CT/api/web/plugins" "$CT/app/src/plugins" "$CT/api/web/src/plugins"
+    "$CT/api/stateless/routes" "$CT/api/stateless/lib" "$CT/api/stateful/lib" "$CT/api/test"
+    "$CT/cloudtak-marketplace-plugins" "$HOME/.cache/cloudtak-marketplace"
+  )
+  local -a fix=()
+  local p q
+  # Missing folders are created as this user, never as root, and only under a parent that already
+  # exists. A root-created folder in the checkout (e.g. app/src/plugins) blocks the operator's own
+  # git pull once CloudTAK ships files there ("cannot create directory ... Permission denied").
+  reclaim_mkdir_missing_as_user "\${paths[@]}"
+  # Root is used only to hand back existing paths that are not owned by this user.
+  for p in "\${paths[@]}" "$CT"/docker-compose.plugin-*.yml "$CT/docker-compose.marketplace.yml"; do
+    [ -e "$p" ] || continue
+    if [ -n "$(find "$p" ! -user "$me" -print -quit 2>/dev/null)" ]; then fix+=("$p"); fi
+  done
+  if [ "\${#fix[@]}" -gt 0 ]; then
+    q=$(printf '%q ' "\${fix[@]}")
+    if ! elevate_run "chown -R $(printf '%q' "$ids") $q && chmod -R u+rwX $q"; then
+      echo "WARNING: could not reclaim plugin paths; continuing and elevating per-operation" >&2
+      return 0
+    fi
+    # Parents handed back above may now let this user create the rest.
+    reclaim_mkdir_missing_as_user "\${paths[@]}"
   fi
   echo "Reclaim complete"
+  return 0
+}
+
+# Create each missing folder as the current user when its parent exists. Never elevates.
+reclaim_mkdir_missing_as_user() {
+  local p
+  for p in "$@"; do
+    [ -e "$p" ] || [ -L "$p" ] && continue
+    [ -d "$(dirname "$p")" ] || continue
+    mkdir "$p" 2>/dev/null || true
+  done
   return 0
 }
 `.trim();

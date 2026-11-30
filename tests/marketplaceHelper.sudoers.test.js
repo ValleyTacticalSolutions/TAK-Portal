@@ -67,7 +67,7 @@ function runHelper(args, opts = {}) {
 const version = runHelper(["version"]);
 assert.strictEqual(version.status, 0, version.stderr || version.stdout);
 assert.match(version.stdout, /tak-portal-marketplace-helper/);
-assert.match(source, /HELPER_VERSION=8/);
+assert.match(source, /HELPER_VERSION=9/);
 assert.match(source, /require_checkout_package_json/);
 
 const badReclaim = runHelper(["reclaim", "../evil", "root", "root"]);
@@ -206,6 +206,30 @@ for (const item of samples) {
   const result = classify(item.sample);
   assert.strictEqual(result.status, 0, item.name + " " + (result.stderr || result.stdout));
   assert.strictEqual((result.stdout || "").trim(), item.expect, item.name);
+}
+
+// reclaim: missing folders are created owned by the user and only under an existing parent
+// (never a root-owned folder in the checkout, never a fabricated api/web). Linux only: it runs
+// the real helper as this user, who may chown/install -o to itself without root.
+if (process.platform === "linux") {
+  const os = require("os");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mp-reclaim-"));
+  const ct = path.join(tmp, "CloudTAK");
+  for (const d of ["api", "app/src", "api/stateless", "api/stateful"]) fs.mkdirSync(path.join(ct, d), { recursive: true });
+  fs.writeFileSync(path.join(ct, "api", "package.json"), "{}");
+  const me = spawnSync("id", ["-un"], { encoding: "utf8" }).stdout.trim();
+  const grp = spawnSync("id", ["-gn"], { encoding: "utf8" }).stdout.trim();
+  const r = spawnSync(bash, [helperSrc, "reclaim", ct, me, grp], { encoding: "utf8" });
+  assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+  assert.match(r.stdout, /reclaim ok/);
+  const uid = String(process.getuid());
+  for (const d of ["app/plugins", "app/src/plugins", "api/stateless/routes", "api/stateless/lib", "api/stateful/lib", "api/test", "cloudtak-marketplace-plugins"]) {
+    const st = fs.statSync(path.join(ct, d));
+    assert.ok(st.isDirectory(), d + " created");
+    assert.strictEqual(String(st.uid), uid, d + " owned by the user");
+  }
+  assert.ok(!fs.existsSync(path.join(ct, "api", "web")), "missing parent api/web is never created");
+  fs.rmSync(tmp, { recursive: true, force: true });
 }
 
 console.log("marketplaceHelper.sudoers tests passed");

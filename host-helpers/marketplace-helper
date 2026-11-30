@@ -4,7 +4,7 @@
 # Do not add shell/eval; validate every argument.
 set -euo pipefail
 
-HELPER_VERSION=8
+HELPER_VERSION=9
 CADDY_SITES_D="${TAK_PORTAL_CADDY_SITES_D:-/etc/caddy/sites.d}"
 
 die() {
@@ -83,25 +83,25 @@ cmd_reclaim() {
   is_safe_user "$group" || die "invalid group"
   require_checkout_package_json "$ct"
 
-  mkdir -p \
+  # Existing paths: hand back to the user. Missing paths: create them already owned by the
+  # user, and only under a parent that exists, so no root-owned folder is left in the checkout
+  # (it would block the operator's own git pull once CloudTAK ships files there).
+  local d
+  for d in \
     "$ct/app/plugins" "$ct/api/web/plugins" \
     "$ct/app/src/plugins" "$ct/api/web/src/plugins" \
     "$ct/api/stateless/routes" \
     "$ct/api/stateless/lib" "$ct/api/stateful/lib" "$ct/api/test" \
-    "$ct/cloudtak-marketplace-plugins"
-
-  chown -R "$user:$group" \
-    "$ct/app/plugins" "$ct/api/web/plugins" \
-    "$ct/app/src/plugins" "$ct/api/web/src/plugins" \
-    "$ct/api/stateless/routes" \
-    "$ct/api/stateless/lib" "$ct/api/stateful/lib" "$ct/api/test" \
-    "$ct/cloudtak-marketplace-plugins"
-  chmod -R u+rwX \
-    "$ct/app/plugins" "$ct/api/web/plugins" \
-    "$ct/app/src/plugins" "$ct/api/web/src/plugins" \
-    "$ct/api/stateless/routes" \
-    "$ct/api/stateless/lib" "$ct/api/stateful/lib" "$ct/api/test" \
-    "$ct/cloudtak-marketplace-plugins"
+    "$ct/cloudtak-marketplace-plugins"; do
+    if [ -L "$d" ]; then
+      continue
+    elif [ -e "$d" ]; then
+      chown -R "$user:$group" "$d"
+      chmod -R u+rwX "$d"
+    elif [ -d "$(dirname "$d")" ]; then
+      install -d -o "$user" -g "$group" -m 0755 "$d"
+    fi
+  done
   chown "$user:$group" "$ct"/docker-compose.plugin-*.yml "$ct"/docker-compose.marketplace.yml 2>/dev/null || true
   echo "reclaim ok"
 }

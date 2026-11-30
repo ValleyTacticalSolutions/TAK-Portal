@@ -16,7 +16,7 @@ assert.match(helperSrc, /^CLOUDTAK_API_FILE=\/etc\/infratak\/cloudtak-api\.json$
 assert.match(helperSrc, /^CLOUDTAK_API_OWNER_UID=0$/m);
 assert.match(helperSrc, /^CLOUDTAK_API_CHAIN_TOP=\/$/m);
 assert.match(helperSrc, /cloudtak-api\) cmd_cloudtak_api/);
-assert.match(helperSrc, /^HELPER_VERSION=8$/m);
+assert.match(helperSrc, /^HELPER_VERSION=9$/m);
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "ctapi-"));
 const dir = path.join(root, "infratak");
