@@ -60,6 +60,7 @@ Tests that shell out to bash must pass on Windows too (Git Bash): convert temp p
 
 - Every product change gets one line in `CHANGELOG.md` under the top `### vX.X.XX - IN PROGRESS` heading. Use the emoji/category formats in the comments at the top of the file and end the line with `<br>` like the existing entries.
 - The in-progress version is one ahead of the latest release: `beta-version` in `package.json` = `version` + 1 patch. If no IN PROGRESS heading exists, add one and bump `beta-version` to match.
+- **Keep each entry to 5-12 words** (one short line, no detail or backstory; add the issue number like `(#123)` if there is one). Skip minor or backend-only changes.
 - **No new entry** for a tweak to something already listed under the IN PROGRESS version (e.g. polishing a feature added in this beta). It falls under the parent entry. Edit that entry only if the tweak changes what it says.
 - **No entry** for test-only, docs-only, or agent-config changes.
 
