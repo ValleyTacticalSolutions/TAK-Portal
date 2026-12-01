@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ### v2.1.1 - IN PROGRESS
 ✨ `Enhancement` - Live Map mission attachments open in a new tab when clicked<br>
 🐛 `Bug Fix` - Channel patch no longer shows a person twice to users in both channels<br>
+🔌 `Plugin Update` - Search Containment listing now discloses sending CloudTAK token to WiSAR (#211)<br>
 
 ### v2.1.0 - 12/1/26
 🎉 `New Feature` - CloudTAK Marketplace installs, updates and removes phone-bundle plugins (CloudTAK 14.2+) through the CloudTAK API, with no SSH or rebuild (#190)<br>

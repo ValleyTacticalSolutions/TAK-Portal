@@ -277,7 +277,7 @@
     {
       "id": "search-containment",
       "name": "Search Containment",
-      "description": "Find trail-network containment points on a search boundary (ATAK Chokepoint-style).",
+      "description": "Find trail-network containment points on a search boundary (ATAK Chokepoint-style). Sends your CloudTAK sign-in token to an outside WiSAR server when you use Travel Time.",
       "repo": "https://github.com/clptak/cloudtak-plugin-search-containment.git",
       "added": "2026-10-26",
       "maintainer": "clptak",

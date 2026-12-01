@@ -130,6 +130,12 @@ assert.strictEqual(m.updateBlockedMessage("", "14.2.0"), "", "unknown server ver
     assert.strictEqual(bundleSvc.installPath(byId(id)), "hybrid", id + " stays hybrid");
   }
   for (const id of ["dispatcher", "crosstak"]) assert.strictEqual(byId(id).bundle, null, id + " ships only a source tarball: no bundle");
+  // #211: the listing must disclose that Travel Time sends the CloudTAK token to an outside WiSAR server.
+  assert.strictEqual(
+    byId("search-containment").description,
+    "Find trail-network containment points on a search boundary (ATAK Chokepoint-style). Sends your CloudTAK sign-in token to an outside WiSAR server when you use Travel Time.",
+    "search-containment listing discloses the token sent to WiSAR"
+  );
   // Every catalog plugin's install path is pinned here. Adding or moving a plugin means updating this table
   // (see docs/internal/cloudtak-marketplace.md), so a catalog edit can never change a path by accident.
   const expectedPaths = {
