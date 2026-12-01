@@ -18,8 +18,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - TAK Server 5.6+ signs and revokes integration certs through TAK's API instead of SSH, falling back to SSH when needed (#195)<br>
 ✨ `Enhancement` - CloudTAK Marketplace skips updates a plugin's minimum CloudTAK version rules out (#189)<br>
 ✨ `Enhancement` - Removing a TAK Portal user also erases their CloudTAK profile (#132)<br>
-✨ `Enhancement` - Plugins removed from the Marketplace catalog can no longer be installed or updated<br>
-✨ `Enhancement` - Data Sync and Data Package Manager fit phone screens (#193)<br>
+✨ `Enhancement` - Plugins removed from the Marketplace catalog can no longer be installed or updated, only removed<br>
 🔌 `Plugin Update` - Air Aware 3.0 installs as a plugin only, with no server route or rebuild<br>
 🐛 `Bug Fix` - Marketplace no longer lists CloudTAK 14.5's built-in plugins as installed<br>
 🐛 `Bug Fix` - Marketplace jobs no longer break CloudTAK `./cloudtak.sh update` with permission errors<br>
