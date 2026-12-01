@@ -190,6 +190,33 @@ function certsInP12(p12, password) {
     /HTTP 401/
   );
 
+  // Public (Let's Encrypt) cert on 8446: TAK-CA verify fails, then the system trust store is used (#218).
+  {
+    const trusts = [];
+    marti.__setTestHooks({
+      martiClient: fakeMarti,
+      sleep: async () => {},
+      enrollClient: (a) => {
+        trusts.push(a.trust);
+        const inner = fakeEnroll(a);
+        if (a.trust === "tak") {
+          return { get: async () => { const e = new Error("unable to get local issuer certificate"); e.code = "UNABLE_TO_GET_ISSUER_CERT_LOCALLY"; throw e; }, post: inner.post };
+        }
+        return inner;
+      },
+    });
+    signAttempts = 1;
+    const viaSys = await marti.signIntegrationCertViaApi("global-test-feed", "x");
+    assert.strictEqual(viaSys.issuedVia, "marti-api");
+    assert.deepStrictEqual(trusts, ["tak", "system"], "falls back to the system store once");
+    assert.strictEqual(marti.enrollAgentOptions("system", "CA").ca, undefined);
+    assert.strictEqual(marti.enrollAgentOptions("system", "CA").checkServerIdentity, undefined, "system trust keeps host name check");
+    assert.strictEqual(marti.enrollAgentOptions("tak", "CA").ca, "CA");
+    assert.ok(marti.isChainNotTakCaFailure({ code: "SELF_SIGNED_CERT_IN_CHAIN" }));
+    assert.ok(!marti.isChainNotTakCaFailure({ code: "ECONNREFUSED" }));
+    marti.__setTestHooks({ martiClient: fakeMarti, enrollClient: fakeEnroll, sleep: async () => {} });
+  }
+
   // A cert for a different CN is refused.
   signAttempts = 1;
   cnOverride = "someone-else";

@@ -8,7 +8,7 @@ How the portal talks to TAK Server. Nearly everything here is optional/degradabl
 |---|---|---|
 | Marti REST over **mTLS** (client p12 or cert+key, optional CA) | cert list/revoke, missions (Data Sync), data packages, metrics, active-force group control, version/isAdmin | `tak.service.js` (`buildTakAxios`, `getDefaultMartiAxios`, `getTakTlsAuth`) |
 | Streaming CoT over **TLS** (webadmin identity) | live map feed, channel patch rebroadcast, locator CoT, geofence | `cotStream.service.js` ([live-map.md](live-map.md)) |
-| Cert enrollment port (default 8446, HTTP basic as the integration user) | signing integration client certs on TAK 5.6+ | `takMartiCerts.service.js` |
+| Cert enrollment port (default 8446, HTTP basic as the integration user) | signing integration client certs on TAK 5.6+ | `takMartiCerts.service.js` (TLS verified against `TAK_CA_PATH`; if the chain isn't TAK-CA signed, e.g. Let's Encrypt on 8446, it retries once with the system trust store + host name check and logs it) |
 | **SSH** to the TAK host | `makeCert.sh`, reading/writing files, `takserver-api.log`, restarts, Docker mode | `takSsh.service.js`, `takMaintenance.service.js` |
 | Authentik API | users/groups (not TAK) | [directory-sync.md](directory-sync.md) |
 

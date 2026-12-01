@@ -483,8 +483,30 @@ function getEnrollBaseUrl() {
   return u.toString().replace(/\/+$/, "");
 }
 
-function getEnrollClient({ username, password }) {
-  if (hooks.enrollClient) return hooks.enrollClient({ username, password });
+/** TLS errors meaning the server chain is not signed by the TAK CA (e.g. a public Let's Encrypt cert on 8446). */
+const CHAIN_NOT_TAK_CA_CODES = new Set([
+  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+  "UNABLE_TO_GET_ISSUER_CERT",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+]);
+
+function isChainNotTakCaFailure(err) {
+  return CHAIN_NOT_TAK_CA_CODES.has(String(err?.code || err?.cause?.code || ""));
+}
+
+/**
+ * trust "tak" (default): chain must verify against TAK_CA_PATH, host name not checked (TAK certs are
+ * often issued for a different name). trust "system": the OS/Node public CA store, host name checked.
+ */
+function enrollAgentOptions(trust, takCa) {
+  if (trust === "system") return { rejectUnauthorized: true };
+  return { ca: takCa, rejectUnauthorized: true, checkServerIdentity: () => undefined };
+}
+
+function getEnrollClient({ username, password, trust = "tak" }) {
+  if (hooks.enrollClient) return hooks.enrollClient({ username, password, trust });
   let ca;
   try {
     ca = takSvc().getTakTlsAuth().ca;
@@ -495,11 +517,7 @@ function getEnrollClient({ username, password }) {
     baseURL: getEnrollBaseUrl(),
     timeout: 30000,
     auth: { username, password },
-    httpsAgent: new https.Agent({
-      ca,
-      rejectUnauthorized: true,
-      checkServerIdentity: () => undefined,
-    }),
+    httpsAgent: new https.Agent(enrollAgentOptions(trust, ca)),
   });
   guardAxios(client, { builtin: false });
   return client;
@@ -520,7 +538,8 @@ async function signIntegrationCertViaApi(username, password, { waitMs = 0, retry
   if (!un) throw new Error("Username required.");
   if (!password) throw new Error("Integration password is required to sign via the TAK API.");
 
-  const client = getEnrollClient({ username: un, password });
+  let trust = "tak";
+  let client = getEnrollClient({ username: un, password, trust });
   const deadline = Date.now() + Math.max(0, Number(waitMs) || 0);
   let lastErr = null;
   let nameEntries = null;
@@ -551,6 +570,13 @@ async function signIntegrationCertViaApi(username, password, { waitMs = 0, retry
       return { pem: certPem, key: keyPem, p12, caPems, issuedVia: "marti-api" };
     } catch (err) {
       lastErr = err;
+      if (trust === "tak" && isChainNotTakCaFailure(err)) {
+        // Port 8446 may serve a public (Let's Encrypt) cert: retry once against the system trust store.
+        console.log(`[TAK certs] Enrollment chain is not signed by the TAK CA (${err.code}); retrying with the system trust store.`);
+        trust = "system";
+        client = getEnrollClient({ username: un, password, trust });
+        continue;
+      }
       if (!isAuthFailure(err) || Date.now() + retryEveryMs > deadline) break;
       await sleep(retryEveryMs);
     }
@@ -592,6 +618,8 @@ module.exports = {
   buildTakRootTruststoreViaApi,
   buildTakIntermediateTruststoreViaApi,
   getEnrollBaseUrl,
+  enrollAgentOptions,
+  isChainNotTakCaFailure,
   signIntegrationCertViaApi,
   revokeIntegrationCertViaApi,
   __setTestHooks,
