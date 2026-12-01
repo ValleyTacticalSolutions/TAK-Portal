@@ -195,10 +195,10 @@ function getRouteTable() {
   return table;
 }
 
-/** CHANNEL_PATCH_MAX_CALLSIGNS (default 40): largest callsign list put on one clone. */
+/** CHANNEL_PATCH_MAX_CALLSIGNS (default 200): largest callsign list put on one clone. */
 function maxCallsigns() {
   const n = Number.parseInt(process.env.CHANNEL_PATCH_MAX_CALLSIGNS, 10);
-  return Number.isFinite(n) && n >= 0 ? n : 40;
+  return Number.isFinite(n) && n >= 0 ? n : 200;
 }
 
 /** Delivery plans keyed by channel combination; cleared on every subscription refresh. */
