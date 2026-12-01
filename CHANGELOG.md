@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.1 - IN PROGRESS
+🐛 `Bug Fix` - Channel patch no longer shows a person twice to users in both channels<br>
 🐛 `Bug Fix` - Channel patch no longer clones people into channels they already publish to<br>
 
 

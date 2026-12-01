@@ -409,6 +409,9 @@ const e0 = store.routingEpoch();
 store.invalidateCache();
 assert.ok(store.routingEpoch() > e0, "invalidateCache bumps the routing epoch");
 assert.strictEqual(engine.maxCallsigns(), 40, "callsign cap default");
-assert.strictEqual(engine.deliveryMode(), "group", "group delivery is the default");
+assert.strictEqual(engine.deliveryMode(), "clients", "per-client delivery is the default");
+process.env.CHANNEL_PATCH_DELIVERY = "group";
+assert.strictEqual(engine.deliveryMode(), "group", "env can switch back to group delivery");
+delete process.env.CHANNEL_PATCH_DELIVERY;
 
 console.log("channelPatch.engine.test.js OK");

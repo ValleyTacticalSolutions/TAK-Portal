@@ -243,14 +243,15 @@ function deliveryPlan(clients, destKeys, senderKeys) {
 }
 
 /**
- * CHANNEL_PATCH_DELIVERY: "group" (default) addresses the clone to the
- * destination groups; "clients" addresses it to individual callsigns.
+ * CHANNEL_PATCH_DELIVERY: "clients" (default) addresses the clone to individual
+ * callsigns only where someone is in both the sender's and a destination
+ * channel; "group" always addresses the destination groups (old behavior).
  */
 function deliveryMode() {
   return safeStr(process.env.CHANNEL_PATCH_DELIVERY).trim().toLowerCase() ===
-    "clients"
-    ? "clients"
-    : "group";
+    "group"
+    ? "group"
+    : "clients";
 }
 
 function queueRuntime(patchId, fields) {
