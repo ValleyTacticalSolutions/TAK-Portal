@@ -1725,10 +1725,20 @@
       row.appendChild(makeItemSwitch(options.on, options.label, options.onToggle));
     }
 
-    const nameEl = document.createElement("span");
+    // Attachments open in a new tab (an <a>, so middle-click and long-press work).
+    const nameEl = document.createElement(options.href ? "a" : "span");
     nameEl.className = "map-mission-item-name";
     nameEl.textContent = options.label;
-    nameEl.title = options.label;
+    nameEl.title = options.href ? "Open " + options.label + " in a new tab" : options.label;
+    if (options.href) {
+      nameEl.href = options.href;
+      nameEl.target = "_blank";
+      nameEl.rel = "noopener noreferrer";
+      nameEl.classList.add("map-mission-item-link");
+      nameEl.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+      });
+    }
     row.appendChild(nameEl);
 
     if (options.kind === "raster" || options.kind === "folder" || options.kind === "attachment") {
@@ -1906,6 +1916,12 @@
       appendItemRow(panel, {
         kind: "attachment",
         label: String(plain[i].name || plain[i].hash || "Attachment"),
+        href: plain[i].hash
+          ? "/api/map/missions/" +
+            encodeURIComponent(name) +
+            "/attachment/" +
+            encodeURIComponent(plain[i].hash)
+          : "",
       });
     }
 

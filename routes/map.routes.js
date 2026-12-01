@@ -10,6 +10,7 @@ const dataSyncSvc = require("../services/dataSync.service");
 const dataSyncAccess = require("../services/dataSyncAccess.service");
 const missionGeo = require("../services/missionGeo.service");
 const missionRaster = require("../services/missionRaster.service");
+const missionAttachment = require("../services/missionAttachment.service");
 const packageGeo = require("../services/packageGeo.service");
 const dataPackagesSvc = require("../services/dataPackages.service");
 const geofenceStore = require("../services/geofence.store");
@@ -877,6 +878,40 @@ router.get("/missions/:missionName/raster/:hash", async (req, res) => {
     console.warn("[map] mission raster failed:", err?.message || err);
     const status = err?.status >= 400 && err?.status < 600 ? err.status : 500;
     return res.status(status).json({ error: err?.message || "Raster render failed" });
+  }
+});
+
+/** Mission attachment file (read-only), opened in a new tab from the Contents list. */
+router.get("/missions/:missionName/attachment/:hash", async (req, res) => {
+  try {
+    const authUser = req.authentikUser || null;
+    const missionName = String(req.params.missionName || "").trim();
+    const hash = String(req.params.hash || "").trim();
+    const missionRaw = await dataSyncAccess.assertMissionReadable(
+      authUser,
+      missionName,
+      dataSyncAccess.MAP_MISSION_ACCESS
+    );
+    const mission = dataSyncAccess.unwrapMission(missionRaw);
+    const entry = missionAttachment.findAttachmentEntry(mission, hash);
+    if (!entry) {
+      return res.status(404).json({ error: "Attachment not found in mission" });
+    }
+    const content = await dataSyncSvc.getSyncContent(hash);
+    if (content.status >= 400) {
+      return res.status(content.status).json({ error: "Attachment fetch failed" });
+    }
+    const buffer = Buffer.from(content.data);
+    missionAttachment.applyAttachmentHeaders(
+      res,
+      missionAttachment.describeAttachment(entry, hash),
+      buffer.length
+    );
+    return res.send(buffer);
+  } catch (err) {
+    console.warn("[map] mission attachment failed:", err?.message || err);
+    const status = err?.status >= 400 && err?.status < 600 ? err.status : 500;
+    return res.status(status).json({ error: err?.message || "Attachment failed" });
   }
 });
 

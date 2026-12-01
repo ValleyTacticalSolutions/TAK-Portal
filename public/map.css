@@ -1867,6 +1867,14 @@ html.map-sidebar-collapsed .map-hud-sidebar-arrow {
   color: var(--text);
 }
 
+a.map-mission-item-link {
+  color: var(--map-accent, var(--text));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 4px 0; /* taller tap target on phones */
+}
+
 .map-mission-item-kind {
   flex-shrink: 0;
   font-size: 0.64rem;
