@@ -101,6 +101,8 @@
         geojson.meta && geojson.meta.rasterOverlays ? geojson.meta.rasterOverlays : [];
       entry.attachmentSummary =
         geojson.meta && geojson.meta.attachmentSummary ? geojson.meta.attachmentSummary : null;
+      entry.plainAttachments =
+        geojson.meta && Array.isArray(geojson.meta.attachments) ? geojson.meta.attachments : [];
       entry.geojson = stampMissionVisibility(geojson, true);
 
       if (missionLayersInstalled(name)) {
@@ -1520,6 +1522,8 @@
         geojson.meta && geojson.meta.rasterOverlays ? geojson.meta.rasterOverlays : [];
       entry.attachmentSummary =
         geojson.meta && geojson.meta.attachmentSummary ? geojson.meta.attachmentSummary : null;
+      entry.plainAttachments =
+        geojson.meta && Array.isArray(geojson.meta.attachments) ? geojson.meta.attachments : [];
       entry.error = null;
       entry.geojson = stampMissionVisibility(geojson, entry.visible);
 
@@ -1717,7 +1721,9 @@
       (options.kind === "folder" ? " is-folder" : "") +
       (options.kind === "raster" ? " is-raster" : "");
 
-    row.appendChild(makeItemSwitch(options.on, options.label, options.onToggle));
+    if (options.kind !== "attachment") {
+      row.appendChild(makeItemSwitch(options.on, options.label, options.onToggle));
+    }
 
     const nameEl = document.createElement("span");
     nameEl.className = "map-mission-item-name";
@@ -1725,10 +1731,10 @@
     nameEl.title = options.label;
     row.appendChild(nameEl);
 
-    if (options.kind === "raster" || options.kind === "folder") {
+    if (options.kind === "raster" || options.kind === "folder" || options.kind === "attachment") {
       const kindEl = document.createElement("span");
       kindEl.className = "map-mission-item-kind";
-      kindEl.textContent = options.kind === "raster" ? "raster" : "folder";
+      kindEl.textContent = options.kind;
       row.appendChild(kindEl);
     }
 
@@ -1786,7 +1792,8 @@
       if (id && !listed.has(id)) extraUids.push(id);
     }
 
-    const itemCount = listed.size + extraUids.length + rasters.length;
+    const plain = entry.plainAttachments || [];
+    const itemCount = listed.size + extraUids.length + rasters.length + plain.length;
     const wrap = document.createElement("div");
     wrap.className = "map-mission-items-drop";
 
@@ -1892,6 +1899,13 @@
         onToggle: function () {
           toggleRasterVisible(name, hash);
         },
+      });
+    }
+
+    for (let i = 0; i < plain.length; i++) {
+      appendItemRow(panel, {
+        kind: "attachment",
+        label: String(plain[i].name || plain[i].hash || "Attachment"),
       });
     }
 

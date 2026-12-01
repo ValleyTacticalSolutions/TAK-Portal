@@ -48,11 +48,31 @@ assert.strictEqual(looksLikeGeographicBounds([680000, 3880000, 690000, 3890000])
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     { missionBbox: [-85.3, 35.0, -85.1, 35.2] }
   );
-  assert.strictEqual(pngPlacement.source, "mission-fallback");
-  assert.deepStrictEqual(
-    pngPlacement.coordinates,
-    boundsToImageCoordinates([-85.3, 35.0, -85.1, 35.2])
+  assert.strictEqual(pngPlacement, null, "image with no location data must not be placed on the map");
+
+  const jpgPlacement = await resolveRasterPlacement(
+    { name: "photo.jpg" },
+    Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+    { missionBbox: [-85.3, 35.0, -85.1, 35.2], featureBounds: [-86, 34, -84, 36] }
   );
+  assert.strictEqual(jpgPlacement, null);
+
+  // Image with its own corner/bounds metadata is still placed.
+  const withBounds = await resolveRasterPlacement(
+    { name: "overlay.png", north: 35.2, south: 35.0, east: -85.1, west: -85.3 },
+    Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+    {}
+  );
+  assert.strictEqual(withBounds.source, "entry-bounds");
+  assert.deepStrictEqual(withBounds.coordinates, boundsToImageCoordinates([-85.3, 35.0, -85.1, 35.2]));
+
+  // Client and server list non-geo images as attachments.
+  const fs = require("fs");
+  const path = require("path");
+  const client = fs.readFileSync(path.join(__dirname, "../client/map/legacy/map-missions.js"), "utf8");
+  assert.ok(client.includes("plainAttachments") && client.includes('kind: "attachment"'));
+  const geo = fs.readFileSync(path.join(__dirname, "../services/missionGeo.service.js"), "utf8");
+  assert.ok(geo.includes("attachments: plainAttachments"));
 
   console.log("missionRaster.test.js: all assertions passed");
 })().catch(function (err) {

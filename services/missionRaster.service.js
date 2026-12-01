@@ -515,14 +515,9 @@ async function resolveRasterPlacement(entry, buf, fallbacks = {}) {
     return null;
   }
 
-  const fallbackBounds =
-    normalizeBounds(fallbacks.missionBbox) || normalizeBounds(fallbacks.featureBounds);
-  if (!fallbackBounds) return null;
-  return {
-    bounds: fallbackBounds,
-    coordinates: boundsToImageCoordinates(fallbackBounds),
-    source: "mission-fallback",
-  };
+  // No location data (plain PNG/JPG with no corners/bounds): never guess a spot on the map.
+  // Callers list these as attachments instead.
+  return null;
 }
 
 async function buildRasterOverlays(missionName, missionPayload, options = {}) {
@@ -548,6 +543,7 @@ async function buildRasterOverlays(missionName, missionPayload, options = {}) {
       });
       if (!placement?.bounds) {
         console.warn("[mission-raster] no georeferencing for", name || hash);
+        if (Array.isArray(options.unplaced)) options.unplaced.push({ hash, name });
         return null;
       }
 
