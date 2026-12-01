@@ -3875,7 +3875,7 @@ function pluginRuntimeCleanupBash() {
     // compose labels (project working dir + service), so a container left running after its overlay
     // was deleted still goes away. CloudTAK's own services are never touched.
     "remove_declared_plugin_containers() {",
-    '  local stack="$1" svcs="$2" svc cids cid img',
+    '  local stack="$1" svcs="$2" svc cids cid img imgname oc',
     '  [ -n "$stack" ] && [ -n "$svcs" ] || return 0',
     "  command -v docker >/dev/null 2>&1 || declare -F docker >/dev/null 2>&1 || return 0",
     "  for svc in $svcs; do",
@@ -3887,10 +3887,29 @@ function pluginRuntimeCleanupBash() {
     "    for cid in $cids; do",
     '      [ -n "$cid" ] || continue',
     "      img=$(docker inspect -f '{{.Image}}' \"$cid\" 2>/dev/null || true)",
+    "      imgname=$(docker inspect -f '{{.Config.Image}}' \"$cid\" 2>/dev/null || true)",
     '      echo "Removing plugin container $svc ($cid)"',
     '      docker rm -f "$cid" >/dev/null 2>&1 || echo "WARNING: could not remove plugin container $svc ($cid)" >&2',
-    '      if [ -n "$img" ]; then docker rmi "$img" >/dev/null 2>&1 || true; fi',
+    // Other containers of this stack still built from the plugin image (stopped compose-run leftovers)
+    // would make the image removal fail.
+    '      if [ -n "$img" ]; then',
+    '        for oc in $(docker ps -a -q --filter "ancestor=$img" --filter "label=com.docker.compose.project.working_dir=$stack" 2>/dev/null || true); do',
+    '          [ -n "$oc" ] && docker rm -f "$oc" >/dev/null 2>&1 || true',
+    "        done",
+    "      fi",
+    // Untag by name first: an image ID with a tag (cloudtak-cloudtak-print:latest) is not removed by ID alone when it has several tags.
+    '      if [ -n "$imgname" ] && [ "$imgname" != "$img" ]; then docker rmi "$imgname" >/dev/null 2>&1 || true; fi',
+    '      if [ -n "$img" ]; then',
+    '        echo "Removing plugin image ${imgname:-$img}"',
+    '        docker rmi "$img" >/dev/null 2>&1 || true',
+    "      fi",
     "    done",
+    "  done",
+    // Never-started `docker compose run` containers (state Created) the preflight leaves in this stack.
+    '  for oc in $(docker ps -a -q --filter "label=com.docker.compose.project.working_dir=$stack" --filter "label=com.docker.compose.oneoff=True" --filter "status=created" 2>/dev/null || true); do',
+    '    [ -n "$oc" ] || continue',
+    '    echo "Removing stopped compose run container $oc"',
+    '    docker rm -f "$oc" >/dev/null 2>&1 || true',
     "  done",
     "  return 0",
     "}",

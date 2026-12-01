@@ -1951,3 +1951,39 @@ assertOnboardValidation()
   assert.match(svcSrc, /pluginServices: pluginComposeServices\(plugin, installedRow\)/);
   fs.rmSync(tmp, { recursive: true, force: true });
 }
+
+// #217: uninstall also removes the plugin's image by name, containers still built from it, and
+// never-started `compose run` leftovers (state Created).
+{
+  const { spawnSync } = require("child_process");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ctm-image-"));
+  const stack = path.join(tmp, "CloudTAK");
+  fs.mkdirSync(stack);
+  fs.writeFileSync(path.join(stack, "docker-compose.yml"), "services:\n  api:\n    image: x\n");
+  const bin = path.join(tmp, "bin");
+  fs.mkdirSync(bin);
+  const log = path.join(tmp, "cli.log");
+  const mock = [
+    "#!/bin/bash",
+    `echo "$*" >> "${log}"`,
+    'case "$1" in',
+    '  ps) case "$*" in *service=cloudtak-print*) echo cid-print ;; *ancestor=*) echo cid-leftover ;; *oneoff=True*) echo cid-run ;; esac ;;',
+    '  inspect) case "$*" in *Config.Image*) echo cloudtak-cloudtak-print:latest ;; *) echo sha256:img-1 ;; esac ;;',
+    "esac",
+    "",
+  ].join("\n");
+  fs.writeFileSync(path.join(bin, "docker"), mock, { mode: 0o755 });
+  const r = spawnSync("bash", ["-c", `${marketplace.pluginRuntimeCleanupBash()}\ncleanup_plugin_runtime print "${stack}" "cloudtak-print"`], {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    encoding: "utf8",
+  });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const calls = fs.readFileSync(log, "utf8");
+  assert.match(calls, /^rm -f cid-print$/m);
+  assert.match(calls, /^rm -f cid-leftover$/m, "other containers built from the plugin image are removed");
+  assert.match(calls, /^rm -f cid-run$/m, "stopped compose run container removed");
+  assert.match(calls, /^rmi cloudtak-cloudtak-print:latest$/m, "image removed by name");
+  assert.match(calls, /^rmi sha256:img-1$/m, "image removed by id");
+  assert.match(r.stdout, /Removing plugin image cloudtak-cloudtak-print:latest/);
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
