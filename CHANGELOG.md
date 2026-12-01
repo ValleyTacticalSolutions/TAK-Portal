@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
-### v2.1.1 - IN PROGRESS
+### v2.1.1 - 12/1/26
 ✨ `Enhancement` - Live Map mission attachments open in a new tab when clicked<br>
 🐛 `Bug Fix` - Channel patch no longer shows a person twice to users in both channels<br>
 🐛 `Bug Fix` - A damaged settings.json is no longer overwritten with defaults (#213)<br>
