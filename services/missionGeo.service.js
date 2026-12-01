@@ -356,6 +356,7 @@ async function buildMissionGeoJson(name, options = {}) {
   });
 
   let rasterOverlays = [];
+  const plainAttachments = [];
   let attachmentSummary = { kml: 0, raster: 0 };
 
   if (options.includeAttachments) {
@@ -376,6 +377,7 @@ async function buildMissionGeoJson(name, options = {}) {
       }
       rasterOverlays = await missionRaster.buildRasterOverlays(name, mission, {
         features: fc.features,
+        unplaced: plainAttachments,
       });
       attachmentSummary.raster = rasterOverlays.length;
     } catch (err) {
@@ -422,6 +424,7 @@ async function buildMissionGeoJson(name, options = {}) {
       featureCount: fc.features.length,
       iconManifest,
       rasterOverlays,
+      attachments: plainAttachments,
       attachmentSummary,
     },
   };
@@ -429,7 +432,7 @@ async function buildMissionGeoJson(name, options = {}) {
 
 async function getMissionGeoJson(missionName, options = {}) {
   const name = String(missionName || "").trim();
-  const cacheKey = `${name}:v4:att=${options.includeAttachments ? 1 : 0}:${JSON.stringify(options.queryParams || {})}`;
+  const cacheKey = `${name}:v5:att=${options.includeAttachments ? 1 : 0}:${JSON.stringify(options.queryParams || {})}`;
   if (!options.refresh) {
     const cached = cacheGet(geoCache, cacheKey);
     if (cached) return cached;

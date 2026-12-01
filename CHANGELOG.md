@@ -20,6 +20,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Removing a TAK Portal user also erases their CloudTAK profile (#132)<br>
 ✨ `Enhancement` - Plugins removed from the Marketplace catalog can no longer be installed or updated, only removed<br>
 🔌 `Plugin Update` - Air Aware 3.0 installs as a plugin only, with no server route or rebuild<br>
+🐛 `Bug Fix` - Live Map only overlays georeferenced images; other mission attachments are listed (#203)<br>
 🐛 `Bug Fix` - Marketplace no longer lists CloudTAK 14.5's built-in plugins as installed<br>
 🐛 `Bug Fix` - Marketplace jobs no longer break CloudTAK `./cloudtak.sh update` with permission errors<br>
 🐛 `Bug Fix` - Marketplace uninstall now removes the plugin's Docker container, such as `cloudtak-print` (#197)<br>
