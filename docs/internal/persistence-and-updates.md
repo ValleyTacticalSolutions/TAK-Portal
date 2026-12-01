@@ -49,6 +49,7 @@ UI → `routes/settingsBackup.routes.js` creates a `portal_jobs` row (`kind` `ba
 |---|---|---|
 | Whole site shows `/migration` | JSON import running or failed | Settings legacy import page, `json_import_progress.error` |
 | Worker logs "Timed out waiting for schema_migrations" | web has not applied migrations | start web, check migration error |
+| Log `[settings] settings.json exists but does not parse` | file damaged (cut short, bad edit); loader serves template defaults in memory and does NOT rewrite it (rewriting lost `MUTUAL_AID_ENCRYPTION_KEY`, #213) | restore `data/settings.json` from backup, then restart |
 | Data saved on web not seen by worker jobs | worker `pgCache` is stale | read from Postgres in worker code |
 | Backup job stuck `running` | worker crashed mid-job | restart worker; inspect `portal_jobs` |
 | Inbound sync paused after backup | `resumeInboundSnapshot` skipped | restart worker, fix the missing `finally` |

@@ -37,6 +37,16 @@ function readJsonSafe(filePath) {
   return {};
 }
 
+// True when the file exists but is not a parseable JSON object (cut short, bad edit).
+function isUnparsableSettingsFile(filePath) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    return !(parsed && typeof parsed === "object" && !Array.isArray(parsed));
+  } catch (_) {
+    return true;
+  }
+}
+
 function stripDeprecatedKeys(settings) {
   const next = { ...(settings || {}) };
   let removed = false;
@@ -88,12 +98,23 @@ function mergeWithTemplate(existing) {
 
 function loadSettingsFromDisk() {
   let existing = {};
+  let damaged = false;
 
   if (fs.existsSync(SETTINGS_PATH)) {
     existing = readJsonSafe(SETTINGS_PATH);
+    damaged = isUnparsableSettingsFile(SETTINGS_PATH);
   }
 
   const { merged, needsSave } = mergeWithTemplate(existing);
+
+  if (damaged) {
+    // Never overwrite a damaged file with defaults: that loses every operator
+    // value and MUTUAL_AID_ENCRYPTION_KEY. Run on defaults in memory only.
+    console.error(
+      "[settings] settings.json exists but does not parse; leaving it untouched and using defaults in memory. Restore the file to recover your settings."
+    );
+    return merged;
+  }
 
   if (!fs.existsSync(SETTINGS_PATH) || needsSave) {
     ensureDirExists(SETTINGS_PATH);
