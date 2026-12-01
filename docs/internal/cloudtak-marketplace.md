@@ -211,6 +211,7 @@ The SSH uninstall (`performUninstall()` → `uninstallRemoteScript()`) removes t
 - **Containers** (`pluginRuntimeCleanupBash()`):
   - With the overlay (`docker-compose.plugin-<id>.yml`) present, its services are stopped and removed, then their images.
   - Separately, `remove_declared_plugin_containers` removes containers of the plugin's declared services (`pluginComposeServices()`: catalog `composeService` and sidecar services, or the row's `composeServices`). It does this even when the overlay is already gone, which is the "Found orphan containers (cloudtak-print)" case.
+  - After removing a container it also removes any other container of the stack still built from the plugin image, then the image by name (`.Config.Image`, e.g. `cloudtak-cloudtak-print:latest`) and by ID. Never-started compose-run containers (label `oneoff=True`, status created) left by the preflight are removed too (#217).
   - It matches on Docker Compose labels (`com.docker.compose.project.working_dir` = the CloudTAK folder, `com.docker.compose.service` = the name), so only that stack's containers are touched.
   - CloudTAK's own services (`api`, `events`, `media`, `store`, `postgis`, `tiles`, `db`, `caddy` and their `cloudtak-*` names) are always skipped, as are unsafe names.
   - Reinstall runs the same cleanup with the compose service hint first, so a leftover container can't block the new one ("name already in use").
@@ -281,6 +282,7 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | `chown: unknown user/group <user>:<group>` | Old Docker fallback chowned by name inside the container. | Fixed: numeric uid:gid. |
 | `./cloudtak.sh update`: `cannot create directory at 'app/src/plugins/…': Permission denied` | A root-owned folder left by an old reclaim. | On the host: `sudo chown -R <user>:<user> ~/CloudTAK`, then update again. Reclaim no longer creates root-owned folders. |
 | Rebuild ran although every line says `Uninstall: not present` | Error-only row read as an SSH install, or uninstall ignored "nothing removed". | Fixed (error-only rows and `uninstallChangedHost()`). |
+| Plugin image (about 2 GB, `cloudtak-cloudtak-<plugin>`) or `*-run-*` Created containers left after uninstall | Removal by image ID failed: other containers or tags still referenced it. | Fixed (#217): leftovers and the image name are removed too. Older Portal: remove the image on the host by hand. |
 | `Found orphan containers (cloudtak-print)` | A plugin container outlived its overlay file. | Uninstall now removes declared service containers; if the plugin is already gone, run `docker rm -f <name>` on the host. |
 | `No phone bundle exists for the latest version yet` | No release at or above `bundle.minVersion` has the exact asset. | Cut the release; check the asset name. |
 | `Could not check the plugin's releases (GitHub API rate limit reached …)` | GitHub API and website both unreachable. | Wait and retry; the API limit is 60 an hour per IP. |
