@@ -57,7 +57,7 @@
     "marked": "^18.3.0",
     "milsymbol": "^3.0.5",
     "multer": "^2.5.0",
-    "node-forge": "^1.4.3",
+    "node-forge": "^1.4.4",
     "nodemailer": "^10.6.1",
     "pdf-lib": "^1.17.1",
     "pdfkit": "^0.21.0",
