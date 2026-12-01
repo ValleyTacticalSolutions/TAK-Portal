@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
+### v2.1.1 - IN PROGRESS
+🐛 `Bug Fix` - Channel patch no longer clones people into channels they already publish to<br>
+
+
 ### v2.1.0 - 12/1/26
 🎉 `New Feature` - CloudTAK Marketplace installs, updates and removes phone-bundle plugins (CloudTAK 14.2+) through the CloudTAK API, with no SSH or rebuild (#190)<br>
 🎉 `New Feature` - CloudTAK API connection in Settings → CloudTAK Plugin Marketplace (URL + admin token), with a banner when it is not working (#132)<br>

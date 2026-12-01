@@ -1235,6 +1235,33 @@ function resolveGroupsFromSubscription(marker) {
   return [UNASSIGNED_GROUP];
 }
 
+/**
+ * Live TAK clients with every active channel they belong to (any direction).
+ * Used by channel patch to address clones to individual clients.
+ * @returns {{ callsign: string, uid: string, groups: string[] }[]}
+ */
+function listSubscriptionClients() {
+  const out = [];
+  for (const sub of Array.isArray(subscriptionListCache) ? subscriptionListCache : []) {
+    const callsign = normalizeGroupName(sub?.callsign || sub?.callSign);
+    if (!callsign) continue;
+    const names = new Set();
+    for (const g of flattenSubscriptionGroupEntries(
+      sub?.groups ?? sub?.groupList ?? sub?.group
+    )) {
+      if (!isGroupActive(g)) continue;
+      const name = subscriptionGroupName(g);
+      if (name && isTakChannelGroupName(name)) names.add(name);
+    }
+    out.push({
+      callsign,
+      uid: normalizeGroupName(sub?.uid || sub?.clientUid),
+      groups: Array.from(names),
+    });
+  }
+  return out;
+}
+
 function notifySubscriptionIndexRefreshed() {
   for (const fn of subscriptionRefreshListeners) {
     try {
@@ -2130,6 +2157,7 @@ module.exports = {
   normalizeTakColor,
   resolveGroupsForMarker,
   resolveGroupsFromSubscription,
+  listSubscriptionClients,
   setPatchDestAugmenter,
   classifyMarkerOrigin,
   filterAssignableChannelGroups,

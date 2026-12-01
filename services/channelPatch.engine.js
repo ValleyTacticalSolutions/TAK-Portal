@@ -31,6 +31,7 @@ const MAX_DESTS_PER_EVENT = 32;
 
 let started = false;
 let unsubscribe = null;
+let unsubscribePlans = null;
 /** @type {Promise<typeof import("@tak-ps/node-cot")>|null} */
 let nodeCotPromise = null;
 
@@ -118,6 +119,138 @@ function destinationsForSource(patch, sourceKey) {
     dests.push(g);
   }
   return dests;
+}
+
+/**
+ * Drop destinations the sender already publishes to. The original CoT already
+ * reaches that channel; a clone there is a second contact for the same person.
+ * @param {{dest:string}[]} jobs
+ * @param {string[]} senderKeys channel keys the sender publishes to
+ */
+function dropSenderOwnDestinations(jobs, senderKeys) {
+  const own = new Set(senderKeys || []);
+  return (jobs || []).filter((job) => !own.has(groupKey(job.dest)));
+}
+
+/**
+ * Per-client delivery: callsigns of clients in a destination channel that are
+ * NOT in any of the sender's channels. Those already get the original, so a
+ * clone would show them the same person twice.
+ * @param {{callsign:string, groups:string[]}[]} clients
+ * @param {string[]} destKeys
+ * @param {string[]} senderKeys
+ * @param {string} senderCallsign
+ */
+function recipientCallsigns(clients, destKeys, senderKeys, senderCallsign) {
+  const dest = new Set(destKeys || []);
+  const sender = new Set(senderKeys || []);
+  const self = safeStr(senderCallsign).trim().toLowerCase();
+  const out = [];
+  const seen = new Set();
+  for (const c of clients || []) {
+    const callsign = safeStr(c?.callsign).trim();
+    if (!callsign || callsign.toLowerCase() === self) continue;
+    const keys = (c.groups || []).map((g) => groupKey(g)).filter(Boolean);
+    if (!keys.some((k) => dest.has(k))) continue;
+    if (keys.some((k) => sender.has(k))) continue;
+    if (seen.has(callsign.toLowerCase())) continue;
+    seen.add(callsign.toLowerCase());
+    out.push(callsign);
+  }
+  return out;
+}
+
+/**
+ * sourceKey -> [{ dest, destKey, patchId }] across every enabled patch, in patch
+ * order. Rebuilt only when patches change (store.routingEpoch), so the per-CoT
+ * path does no group-key parsing and no scan over patches.
+ */
+let routeTable = null;
+let routeTableEpoch = -1;
+
+function getRouteTable() {
+  const epoch = store.routingEpoch();
+  if (routeTable && routeTableEpoch === epoch) return routeTable;
+  const table = new Map();
+  for (const patch of store.listEnabled()) {
+    const mode = store.normalizeMode(patch);
+    const sourceNames =
+      mode === "unidirectional"
+        ? store.resolveFlowEnds(patch).sources
+        : Array.isArray(patch.groups)
+          ? patch.groups
+          : [];
+    const sourceKeys = new Set(sourceNames.map((g) => groupKey(g)).filter(Boolean));
+    for (const sourceKey of sourceKeys) {
+      for (const dest of destinationsForSource(patch, sourceKey)) {
+        const destKey = groupKey(dest);
+        if (!destKey) continue;
+        if (!table.has(sourceKey)) table.set(sourceKey, []);
+        table.get(sourceKey).push({ dest, destKey, patchId: patch.id });
+      }
+    }
+  }
+  routeTable = table;
+  routeTableEpoch = store.routingEpoch();
+  return table;
+}
+
+/** CHANNEL_PATCH_MAX_CALLSIGNS (default 40): largest callsign list put on one clone. */
+function maxCallsigns() {
+  const n = Number.parseInt(process.env.CHANNEL_PATCH_MAX_CALLSIGNS, 10);
+  return Number.isFinite(n) && n >= 0 ? n : 40;
+}
+
+/** Delivery plans keyed by channel combination; cleared on every subscription refresh. */
+const planCache = new Map();
+
+/**
+ * How to address a clone for one (sender channels → destination channels) pair.
+ * Computed once per combination per subscription refresh, not per CoT.
+ *  - no client is in both a sender channel and a destination: group addressing
+ *    is exact (one tag, no per-user list).
+ *  - some are (they already get the original): address only the destination-only
+ *    clients by callsign, so overlap viewers never see a second contact.
+ * @returns {{ overlap: boolean, recipients: string[] }}
+ */
+function deliveryPlan(clients, destKeys, senderKeys) {
+  const cacheKey = `${[...senderKeys].sort().join(",")}>${[...destKeys].sort().join(",")}`;
+  const hit = planCache.get(cacheKey);
+  if (hit) return hit;
+  const dest = new Set(destKeys);
+  const sender = new Set(senderKeys);
+  let overlap = false;
+  const recipients = [];
+  const seen = new Set();
+  const list = typeof clients === "function" ? clients() : clients;
+  for (const c of list || []) {
+    const callsign = safeStr(c?.callsign).trim();
+    if (!callsign) continue;
+    const keys = (c.groups || []).map((g) => groupKey(g)).filter(Boolean);
+    if (!keys.some((k) => dest.has(k))) continue;
+    if (keys.some((k) => sender.has(k))) {
+      overlap = true;
+      continue;
+    }
+    const lc = callsign.toLowerCase();
+    if (seen.has(lc)) continue;
+    seen.add(lc);
+    recipients.push(callsign);
+  }
+  const plan = { overlap, recipients };
+  planCache.set(cacheKey, plan);
+  return plan;
+}
+
+/**
+ * CHANNEL_PATCH_DELIVERY: "group" (default) addresses the clone to the
+ * destination groups; "clients" addresses it to individual callsigns.
+ */
+function deliveryMode() {
+  return safeStr(process.env.CHANNEL_PATCH_DELIVERY).trim().toLowerCase() ===
+    "clients"
+    ? "clients"
+    : "group";
 }
 
 function queueRuntime(patchId, fields) {
@@ -322,7 +455,12 @@ function applyPatchIdentity(detail, meta) {
   // No dest would fall through to webadmin's full group list.
   if (!martiGroups.length) throw new Error("Empty Marti dest group");
 
-  detail.marti.dest = martiGroups.map((group) => ({ _attributes: { group } }));
+  const recipients = Array.isArray(meta?.recipientCallsigns)
+    ? meta.recipientCallsigns.filter(Boolean)
+    : [];
+  detail.marti.dest = recipients.length
+    ? recipients.map((callsign) => ({ _attributes: { callsign } }))
+    : martiGroups.map((group) => ({ _attributes: { group } }));
   setFilterGroups(detail, martiGroups);
   stampPatchTag(detail, {
     patchId: meta?.patchId,
@@ -355,6 +493,7 @@ async function buildPatchedCot(sourceCot, destGroups, meta) {
     callsign: meta?.callsign,
     patchId: meta?.patchId,
     fromGroup: meta?.fromGroup,
+    recipientCallsigns: meta?.recipientCallsigns,
   });
   // CoT type is left unchanged so dest clients keep the source icon.
   clone.uid(shaped.uid);
@@ -365,8 +504,8 @@ async function forwardCot({ marker, cot }) {
   if (!cot || isPortalPatchedCot(cot) || isPortalBridgeCot(cot)) return;
   if (!cotStream.isBridgeConnected()) return;
 
-  const patches = store.listEnabled();
-  if (!patches.length) return;
+  const routes = getRouteTable();
+  if (!routes.size) return;
 
   // Use the EUD's real publish subscription only — NOT marker.groups.
   // marker.groups may include channel-patch map attribution (dest channels),
@@ -380,24 +519,41 @@ async function forwardCot({ marker, cot }) {
   /** @type {Map<string, { dest: string, patchId: string, fromGroup: string }>} */
   const destJobs = new Map();
 
-  for (const patch of patches) {
-    for (const sourceKey of sourceKeys) {
-      const dests = destinationsForSource(patch, sourceKey);
-      for (const dest of dests) {
-        const destKey = groupKey(dest);
-        if (!destKey || destJobs.has(destKey)) continue;
-        destJobs.set(destKey, {
-          dest,
-          patchId: patch.id,
-          fromGroup: sourceKey,
-        });
-      }
+  for (const sourceKey of sourceKeys) {
+    for (const route of routes.get(sourceKey) || []) {
+      if (destJobs.has(route.destKey)) continue;
+      destJobs.set(route.destKey, {
+        dest: route.dest,
+        patchId: route.patchId,
+        fromGroup: sourceKey,
+      });
     }
   }
 
-  if (!destJobs.size) return;
+  const jobs = dropSenderOwnDestinations(
+    Array.from(destJobs.values()),
+    sourceKeys
+  ).slice(0, MAX_DESTS_PER_EVENT);
+  if (!jobs.length) return;
 
-  const jobs = Array.from(destJobs.values()).slice(0, MAX_DESTS_PER_EVENT);
+  let recipients;
+  if (deliveryMode() === "clients") {
+    const plan = deliveryPlan(
+      mapMeta.listSubscriptionClients(),
+      jobs.map((job) => groupKey(job.dest)),
+      sourceKeys
+    );
+    if (plan.overlap) {
+      const self = safeStr(marker?.callsign).trim().toLowerCase();
+      // Past the cap a callsign list costs more than the duplicate it prevents:
+      // fall back to group addressing (one tag) and accept the duplicate.
+      if (plan.recipients.length <= maxCallsigns()) {
+        recipients = plan.recipients.filter((c) => c.toLowerCase() !== self);
+        // Everyone in a destination already gets the original: nothing to send.
+        if (!recipients.length) return;
+      }
+    }
+  }
   const patchIdsTouched = new Set(jobs.map((job) => job.patchId));
   try {
     // One event, every dest group. A CoT per channel minted a new ATAK contact
@@ -409,6 +565,7 @@ async function forwardCot({ marker, cot }) {
         patchId: [...patchIdsTouched].join("|"),
         fromGroup: [...new Set(jobs.map((job) => job.fromGroup))].join("|"),
         callsign: marker?.callsign,
+        recipientCallsigns: recipients,
       }
     );
 
@@ -441,8 +598,8 @@ function onCot({ marker, cot }) {
  * destinations that enabled patches would fan out to.
  */
 function augmentDestGroupsForSourceGroups(sourceGroups) {
-  const patches = store.listEnabled();
-  if (!patches.length) return [];
+  const routes = getRouteTable();
+  if (!routes.size) return [];
   const sourceKeys = (Array.isArray(sourceGroups) ? sourceGroups : [])
     .map((g) => groupKey(g))
     .filter((k) => k && k !== mapMeta.UNASSIGNED_CHANNEL_KEY);
@@ -450,15 +607,14 @@ function augmentDestGroupsForSourceGroups(sourceGroups) {
 
   const dests = [];
   const seen = new Set();
-  for (const patch of patches) {
-    for (const sourceKey of sourceKeys) {
-      for (const dest of destinationsForSource(patch, sourceKey)) {
-        const channel = mapMeta.toChannelGroupName(dest) || safeStr(dest).trim();
-        const k = groupKey(channel);
-        if (!k || seen.has(k)) continue;
-        seen.add(k);
-        dests.push(channel);
-      }
+  for (const sourceKey of sourceKeys) {
+    for (const route of routes.get(sourceKey) || []) {
+      const channel =
+        mapMeta.toChannelGroupName(route.dest) || safeStr(route.dest).trim();
+      const k = groupKey(channel);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      dests.push(channel);
     }
   }
   return dests;
@@ -472,6 +628,7 @@ function start() {
     mapMeta.setPatchDestAugmenter(augmentDestGroupsForSourceGroups);
   }
   unsubscribe = cotStream.onCotProcessed(onCot);
+  unsubscribePlans = mapMeta.onSubscriptionIndexRefreshed(() => planCache.clear());
   console.log("[channel-patch] engine started");
 }
 
@@ -485,6 +642,12 @@ function stop() {
     } catch (_) {}
     unsubscribe = null;
   }
+  if (unsubscribePlans) {
+    unsubscribePlans();
+    unsubscribePlans = null;
+  }
+  planCache.clear();
+  routeTable = null;
   if (runtimeFlushTimer) {
     clearTimeout(runtimeFlushTimer);
     runtimeFlushTimer = null;
@@ -501,6 +664,12 @@ module.exports = {
   start,
   stop,
   destinationsForSource,
+  dropSenderOwnDestinations,
+  recipientCallsigns,
+  deliveryPlan,
+  maxCallsigns,
+  getRouteTable,
+  deliveryMode,
   isPortalPatchedCot,
   isPortalBridgeCot,
   toMartiGroupName,

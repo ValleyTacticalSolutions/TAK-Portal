@@ -12,6 +12,12 @@ const pgCache = require("./pgCache");
 const FILE = null;
 
 let _cache = null;
+/** Bumped whenever patch routing may have changed (not on runtime-only touches). */
+let _routingEpoch = 0;
+
+function routingEpoch() {
+  return _routingEpoch;
+}
 
 function ensureDirExists() {}
 
@@ -337,6 +343,7 @@ function save(items) {
       .filter(Boolean)
   );
   _cache = arr;
+  _routingEpoch += 1;
   writeFile(arr);
   return arr.slice();
 }
@@ -480,6 +487,7 @@ function touchRuntime(id, { lastForwardAt, lastError } = {}, options = {}) {
 
 function invalidateCache() {
   _cache = null;
+  _routingEpoch += 1;
 }
 
 module.exports = {
@@ -492,6 +500,7 @@ module.exports = {
   touchRuntime,
   persistCached,
   invalidateCache,
+  routingEpoch,
   normalizePatch,
   extractGroupNames,
   groupMatchKey,

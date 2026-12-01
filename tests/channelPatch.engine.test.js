@@ -327,4 +327,88 @@ assert.deepStrictEqual(
   "matches groups with or without tak_ prefix"
 );
 
+// Sender already in a destination channel: no clone there (it would be a second contact).
+const jobs = [{ dest: "tak_A" }, { dest: "tak_B" }];
+assert.deepStrictEqual(
+  engine.dropSenderOwnDestinations(jobs, ["a"]).map((j) => j.dest),
+  ["tak_B"],
+  "destinations the sender already publishes to are dropped"
+);
+
+// Per-client delivery: only clients who do not already get the original.
+const clients = [
+  { callsign: "Viewer-Dest", groups: ["tak_B"] },
+  { callsign: "Viewer-Both", groups: ["tak_A", "tak_B"] },
+  { callsign: "Viewer-Other", groups: ["tak_C"] },
+  { callsign: "Sender", groups: ["tak_B"] },
+];
+assert.deepStrictEqual(
+  engine.recipientCallsigns(clients, ["b"], ["a"], "Sender"),
+  ["Viewer-Dest"],
+  "clients in the source channel or elsewhere, and the sender, get no clone"
+);
+const addressed = {};
+engine.applyPatchIdentity(addressed, {
+  srcUid: "u1",
+  destGroups: ["tak_B"],
+  callsign: "Sender",
+  recipientCallsigns: ["Viewer-Dest"],
+});
+assert.deepStrictEqual(
+  addressed.marti.dest,
+  [{ _attributes: { callsign: "Viewer-Dest" } }],
+  "clone is addressed to callsigns when recipients are given"
+);
+// Plan: no overlap viewers -> plain group addressing; overlap -> callsigns only.
+let listed = 0;
+const planClients = () => {
+  listed += 1;
+  return clients;
+};
+const planA = engine.deliveryPlan(planClients, ["b"], ["a"]);
+assert.strictEqual(planA.overlap, true, "a client in both channels is detected");
+assert.deepStrictEqual(planA.recipients, ["Viewer-Dest", "Sender"]);
+engine.deliveryPlan(planClients, ["b"], ["a"]);
+assert.strictEqual(listed, 1, "plan is cached per channel combination");
+const planB = engine.deliveryPlan(clients.filter((c) => c.callsign !== "Viewer-Both"), ["b"], ["x"]);
+assert.strictEqual(planB.overlap, false, "no overlap -> group addressing is exact");
+// Route table: built once per routing epoch, not per CoT.
+{
+  const origList = store.listEnabled;
+  const origEpoch = store.routingEpoch;
+  let epoch = 1;
+  let builds = 0;
+  let live = [
+    { id: "r1", mode: "bidirectional", enabled: true, groups: ["tak_A", "tak_B"] },
+  ];
+  store.listEnabled = () => {
+    builds += 1;
+    return live;
+  };
+  store.routingEpoch = () => epoch;
+  engine.getRouteTable();
+  engine.getRouteTable();
+  assert.strictEqual(builds, 1, "table is reused until patches change");
+  assert.deepStrictEqual(
+    engine.getRouteTable().get("a").map((r) => r.dest),
+    ["tak_B"]
+  );
+  live = [
+    { id: "r2", mode: "bidirectional", enabled: true, groups: ["tak_A", "tak_C"] },
+  ];
+  epoch += 1;
+  assert.deepStrictEqual(
+    engine.getRouteTable().get("a").map((r) => r.dest),
+    ["tak_C"],
+    "table rebuilds when the routing epoch changes"
+  );
+  store.listEnabled = origList;
+  store.routingEpoch = origEpoch;
+}
+const e0 = store.routingEpoch();
+store.invalidateCache();
+assert.ok(store.routingEpoch() > e0, "invalidateCache bumps the routing epoch");
+assert.strictEqual(engine.maxCallsigns(), 40, "callsign cap default");
+assert.strictEqual(engine.deliveryMode(), "group", "group delivery is the default");
+
 console.log("channelPatch.engine.test.js OK");
