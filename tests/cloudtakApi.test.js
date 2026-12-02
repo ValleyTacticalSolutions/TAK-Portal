@@ -627,9 +627,9 @@ function installFakeFetch() {
         const helperSrc = fs2.readFileSync(path2.join(__dirname, "..", "host-helpers", "marketplace-helper"), "utf8");
         const cmd = helperSrc.slice(helperSrc.indexOf("cmd_reclaim() {"), helperSrc.indexOf('echo "reclaim ok"'));
         assert.ok(!/mkdir -p/.test(cmd), "helper reclaim never mkdir -p as root");
-        assert.match(cmd, /install -d -o "\$user" -g "\$group" -m 0755 "\$d"/);
-        assert.match(cmd, /elif \[ -d "\$\(dirname "\$d"\)" \]; then/);
-        assert.match(helperSrc, /^HELPER_VERSION=10$/m);
+        assert.match(cmd, /mkdir -m 0755 -- "\$leaf" && chown -h -- "\$user:\$group" "\$leaf"/);
+        assert.match(cmd, /enter_dir_below "\$real" "\$\(dirname "\$rel"\)" \|\| exit 0/);
+        assert.match(helperSrc, /^HELPER_VERSION=11$/m);
       }
 
       // ---- Plugin removed from the catalog: "no longer supported" card, uninstall only ----

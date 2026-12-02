@@ -4,7 +4,7 @@
 # Do not add shell/eval; validate every argument.
 set -euo pipefail
 
-HELPER_VERSION=10
+HELPER_VERSION=11
 CADDY_SITES_D="${TAK_PORTAL_CADDY_SITES_D:-/etc/caddy/sites.d}"
 
 die() {
@@ -62,6 +62,71 @@ is_safe_dest() {
   [[ "${1:-}" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$ ]]
 }
 
+# The checkout and everything in it belong to the (non-root) portal user, who can put a
+# link anywhere in it. Root never acts on a checkout path by name. Instead it resolves the
+# checkout once (physical_dir), then cd's into each folder below it with enter_dir_below,
+# which refuses links and then checks where it really landed. After that, rm/chown/tar act
+# on "./name" from that folder, so a link swapped in later cannot send them anywhere else.
+
+# Physical path of an existing directory (all links resolved).
+physical_dir() {
+  (cd -P -- "$1" 2>/dev/null && pwd -P)
+}
+
+# cd into <base>/<rel> (rel is slash-separated, from this script or validated input).
+# Returns 1 when a folder is missing, 2 when one is a link or the landing place is wrong.
+enter_dir_below() {
+  local base="$1" rel="$2" part
+  cd -P -- "$base" 2>/dev/null || return 1
+  [ "$(pwd -P)" = "$base" ] || return 2
+  local IFS=/
+  for part in $rel; do
+    [ -n "$part" ] || continue
+    [ ! -L "$part" ] || return 2
+    [ -d "$part" ] || return 1
+    cd -P -- "$part" 2>/dev/null || return 1
+  done
+  [ "$(pwd -P)" = "$base/$rel" ] || return 2
+}
+
+# Run a command as the owner of <path>. Root must not run git inside a repo someone else
+# owns: repo config (core.fsmonitor and friends) would then run as root. Returns 125 when
+# that is not possible here.
+run_as_owner_of() {
+  local ref="$1" ids
+  shift
+  if [ -O "$ref" ]; then
+    "$@"
+    return
+  fi
+  command -v setpriv >/dev/null 2>&1 || return 125
+  ids="$(stat -c '%u:%g' -- "$ref" 2>/dev/null)" || return 125
+  setpriv --reuid="${ids%%:*}" --regid="${ids#*:}" --clear-groups -- \
+    env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/ LC_ALL=C GIT_CONFIG_NOSYSTEM=1 "$@"
+}
+
+# 0 when <rel> is part of CloudTAK itself and must never be deleted.
+# With git: tracked by the checkout (git runs as the repo owner). Without git, or when git
+# cannot answer: app/src/plugins when its index.ts declares corePlugins (CloudTAK 14.5+).
+# Same rule as ctak_is_core_path in TAK Portal.
+is_cloudtak_core_path() {
+  local real="$1" rel="$2" out
+  if [ -d "$real/.git" ] && [ ! -L "$real/.git" ] && command -v git >/dev/null 2>&1; then
+    # safe.directory='*' is only for odd ownership reporting (Windows); git already runs as the owner.
+    if out="$(run_as_owner_of "$real/.git" git -C "$real" -c safe.directory='*' ls-files -- "$rel" 2>/dev/null)"; then
+      [ -n "$out" ]
+      return
+    fi
+  fi
+  case "$rel" in
+    app/src/plugins/*)
+      (enter_dir_below "$real" app/src/plugins && [ -f index.ts ] && [ ! -L index.ts ] && grep -q 'corePlugins' index.ts) 2>/dev/null
+      return
+      ;;
+  esac
+  return 1
+}
+
 cmd_version() {
   echo "tak-portal-marketplace-helper $HELPER_VERSION"
 }
@@ -86,23 +151,33 @@ cmd_reclaim() {
   # Existing paths: hand back to the user. Missing paths: create them already owned by the
   # user, and only under a parent that exists, so no root-owned folder is left in the checkout
   # (it would block the operator's own git pull once CloudTAK ships files there).
-  local d
-  for d in \
-    "$ct/app/plugins" "$ct/api/web/plugins" \
-    "$ct/app/src/plugins" "$ct/api/web/src/plugins" \
-    "$ct/api/stateless/routes" \
-    "$ct/api/stateless/lib" "$ct/api/stateful/lib" "$ct/api/test" \
-    "$ct/cloudtak-marketplace-plugins"; do
-    if [ -L "$d" ]; then
-      continue
-    elif [ -e "$d" ]; then
-      chown -R "$user:$group" "$d"
-      chmod -R u+rwX "$d"
-    elif [ -d "$(dirname "$d")" ]; then
-      install -d -o "$user" -g "$group" -m 0755 "$d"
-    fi
+  # Links anywhere on a path are skipped, never followed (see enter_dir_below).
+  local real rel
+  real="$(physical_dir "$ct")" || die "cloudtak path missing: $ct"
+  [ -f "$real/api/package.json" ] || die "not a CloudTAK checkout (missing api/package.json): $ct"
+  for rel in \
+    app/plugins api/web/plugins \
+    app/src/plugins api/web/src/plugins \
+    api/stateless/routes \
+    api/stateless/lib api/stateful/lib api/test \
+    cloudtak-marketplace-plugins; do
+    (
+      enter_dir_below "$real" "$(dirname "$rel")" || exit 0
+      leaf="${rel##*/}"
+      if [ -L "$leaf" ]; then
+        exit 0
+      elif [ -d "$leaf" ]; then
+        enter_dir_below "$real" "$rel" || exit 0
+        chown -R "$user:$group" .
+        chmod -R u+rwX .
+      elif [ ! -e "$leaf" ]; then
+        # mkdir never follows a link; chown -h never follows one swapped in after it.
+        mkdir -m 0755 -- "$leaf" && chown -h -- "$user:$group" "$leaf"
+      fi
+    )
   done
-  chown "$user:$group" "$ct"/docker-compose.plugin-*.yml "$ct"/docker-compose.marketplace.yml 2>/dev/null || true
+  # chown -h: a compose file that is a link changes only the link, never its target.
+  (cd -P -- "$real" && [ "$(pwd -P)" = "$real" ] && chown -h -- "$user:$group" ./docker-compose.plugin-*.yml ./docker-compose.marketplace.yml) 2>/dev/null || true
   echo "reclaim ok"
 }
 
@@ -414,36 +489,29 @@ cmd_rm_plugin() {
   is_abs_no_dotdot "$ct" || die "invalid cloudtak path"
   is_safe_dest "$dest" || die "invalid plugin dest"
   require_checkout_package_json "$ct"
-  local target rel
-  for target in \
-    "$ct/app/plugins/$dest" \
-    "$ct/api/web/plugins/$dest" \
-    "$ct/app/src/plugins/$dest" \
-    "$ct/api/web/src/plugins/$dest"
-  do
+  local real parent target rc
+  real="$(physical_dir "$ct")" || die "cloudtak path missing: $ct"
+  [ -f "$real/api/package.json" ] || die "not a CloudTAK checkout (missing api/package.json): $ct"
+  for parent in app/plugins api/web/plugins app/src/plugins api/web/src/plugins; do
+    target="$ct/$parent/$dest"
     # Never delete CloudTAK's own files (14.5+ ships core plugins in app/src/plugins).
-    # With git: tracked by the CloudTAK checkout (git decides). Without git: app/src/plugins
-    # when its index.ts declares corePlugins. Same rule as ctak_is_core_path in TAK Portal.
-    rel="${target#"$ct"/}"
-    if [ -d "$ct/.git" ] && command -v git >/dev/null 2>&1; then
-      if [ -n "$(git -C "$ct" -c safe.directory='*' ls-files -- "$rel" 2>/dev/null | head -n 1)" ]; then
-        echo "kept $target (part of CloudTAK)"
-        continue
+    if is_cloudtak_core_path "$real" "$parent/$dest"; then
+      echo "kept $target (part of CloudTAK)"
+      continue
+    fi
+    rc=0
+    (
+      enter_dir_below "$real" "$parent" || exit $?
+      if [ -e "$dest" ] || [ -L "$dest" ]; then
+        rm -rf -- "./$dest" || exit 3
+        echo "removed $target"
       fi
-    else
-      case "$rel" in
-        app/src/plugins/*)
-          if [ -f "$ct/app/src/plugins/index.ts" ] && grep -q 'corePlugins' "$ct/app/src/plugins/index.ts" 2>/dev/null; then
-            echo "kept $target (part of CloudTAK)"
-            continue
-          fi
-          ;;
-      esac
-    fi
-    if [ -e "$target" ] || [ -L "$target" ]; then
-      rm -rf "$target"
-      echo "removed $target"
-    fi
+    ) || rc=$?
+    case "$rc" in
+      0 | 1) ;;
+      2) die "refusing $target: a folder on its path is a link" ;;
+      *) die "could not remove $target" ;;
+    esac
   done
 }
 
@@ -462,18 +530,37 @@ cmd_install_plugin() {
     *) die "staging must be .../.cache/cloudtak-marketplace/$plugin_id" ;;
   esac
 
+  local real staging_real
+  real="$(physical_dir "$ct")" || die "cloudtak path missing: $ct"
+  [ -f "$real/api/package.json" ] || die "not a CloudTAK checkout (missing api/package.json): $ct"
+  staging_real="$(physical_dir "$staging")" || die "staging missing: $staging"
+  case "$staging_real" in
+    */.cache/cloudtak-marketplace/"$plugin_id") ;;
+    *) die "staging must be .../.cache/cloudtak-marketplace/$plugin_id" ;;
+  esac
+
   local web_rel="app"
-  if [ -d "$ct/app/plugins" ] || [ -d "$ct/app/src" ]; then
+  if [ -d "$real/app/plugins" ] || [ -d "$real/app/src" ]; then
     web_rel="app"
-  elif [ -d "$ct/api/web/plugins" ] || [ -d "$ct/api/web" ]; then
+  elif [ -d "$real/api/web/plugins" ] || [ -d "$real/api/web" ]; then
     web_rel="api/web"
   fi
   local target="$ct/$web_rel/plugins/$dest"
-  mkdir -p "$(dirname "$target")"
-  rm -rf "$target"
-  mkdir -p "$target"
-  cp -a "$staging"/. "$target"/
-  rm -rf "$target/.git" "$target/.ctak-normalize-plugin.sh" "$target/.ctak-runtime-plugin.sh" 2>/dev/null || true
+  # Read the staging tree from inside it and write from inside the verified target, so no
+  # link in either tree can make root read or write somewhere else.
+  (
+    cd -P -- "$staging_real" 2>/dev/null && [ "$(pwd -P)" = "$staging_real" ] || exit 2
+    tar -cf - .
+  ) | (
+    enter_dir_below "$real" "$web_rel" || exit 2
+    if [ ! -e plugins ] && [ ! -L plugins ]; then mkdir plugins || exit 3; fi
+    enter_dir_below "$real" "$web_rel/plugins" || exit 2
+    rm -rf -- "./$dest" || exit 3
+    mkdir -- "$dest" || exit 3
+    enter_dir_below "$real" "$web_rel/plugins/$dest" || exit 2
+    tar -xf - || exit 3
+    rm -rf ./.git ./.ctak-normalize-plugin.sh ./.ctak-runtime-plugin.sh 2>/dev/null || true
+  ) || die "could not install $plugin_id into $target (missing folder, or a folder on its path is a link)"
   echo "installed $plugin_id -> $target"
 }
 
