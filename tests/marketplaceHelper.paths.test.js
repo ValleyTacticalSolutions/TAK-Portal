@@ -105,6 +105,7 @@ function makeTree() {
   assert.strictEqual(r.status, 0, r.stderr);
   assert.ok(!fs.existsSync(path.join(outside, "plugins")), "no folder created through a linked app/");
   assert.ok(fs.statSync(path.join(ct, "api", "web", "plugins")).isDirectory(), "real missing folder still created");
+  assert.ok(fs.statSync(path.join(ct, "cloudtak-marketplace-plugins")).isDirectory(), "top-level folder (parent is the checkout) created");
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 

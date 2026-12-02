@@ -76,17 +76,19 @@ physical_dir() {
 # cd into <base>/<rel> (rel is slash-separated, from this script or validated input).
 # Returns 1 when a folder is missing, 2 when one is a link or the landing place is wrong.
 enter_dir_below() {
-  local base="$1" rel="$2" part
+  local base="$1" rel="$2" part want
   cd -P -- "$base" 2>/dev/null || return 1
   [ "$(pwd -P)" = "$base" ] || return 2
+  want="$base"
   local IFS=/
   for part in $rel; do
-    [ -n "$part" ] || continue
+    case "$part" in "" | .) continue ;; ..) return 2 ;; esac
     [ ! -L "$part" ] || return 2
     [ -d "$part" ] || return 1
     cd -P -- "$part" 2>/dev/null || return 1
+    want="$want/$part"
   done
-  [ "$(pwd -P)" = "$base/$rel" ] || return 2
+  [ "$(pwd -P)" = "$want" ] || return 2
 }
 
 # Run a command as the owner of <path>. Root must not run git inside a repo someone else
