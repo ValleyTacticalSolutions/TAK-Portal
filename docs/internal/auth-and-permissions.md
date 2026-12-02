@@ -6,6 +6,8 @@ The portal does not log users in. It sits behind Caddy + Authentik `forward_auth
 
 - `X-Authentik-Username` (required), `X-Authentik-Uid` (or `-User-Id`, `-Userid`, `-User-Pk`), `X-Authentik-Groups` (split on `;`, `,` or `|`, lower-cased for matching).
 
+**Group names with a separator.** The header is one joined string, so a group named `x|authentik Admins` would split into `authentik Admins`. New names with `;`, `|` or `,` are refused (`groups.service.js`), but older ones can exist. `authGroupsHeader.service.js` (`resolveRequestGroups()`) checks, cached for 60 s, whether any directory group name has one (`directoryRepo.hasGroupNamesWithSeparators()`). If none does, the header split is used as before. If one does, the user's exact group names come from the local directory (`users.service getLocalUserForAuth()`, cached for 30 s per user). A user missing from the directory then gets **no groups** (so no admin rights) and a one-time `[portal-auth] … groups header is not trusted` warning. If the check itself fails before it has ever answered, the header is treated as unsafe.
+
 Missing username → 401, except public paths. `PORTAL_AUTH_ENABLED=false` (default in code) turns auth **off**: every visitor becomes user `bootstrap` with global-admin rights and all permissions. Remember this when a test or local run "works" with no headers.
 
 `/logout` always passes through so blocked users can sign out.
@@ -61,8 +63,9 @@ After auth, non-global-admins who have not accepted the current user agreement a
 | Everyone is admin | `PORTAL_AUTH_ENABLED` false | set it true |
 | Admin sees "access denied" on one page | per-user deny override or role default lacks the id | Access Control page / `describeEffectiveForUser` |
 | Agency admin sees too few agencies | admin group name not `authentik-<ABBREV>-AgencyAdmin` or enrich failed | check group names; enrich errors are swallowed |
+| Admin suddenly treated as standard user; log shows `[portal-auth] <user>: a group name contains …` | Some group name has a semicolon, pipe or comma, so groups come from the directory, and this user isn't in it | Rename the group(s) with those characters; or make sure the directory sync has the user |
 | New public page demands login | not in both public lists | add to `isPublicPortalBypass` and `portalAuth` |
 
 ## Where the code lives
 
-`services/portalAuth.middleware.js`, `portalAuthEnrich.middleware.js`, `authzRoles.service.js`, `access.service.js`, `permissions.service.js`, `permissions.registry.js`, `activeUserGate.service.js`, `routes/accessControl.routes.js`, `views/access-control.ejs`.
+`services/portalAuth.middleware.js`, `authGroupsHeader.service.js`, `portalAuthEnrich.middleware.js`, `authzRoles.service.js`, `access.service.js`, `permissions.service.js`, `permissions.registry.js`, `activeUserGate.service.js`, `routes/accessControl.routes.js`, `views/access-control.ejs`.

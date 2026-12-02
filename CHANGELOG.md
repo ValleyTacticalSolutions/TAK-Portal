@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.3 - IN PROGRESS
+🔒 `Security` - Existing group names containing `|` can no longer grant admin<br>
 🐛 `Bug Fix` - Uninstalling Replay no longer leaves CloudTAK unable to rebuild<br>
 🐛 `Bug Fix` - Marketplace removes old LiveWX server route breaking CloudTAK 14.6 builds<br>
 

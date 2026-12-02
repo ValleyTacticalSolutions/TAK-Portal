@@ -489,6 +489,14 @@ async function getGroupsByNames(names) {
   return r.rows.map(rowToGroup);
 }
 
+/** True when any group name contains `;`, `|` or `,` (the X-Authentik-Groups separators). */
+async function hasGroupNamesWithSeparators() {
+  const r = await db.query(
+    `SELECT EXISTS (SELECT 1 FROM groups WHERE pending_delete = false AND name ~ '[;|,]') AS found`
+  );
+  return !!(r.rows[0] && r.rows[0].found);
+}
+
 async function getGroupById(id) {
   const raw = String(id || "").trim();
   if (!raw) return null;
@@ -1357,6 +1365,7 @@ module.exports = {
   countGroupsMatching,
   getGroupsByPks,
   getGroupsByNames,
+  hasGroupNamesWithSeparators,
   getGroupById,
   searchUsersPaged,
   listUsersByAgencyName,

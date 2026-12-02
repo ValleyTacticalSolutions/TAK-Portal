@@ -4,6 +4,7 @@ const accessSvc = require("./access.service");
 const { parseGroupList } = require("./authzRoles.service");
 const permsSvc = require("./permissions.service");
 const activeUserGate = require("./activeUserGate.service");
+const authGroupsHeader = require("./authGroupsHeader.service");
 
 /**
  * Optional Authentik-based access control with role levels.
@@ -162,12 +163,14 @@ async function portalAuthMiddlewareAsync(req, res, next) {
       );
   }
 
-  // Parse groups from header. Authentik commonly uses ';' as a separator,
-  // but we also tolerate ',' and '|' just in case.
-  const userGroups = String(groupsHeader)
-    .split(/[;|,]/)
-    .map((g) => String(g || "").trim())
-    .filter(Boolean);
+  // Groups from the header (split on ; | ,), unless a group name itself contains one of those
+  // characters: then `x|<admin group>` would read as the admin group, so the exact names come
+  // from the local directory (authGroupsHeader.service.js).
+  const { groups: userGroups } = await authGroupsHeader.resolveRequestGroups({
+    username,
+    uid,
+    header: groupsHeader,
+  });
 
   const userGroupsLower = userGroups.map((g) => g.toLowerCase());
 
