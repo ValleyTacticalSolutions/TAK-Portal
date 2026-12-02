@@ -1966,6 +1966,7 @@ function repairOrphanedHubReplay(ctRoot) {
   const notes = [];
   let changed = false;
 
+  // Comments (optional) + indented replay field sitting between `};` and HubClient.
   const orphanRe =
     /(\n\};\r?\n)(?:\r?\n)?((?:[ \t]*\/\/[^\r\n]*\r?\n)*[ \t]*replay\?: boolean;\r?\n)(export interface HubClient\b)/;
   if (orphanRe.test(text)) {
@@ -1974,29 +1975,19 @@ function repairOrphanedHubReplay(ctRoot) {
     changed = true;
   }
 
+  // Only Replay's own files decide whether the field belongs here. Leftover `replay` lines
+  // in cots.ts are Replay wiring that outlived an uninstall; they are stripped, never matched.
+  const present = replayPluginPresent(ctRoot);
   const match = text.match(/export type SubmitCotsRequest = \{[\s\S]*?\n\};/);
-  // Also treat leftover cots.ts usage as wantsReplay — otherwise TS2353:
-  // 'replay' does not exist in type 'SubmitCotsRequest'.
-  const cotsFile = path.join(ctRoot, "api/stateful/routes/cots.ts");
-  let cotsUsesReplay = false;
-  try {
-    if (fs.existsSync(cotsFile)) {
-      const cotsText = fs.readFileSync(cotsFile, "utf8");
-      cotsUsesReplay =
-        /replay:\s*req\.body\.replay/.test(cotsText) ||
-        /replay:\s*Type\.Optional\(Type\.Boolean\(\)\)/.test(cotsText);
-    }
-  } catch (_) {}
-  const wantsReplay =
-    fs.existsSync(path.join(ctRoot, "api/stateful/lib/replay-recorder.ts")) ||
-    fs.existsSync(path.join(ctRoot, "app/plugins/replay")) ||
-    fs.existsSync(path.join(ctRoot, "api/web/plugins/replay")) ||
-    notes.some((n) => /orphaned/.test(n)) ||
-    cotsUsesReplay;
-  if (match && wantsReplay && !/replay\?: boolean/.test(match[0])) {
+  if (match && present && !/replay\?: boolean/.test(match[0])) {
     const block = match[0].replace(/\n\};$/, "\n    replay?: boolean;\n};");
     text = text.replace(match[0], block);
     notes.push("api/common/hub/index.ts (replay field inside SubmitCotsRequest)");
+    changed = true;
+  } else if (match && !present && /replay\?: boolean/.test(match[0])) {
+    const block = match[0].replace(/(?:^[ \t]*\/\/[^\r\n]*\r?\n)*^[ \t]*replay\?: boolean;\r?\n/gm, "");
+    text = text.replace(match[0], block);
+    notes.push("api/common/hub/index.ts (removed replay field left after Replay was removed)");
     changed = true;
   }
 
@@ -2011,6 +2002,8 @@ function repairOrphanedCotsReplay(ctRoot) {
   const notes = [];
   let changed = false;
 
+  // Same drifted-apply bug as hub: `replay: Type.Optional(...)` landed after the body
+  // Type.Object's `}),` (eslint: wrong indentation on cots.ts).
   const orphanOpt =
     /(ifPooled: Type\.Optional\(Type\.Boolean\(\)\),\r?\n)([ \t]*\}\),\r?\n)([ \t]*replay: Type\.Optional\(Type\.Boolean\(\)\),\r?\n)/;
   if (orphanOpt.test(text)) {
@@ -2019,14 +2012,20 @@ function repairOrphanedCotsReplay(ctRoot) {
     changed = true;
   }
 
-  const wantsReplay =
-    fs.existsSync(path.join(ctRoot, "api/stateful/lib/replay-recorder.ts")) ||
-    fs.existsSync(path.join(ctRoot, "app/plugins/replay")) ||
-    fs.existsSync(path.join(ctRoot, "api/web/plugins/replay")) ||
-    notes.length > 0;
+  if (!replayPluginPresent(ctRoot)) {
+    const stripped = text
+      .replace(/^[ \t]*replay: Type\.Optional\(Type\.Boolean\(\)\),\r?\n/gm, "")
+      .replace(/^[ \t]*replay: req\.body\.replay,\r?\n/gm, "");
+    if (stripped !== text) {
+      text = stripped;
+      notes.push("api/stateful/routes/cots.ts (removed replay fields left after Replay was removed)");
+      changed = true;
+    }
+    if (changed) fs.writeFileSync(file, text);
+    return notes;
+  }
 
   if (
-    wantsReplay &&
     /ifPooled: Type\.Optional\(Type\.Boolean\(\)\)/.test(text) &&
     !/replay: Type\.Optional\(Type\.Boolean\(\)\)/.test(text)
   ) {
@@ -2038,11 +2037,7 @@ function repairOrphanedCotsReplay(ctRoot) {
     changed = true;
   }
 
-  if (
-    wantsReplay &&
-    /ifPooled: req\.body\.ifPooled/.test(text) &&
-    !/replay: req\.body\.replay/.test(text)
-  ) {
+  if (/ifPooled: req\.body\.ifPooled/.test(text) && !/replay: req\.body\.replay/.test(text)) {
     text = text.replace(
       /^([ \t]*)ifPooled: req\.body\.ifPooled,\r?\n/m,
       "$1ifPooled: req.body.ifPooled,\n$1replay: req.body.replay,\n"
@@ -2055,12 +2050,30 @@ function repairOrphanedCotsReplay(ctRoot) {
   return notes;
 }
 
+/** Replay gone: drop its `{ replay: req.replay … }` argument from hub/local.ts. */
+function repairOrphanedLocalReplay(ctRoot) {
+  if (replayPluginPresent(ctRoot)) return [];
+  const file = path.join(ctRoot, "api/stateful/lib/hub/local.ts");
+  if (!fs.existsSync(file)) return [];
+  const text = fs.readFileSync(file, "utf8");
+  const next = text.replace(/\.cots\(client\.config, req\.cots, \{ replay: req\.replay(?: === true)? \}\)/g, ".cots(client.config, req.cots)");
+  if (next === text) return [];
+  fs.writeFileSync(file, next);
+  return ["api/stateful/lib/hub/local.ts (removed replay argument left after Replay was removed)"];
+}
+
 function repairReplayDriftArtifacts(ctRoot) {
-  return repairOrphanedHubReplay(ctRoot).concat(repairOrphanedCotsReplay(ctRoot));
+  return repairOrphanedHubReplay(ctRoot)
+    .concat(repairOrphanedCotsReplay(ctRoot))
+    .concat(repairOrphanedLocalReplay(ctRoot));
 }
 
 function wireCotsReplayFlag(ctRoot) {
+  // Always attempt orphan heal first — do not gate on connection-pool (a half-failed
+  // install can leave hub broken while pool was reverted or is unreadable).
   const notes = repairReplayDriftArtifacts(ctRoot);
+  // Never wire Replay back in once it is uninstalled (pool leftovers are not an install).
+  if (!replayPluginPresent(ctRoot)) return notes;
   const pool = path.join(ctRoot, "api/stateful/lib/connection-pool.ts");
   if (!fs.existsSync(pool)) return notes;
   const poolText = fs.readFileSync(pool, "utf8");
@@ -2090,6 +2103,16 @@ function wireCotsReplayFlag(ctRoot) {
   }
   return notes;
 }
+
+/** Replay is installed when its own files are in the checkout (web folder or server recorder). */
+function replayPluginPresent(ctRoot) {
+  return (
+    fs.existsSync(path.join(ctRoot, "api/stateful/lib/replay-recorder.ts")) ||
+    fs.existsSync(path.join(ctRoot, "app/plugins/replay")) ||
+    fs.existsSync(path.join(ctRoot, "api/web/plugins/replay"))
+  );
+}
+
 
 function main() {
   if (process.argv[2] === "--ensure-loopback-publish") {
@@ -2198,4 +2221,6 @@ module.exports = {
   wireCotsReplayFlag,
   repairOrphanedHubReplay,
   repairOrphanedCotsReplay,
+  repairOrphanedLocalReplay,
+  replayPluginPresent,
 };

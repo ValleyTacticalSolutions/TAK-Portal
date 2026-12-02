@@ -529,6 +529,7 @@ assert.doesNotMatch(
 }
 
 // TS2353 case: cots.ts still passes replay but SubmitCotsRequest lacks it (no Replay plugin).
+// Replay is gone, so the leftover cots wiring is stripped; the hub field is never added back.
 {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hub-cots-replay-mismatch-"));
   fs.mkdirSync(path.join(tmp, "api/common/hub"), { recursive: true });
@@ -552,14 +553,12 @@ assert.doesNotMatch(
       "",
     ].join("\n")
   );
-  const notes = pluginPatch.repairOrphanedHubReplay(tmp);
-  assert.ok(notes.some((n) => /replay field inside SubmitCotsRequest/.test(n)));
-  assert.match(
-    fs.readFileSync(path.join(tmp, "api/common/hub/index.ts"), "utf8"),
-    /ifPooled\?: boolean;\n    replay\?: boolean;\n\};/
-  );
-  const alignNotes = pluginAlign.repairOrphanedHubReplay(tmp);
-  assert.ok(Array.isArray(alignNotes));
+  const notes = pluginPatch.repairReplayDriftArtifacts(tmp);
+  assert.ok(!notes.some((n) => /replay field inside SubmitCotsRequest/.test(n)), "no hub field without Replay");
+  assert.doesNotMatch(fs.readFileSync(path.join(tmp, "api/common/hub/index.ts"), "utf8"), /replay/);
+  assert.doesNotMatch(fs.readFileSync(path.join(tmp, "api/stateful/routes/cots.ts"), "utf8"), /replay/);
+  const alignNotes = pluginAlign.repairReplayDriftArtifacts(tmp);
+  assert.deepStrictEqual(alignNotes, [], "align copy agrees: nothing left to change");
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 assert.ok(!ids.includes("lightning"));

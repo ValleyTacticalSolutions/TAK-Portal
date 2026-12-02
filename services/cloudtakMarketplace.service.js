@@ -1106,7 +1106,7 @@ install_marketplace_helper() {
   # On Portal-managed hosts without the broker, install the binary via docker (no sudoers.d mount — #68).
   if marketplace_is_infratak; then
     rm -f "$script" || true
-    echo "elevate: infra-TAK broker denies docker bind of /usr/local; skipping helper docker install (infra-TAK should ship the grant)" >&2
+    echo "elevate: note: on infra-TAK the marketplace helper is installed by infra-TAK (its broker denies docker bind of /usr/local), so TAK Portal does not install it; using the fallback. This is expected."
     return 1
   fi
   if resolve_docker_bin; then
@@ -2503,7 +2503,8 @@ async function enrichUpdateShas(rows, serverVersion) {
         (newer && bundleReady)
       );
       // Still recorded as an SSH install: the update moves it to the API and cleans up the old files.
-      if (rec.installMethod !== "api" && bundle) {
+      // Same for an old server route file left on the host (the update removes it).
+      if ((rec.installMethod !== "api" || staleHostRoutes(row.catalog).length) && bundle) {
         next.updateAvailable = true;
         next.migratesToApi = true;
       }
@@ -5622,6 +5623,38 @@ remove_plugin_copied_routes() {
     remove_plugin_tree "$CT/api/stateless/routes/$base" || true
   done
 }
+# install.sh --remove reverses the plugin's patches to CloudTAK core files. When a file changed
+# since (Replay: Marketplace drift repair edited hub/cots), it prints "could not cleanly reverse
+# <file>" and leaves the plugin's wiring behind, which breaks the next CloudTAK build. Put those
+# files back to the checkout's committed version. git runs only as the checkout owner: root must
+# never run git in a repo someone else owns (its config can run programs).
+restore_unreversed_core_files() {
+  local log="$1" rel tmp real ct_real
+  [ -s "$log" ] || return 0
+  ct_real=$(cd "$CT" && pwd -P) || return 0
+  for rel in $(grep -oE 'could not cleanly reverse [A-Za-z0-9._/-]+' "$log" | awk '{print $NF}' | sort -u); do
+    case "$rel" in /*|*..*) continue ;; esac
+    if [ ! -f "$CT/$rel" ] || [ -L "$CT/$rel" ]; then continue; fi
+    real=$(cd "$(dirname "$CT/$rel")" 2>/dev/null && pwd -P) || continue
+    case "$real/" in "$ct_real"/*) ;; *) continue ;; esac
+    if [ ! -O "$CT/.git" ] || ! command -v git >/dev/null 2>&1; then
+      echo "WARNING: $rel still has the plugin's changes. Restore it (git checkout HEAD -- $rel in the CloudTAK folder), then rebuild." >&2
+      continue
+    fi
+    tmp=$(mktemp /tmp/ctak-core-restore.XXXXXX) || continue
+    if git -C "$CT" show "HEAD:$rel" > "$tmp" 2>/dev/null; then
+      if cat "$tmp" > "$CT/$rel" 2>/dev/null \\
+        || { declare -F elevate_run >/dev/null 2>&1 && elevate_run "cat $(printf '%q' "$tmp") > $(printf '%q' "$real/$(basename "$rel")")"; }; then
+        echo "Restored CloudTAK core file $rel from git (the plugin could not reverse its changes)"
+      else
+        echo "WARNING: could not restore $rel. Restore it from git by hand, then rebuild." >&2
+      fi
+    else
+      echo "WARNING: $rel is not in the CloudTAK git checkout. Remove the plugin's changes by hand." >&2
+    fi
+    rm -f "$tmp"
+  done
+}
 UNINSTALL_FAILED=0
 if [ -n "$ID" ]; then
   cleanup_plugin_runtime "$ID" "$CT" "$PLUGIN_SVCS" || true
@@ -5633,11 +5666,16 @@ if [ -n "$ID" ]; then
     flags="--remove"
     if grep -q -- '--no-build' "$CACHE/install.sh"; then flags="$flags --no-build"; fi
     echo "Found install.sh; running: bash ./install.sh $flags $CT"
-    if declare -F elevate_run >/dev/null 2>&1; then
-      elevate_run "cd $(printf '%q' "$CACHE") && bash ./install.sh $flags $(printf '%q' "$CT")" || echo "install.sh --remove did not finish cleanly"
-    else
-      ( cd "$CACHE" && bash ./install.sh $flags "$CT" ) || echo "install.sh --remove did not finish cleanly"
-    fi
+    REMOVE_LOG=$(mktemp /tmp/ctak-plugin-remove.XXXXXX)
+    {
+      if declare -F elevate_run >/dev/null 2>&1; then
+        elevate_run "cd $(printf '%q' "$CACHE") && bash ./install.sh $flags $(printf '%q' "$CT")" || echo "install.sh --remove did not finish cleanly"
+      else
+        ( cd "$CACHE" && bash ./install.sh $flags "$CT" ) || echo "install.sh --remove did not finish cleanly"
+      fi
+    } 2>&1 | tee "$REMOVE_LOG"
+    restore_unreversed_core_files "$REMOVE_LOG"
+    rm -f "$REMOVE_LOG"
   fi
   rm -rf "$HOME/.cache/cloudtak-marketplace/$ID" 2>/dev/null || true
   if [ -e "$HOME/.cache/cloudtak-marketplace/$ID" ] && declare -F elevate_run >/dev/null 2>&1; then
@@ -5672,9 +5710,27 @@ echo UNINSTALL_OK
 `.trim();
 }
 
+/**
+ * Source of the Replay healers in cloudtakMarketplace.patch.js, for the rebuild runner below.
+ * One implementation, so the runner, the align script and patch.js cannot drift apart.
+ */
+function replayHealersSource() {
+  const healers = require("./cloudtakMarketplace.patch");
+  return [
+    healers.replayPluginPresent,
+    healers.repairOrphanedHubReplay,
+    healers.repairOrphanedCotsReplay,
+    healers.repairOrphanedLocalReplay,
+    healers.repairReplayDriftArtifacts,
+  ]
+    .map((fn) => fn.toString())
+    .join("\n");
+}
+
 function hubReplayRepairRunnerBash() {
-  // Compact copy of repairReplayDriftArtifacts — elevated before every rebuild so
-  // root-owned leftovers from a prior docker elevate (hub + cots) still get fixed.
+  // repairReplayDriftArtifacts (patch.js source), run before every rebuild (elevated when
+  // needed) so root-owned leftovers from a prior docker elevate still get fixed. With Replay
+  // gone it strips Replay's leftover wiring from hub/cots/local instead of adding it back.
   return `
 repair_replay_hub_orphan() {
   local ct="\$1"
@@ -5684,74 +5740,8 @@ repair_replay_hub_orphan() {
 const fs = require("fs");
 const path = require("path");
 const ct = process.argv[2];
-const notes = [];
-function wantsReplay(changed) {
-  let cotsUses = false;
-  try {
-    const cotsFile = path.join(ct, "api/stateful/routes/cots.ts");
-    if (fs.existsSync(cotsFile)) {
-      const t = fs.readFileSync(cotsFile, "utf8");
-      cotsUses =
-        /replay:\\s*req\\.body\\.replay/.test(t) ||
-        /replay:\\s*Type\\.Optional\\(Type\\.Boolean\\(\\)\\)/.test(t);
-    }
-  } catch (_) {}
-  return (
-    fs.existsSync(path.join(ct, "api/stateful/lib/replay-recorder.ts")) ||
-    fs.existsSync(path.join(ct, "app/plugins/replay")) ||
-    fs.existsSync(path.join(ct, "api/web/plugins/replay")) ||
-    !!changed ||
-    cotsUses
-  );
-}
-(function repairHub() {
-  const typeFile = path.join(ct, "api/common/hub/index.ts");
-  if (!fs.existsSync(typeFile)) return;
-  let text = fs.readFileSync(typeFile, "utf8");
-  let changed = false;
-  const orphanRe = /(\\n\\};\\r?\\n)(?:\\r?\\n)?((?:[ \\t]*\\/\\/[^\\n]*\\r?\\n)*[ \\t]*replay\\?: boolean;\\r?\\n)(export interface HubClient\\b)/;
-  if (orphanRe.test(text)) {
-    text = text.replace(orphanRe, "\$1\\n\$3");
-    notes.push("api/common/hub/index.ts (removed orphaned replay field)");
-    changed = true;
-  }
-  const match = text.match(/export type SubmitCotsRequest = \\{[\\s\\S]*?\\n\\};/);
-  if (match && wantsReplay(changed) && !/replay\\?: boolean/.test(match[0])) {
-    text = text.replace(match[0], match[0].replace(/\\n\\};\\$/, "\\n    replay?: boolean;\\n};"));
-    notes.push("api/common/hub/index.ts (replay field inside SubmitCotsRequest)");
-    changed = true;
-  }
-  if (changed) fs.writeFileSync(typeFile, text);
-})();
-(function repairCots() {
-  const file = path.join(ct, "api/stateful/routes/cots.ts");
-  if (!fs.existsSync(file)) return;
-  let text = fs.readFileSync(file, "utf8");
-  let changed = false;
-  const orphanOpt = /(ifPooled: Type\\.Optional\\(Type\\.Boolean\\(\\)\\),\\r?\\n)([ \\t]*\\}\\),\\r?\\n)([ \\t]*replay: Type\\.Optional\\(Type\\.Boolean\\(\\)\\),\\r?\\n)/;
-  if (orphanOpt.test(text)) {
-    text = text.replace(orphanOpt, "\$1\$3\$2");
-    notes.push("api/stateful/routes/cots.ts (moved replay body field before closing })");
-    changed = true;
-  }
-  if (wantsReplay(changed) && /ifPooled: Type\\.Optional\\(Type\\.Boolean\\(\\)\\)/.test(text) && !/replay: Type\\.Optional\\(Type\\.Boolean\\(\\)\\)/.test(text)) {
-    text = text.replace(
-      /^([ \\t]*)ifPooled: Type\\.Optional\\(Type\\.Boolean\\(\\)\\),\\r?\\n([ \\t]*\\}\\),)/m,
-      "\$1ifPooled: Type.Optional(Type.Boolean()),\\n\$1replay: Type.Optional(Type.Boolean()),\\n\$2"
-    );
-    notes.push("api/stateful/routes/cots.ts (added replay body field)");
-    changed = true;
-  }
-  if (wantsReplay(changed) && /ifPooled: req\\.body\\.ifPooled/.test(text) && !/replay: req\\.body\\.replay/.test(text)) {
-    text = text.replace(
-      /^([ \\t]*)ifPooled: req\\.body\\.ifPooled,\\r?\\n/m,
-      "\$1ifPooled: req.body.ifPooled,\\n\$1replay: req.body.replay,\\n"
-    );
-    notes.push("api/stateful/routes/cots.ts (added replay submitCots field)");
-    changed = true;
-  }
-  if (changed) fs.writeFileSync(file, text);
-})();
+${replayHealersSource()}
+const notes = repairReplayDriftArtifacts(ct);
 if (notes.length) notes.forEach((n) => console.log("Repaired " + n));
 else console.log("Replay drift artifacts ok (hub/cots)");
 CTAK_REPAIR_HUB_JS
@@ -6106,7 +6096,26 @@ function resetInfratakImportThrottle() {
 }
 
 /** True when the host scan shows this catalog plugin's files on the CloudTAK checkout. */
+/**
+ * API-only plugins have no server routes, so a `plugin-<id>.ts` / `plugin-<dest>.ts` still in
+ * api/stateless/routes is left from an older SSH install (LiveWX before v4). CloudTAK keeps
+ * compiling it and a CloudTAK upgrade can break the build on it. Returns those file names.
+ */
+function staleHostRoutes(plugin) {
+  if (!plugin || cloudtakBundle.installPath(plugin) !== "api") return [];
+  const scan = store.readScanCache();
+  const files = (scan && Array.isArray(scan.routeFiles) ? scan.routeFiles : []).map((f) => String(f || ""));
+  const want = new Set(
+    [plugin.id, plugin.web && plugin.web.dest]
+      .map((k) => String(k || "").trim().toLowerCase())
+      .filter(Boolean)
+      .map((k) => `plugin-${k}.ts`)
+  );
+  return files.filter((f) => want.has(f.toLowerCase()));
+}
+
 function scanShowsPlugin(plugin) {
+  if (staleHostRoutes(plugin).length) return true;
   const scan = store.readScanCache();
   const destKey = pluginMatchKey(plugin && plugin.web && plugin.web.dest);
   const idKey = pluginMatchKey(plugin && plugin.id);
@@ -7359,6 +7368,9 @@ module.exports = {
   runChangeBatch,
   guessPluginRouteFiles,
   uninstallRemoteScript,
+  staleHostRoutes,
+  scanShowsPlugin,
+  hubReplayRepairRunnerBash,
   rebuildRemoteScript,
   rebuildTimeoutMs,
   normalizeCsp,

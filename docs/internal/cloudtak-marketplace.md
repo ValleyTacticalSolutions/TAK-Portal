@@ -123,6 +123,7 @@ All Marketplace changes run as jobs in one batch (`runChangeBatch()`). Uninstall
 2. Find the release asset, download it, check it, upload it (`POST /api/plugin/bundle`) and enable it. If CloudTAK says this version is already uploaded, that counts as success.
 3. Apply `proxy.origins`.
 4. **Migration:** when `installed.json` shows an older SSH install, or the host scan shows the plugin on disk, remove those old files over SSH. This only runs after a successful publish, so a failed publish never removes anything.
+   - An old `plugin-<id>.ts` / `plugin-<dest>.ts` still in `api/stateless/routes` also counts (`staleHostRoutes()`, from the scan's `ROUTE` lines). API-only plugins have no server routes, so that file is left from an older SSH install (LiveWX before v4) and can break the CloudTAK build after a CloudTAK upgrade. The card offers the update for it too.
    - Only a real install counts (`isMarketplaceInstalledRecord()`: `installedAt` or `sha`). A failed attempt leaves an error-only row (`lastError`, no `installedAt`), which must not trigger the migration.
    - CloudTAK is rebuilt only if the uninstall actually removed something (`loc.changed`, see "Uninstall and plugin containers"). If every path is "not present", the log says no rebuild is needed.
    - If SSH is unavailable, the job still succeeds and the log names the old folder to remove from the CloudTAK checkout by hand (then rebuild CloudTAK).
@@ -215,7 +216,16 @@ The SSH uninstall (`performUninstall()` → `uninstallRemoteScript()`) removes t
   - It matches on Docker Compose labels (`com.docker.compose.project.working_dir` = the CloudTAK folder, `com.docker.compose.service` = the name), so only that stack's containers are touched.
   - CloudTAK's own services (`api`, `events`, `media`, `store`, `postgis`, `tiles`, `db`, `caddy` and their `cloudtak-*` names) are always skipped, as are unsafe names.
   - Reinstall runs the same cleanup with the compose service hint first, so a leftover container can't block the new one ("name already in use").
+- **Core files the plugin could not un-patch** (`restore_unreversed_core_files` in `uninstallRemoteScript()`): `install.sh --remove` output is captured. Each file it reports as `could not cleanly reverse <file>` (Replay prints this when a core file changed since its patch, for example after the drift repair below edited it) is put back to `git show HEAD:<file>`. git runs only when the SSH user owns `.git` (never root in someone else's repo); otherwise the log says to restore it by hand. Paths outside the checkout and symlinks are ignored.
 - **Rebuild or not** (`uninstallChangedHost()`): the job rebuilds CloudTAK only if the script output shows something left the checkout. That means a `Removed /…`, `Uninstall: clearing …`, `Removing plugin route …`, `Cleaning plugin runtime` or `Found install.sh` line. Only `Uninstall: not present …` lines means nothing changed and there's no rebuild. Empty output counts as changed (safe default).
+
+## Replay drift repair
+
+Replay (legacy path) patches CloudTAK core files: `api/common/hub/index.ts` (`replay?: boolean` in `SubmitCotsRequest`), `api/stateful/routes/cots.ts` (body field and submit field), `api/stateful/lib/hub/local.ts` (`{ replay: req.replay === true }`) and more. Old Portal versions sometimes left those hunks in the wrong place, so a repair runs before every rebuild and in the align script.
+
+- One implementation: `repairReplayDriftArtifacts()` / `wireCotsReplayFlag()` in `cloudtakMarketplace.patch.js`. `cloudtakMarketplace.align.js` keeps an inlined copy (it is staged alone on the host; keep the two identical). The rebuild runner (`hubReplayRepairRunnerBash()`) embeds the patch.js functions' source (`replayHealersSource()`), so it cannot drift.
+- **Replay installed** means only its own files are present (`replayPluginPresent()`: `api/stateful/lib/replay-recorder.ts`, `app/plugins/replay` or `api/web/plugins/replay`). Then misplaced hunks are moved and missing wiring is added.
+- **Replay gone:** leftover wiring in hub, cots and local is stripped, never added back. Leftover `replay` lines must never be read as "Replay installed": that re-added the hub field after an uninstall and broke the rebuild (TS2339 on cots.ts).
 
 ## CloudTAK's own plugin folders
 
@@ -287,6 +297,9 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | `No phone bundle exists for the latest version yet` | No release at or above `bundle.minVersion` has the exact asset. | Cut the release; check the asset name. |
 | `Could not check the plugin's releases (GitHub API rate limit reached …)` | GitHub API and website both unreachable. | Wait and retry; the API limit is 60 an hour per IP. |
 | Cards for basemaps, channels, chats, connections, contacts, debugger, features, files, history, iconsets, `index.spec.ts`, `index.ts`, … | CloudTAK 14.5+ core plugins in `app/src/plugins` read as host plugins. | Fixed: `ctak_is_core_path` (see "CloudTAK's own plugin folders"). The cards go after the next scan. Never uninstall one on an older Portal: it would delete CloudTAK code. |
+| After uninstalling Replay the rebuild fails: `cots.ts … TS2339: Property 'replay' does not exist`, or the Replay hub field keeps coming back | Replay's `--remove` could not reverse hub/cots, and the drift repair read the leftovers as Replay still installed and re-wired it. | Fixed: see "Replay drift repair" and "Core files the plugin could not un-patch". Older Portal: on the host, `git checkout HEAD -- api/common/hub/index.ts api/stateful/routes/cots.ts api/stateful/lib/hub/local.ts`, then rebuild. |
+| Rebuild fails in `api/stateless/routes/plugin-livewx.ts` (`'token' does not exist in type '{ admin?: boolean }'`) on CloudTAK 14.6+ | Route file left from a pre-v4 LiveWX SSH install. LiveWX v4 is API-only and has no routes. | Fixed: the scan finds it and Update removes it (`staleHostRoutes()`). By hand: delete that file and rebuild. Don't patch it. |
+| `elevate: note: on infra-TAK the marketplace helper is installed by infra-TAK …` | infra-TAK has not granted the helper (or pins an older one). | Expected. The fallback is used. |
 | Card still shows Update after "Complete" | (Old) jobs completed before the rescan. | Fixed: see "When a job finishes". |
 
 ## Where the code lives
@@ -296,9 +309,10 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | Path rule, bundle lookup and publish | `installPath()`, `declaresBundle()`, `lookupReleaseBundle()`, `findReleaseBundle()`, `publishPlugin()`, `unpublishPlugin()` (`services/cloudtakBundle.service.js`) |
 | Catalog load and merge | `normalizeBundle()`, `normalizeCatalog()`, `mergeCatalogPlugin()`, `loadCatalog()` (`services/cloudtakMarketplace.service.js`) |
 | Auto-detect hybrid → api | `effectivePlugin()`, `hostHalfGoneAtRelease()`, `hostInputPaths()`, `remoteHostShaForPlugin()` |
-| Install routing | `performInstall()`, `tryApiInstall()`, `tryHybridUiOnlyUpdate()`, `publishBundleAfterSshInstall()`, `removeCompiledInWeb()` |
+| Replay drift repair | `replayPluginPresent()`, `repairReplayDriftArtifacts()`, `wireCotsReplayFlag()` (`cloudtakMarketplace.patch.js`, inlined copy in `cloudtakMarketplace.align.js`), `replayHealersSource()`, `hubReplayRepairRunnerBash()` |
+| Install routing | `staleHostRoutes()`, `performInstall()`, `tryApiInstall()`, `tryHybridUiOnlyUpdate()`, `publishBundleAfterSshInstall()`, `removeCompiledInWeb()` |
 | CloudTAK core folders | `cloudtakCorePathBash()` (`ctak_is_core_path`), used by `scanRemoteScript()`, `pluginRemoveBash()`, `removeCompiledInWebScript()`, `leftoverScript()`; helper `cmd_rm_plugin` |
-| Uninstall, containers, rebuild decision | `performUninstall()`, `uninstallRemoteScript()`, `pluginComposeServices()`, `pluginRuntimeCleanupBash()`, `uninstallChangedHost()`, `rollbackFailedInstall()` |
+| Uninstall, containers, rebuild decision | `performUninstall()`, `uninstallRemoteScript()`, `pluginComposeServices()`, `pluginRuntimeCleanupBash()`, `uninstallChangedHost()`, `restore_unreversed_core_files` (bash), `rollbackFailedInstall()` |
 | Batch and job completion | `runChangeBatch()`, `performRebuild()` |
 | Cards and updates | `buildUiPlugins()`, `enrichUpdateShas()`, `refreshShaCache()`, `uiSnapshot()`, `uiStateKey()`, `phoneStatus()`, `pluginArchitecture()` |
 | Removed plugins | `buildUiPlugins()` (`removed` rows), `assertMarketplaceInstallAllowed()`, `performUninstall()` (row lookup by id/dest) |
@@ -307,7 +321,7 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | CloudTAK API and infra-TAK token | `services/cloudtakApi.service.js`, `importInfratakApiConnection()`, `parseInfratakApiConnection()` |
 | Helper | `host-helpers/marketplace-helper` (`cmd_reclaim`, `cmd_cloudtak_api`, …) |
 | Page | `views/cloudtak-marketplace.ejs` (`loadAll()`, `renderCards()`); SSH settings in `views/settings.ejs` (`formatCloudtakSshResult()`) |
-| Tests | `tests/cloudtakApi.test.js` (API, bundles, install paths, removed plugins, root access, reclaim), `tests/cloudtakMarketplace.minVersion.test.js` (catalog and paths), `tests/cloudtakMarketplace.test.js` (containers, staging), `tests/cloudtakMarketplace.issue178.test.js` (helper refresh), `tests/marketplaceHelper.*.test.js` (helper) |
+| Tests | `tests/cloudtakApi.test.js` (API, bundles, install paths, removed plugins, root access, reclaim), `tests/cloudtakMarketplace.minVersion.test.js` (catalog and paths), `tests/cloudtakMarketplace.test.js` (containers, staging), `tests/cloudtakMarketplace.replayUninstall.test.js` (Replay leftovers, core-file restore, stale routes), `tests/cloudtakMarketplace.issue178.test.js` (helper refresh), `tests/marketplaceHelper.*.test.js` (helper) |
 
 ## Adding a plugin: checklist
 

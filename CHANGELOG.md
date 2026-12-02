@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
+### v2.1.3 - IN PROGRESS
+🐛 `Bug Fix` - Uninstalling Replay no longer leaves CloudTAK unable to rebuild<br>
+🐛 `Bug Fix` - Marketplace removes old LiveWX server route breaking CloudTAK 14.6 builds<br>
+
 ### v2.1.2 - 12/2/26
 🐛 `Bug Fix` - Marketplace uninstall now removes the plugin image and leftover containers (#217)<br>
 🐛 `Bug Fix` - Integration cert API signing works with Let's Encrypt certificate on 8446 (#218)<br>
