@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
-### v2.1.2 - IN PROGRESS
+### v2.1.2 - 12/2/26
 🐛 `Bug Fix` - Marketplace uninstall now removes the plugin image and leftover containers (#217)<br>
 🐛 `Bug Fix` - Integration cert API signing works with Let's Encrypt certificate on 8446 (#218)<br>
 🐛 `Bug Fix` - Marketplace helper (v11) no longer follows links in the CloudTAK folder when removing, installing or reclaiming plugins (#201)<br>
