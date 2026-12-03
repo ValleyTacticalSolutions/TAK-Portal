@@ -6131,6 +6131,42 @@ function scanShowsPlugin(plugin) {
 const BUNDLE_LOAD_NOTE =
   "Users load it in CloudTAK under Settings → Plugins → Load, once on each device (web and phone).";
 
+/** Waits between version checks while CloudTAK restarts (a test overrides this). */
+const API_RESTART_RETRY_MS = { delays: [3000, 5000, 5000, 7000, 10000] };
+
+/** One short line from an API error. Proxies answer a restart with a multi-line HTML page. */
+function oneLineApiReason(err) {
+  const raw = err && err.message ? String(err.message) : err && typeof err === "string" ? err : "";
+  const text = raw.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const base = text || (err && err.code ? String(err.code) : "") || (err && err.name) || "no reason given";
+  const status = err && err.status ? ` [HTTP ${err.status}]` : "";
+  const out = base.length > 160 ? base.slice(0, 157) + "..." : base;
+  return out + (status && !out.includes(String(err.status)) ? status : "");
+}
+
+/** A CloudTAK restart looks like: unreachable, a 5xx page, or "No Auth Present" before auth is up. */
+function apiErrorLooksLikeRestart(err) {
+  if (!err) return false;
+  if (err.code === "unreachable" || err.code === "server") return true;
+  return err.code === "auth" && /no auth present/i.test(String(err.message || ""));
+}
+
+async function getServerVersionWhileRestarting(job) {
+  const delays = API_RESTART_RETRY_MS.delays;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await cloudtakApi.getServerVersion();
+    } catch (err) {
+      if (attempt >= delays.length || !apiErrorLooksLikeRestart(err)) throw err;
+      appendJobLog(
+        job.id,
+        `CloudTAK API not ready (${oneLineApiReason(err)}). It may be restarting; retrying in ${Math.round(delays[attempt] / 1000)}s.`
+      );
+      await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+    }
+  }
+}
+
 /**
  * Install or update an API-only plugin (catalog `bundle`, no routes/sidecars/compose)
  * entirely over the CloudTAK API. Never falls back to SSH and never rebuilds CloudTAK.
@@ -6154,9 +6190,9 @@ async function tryApiInstall(job, plugin) {
   }
   let serverVersion = "";
   try {
-    serverVersion = await cloudtakApi.getServerVersion();
+    serverVersion = await getServerVersionWhileRestarting(job);
   } catch (err) {
-    throw new Error(`CloudTAK API not available (${err.message}). Nothing was changed.`);
+    throw new Error(`CloudTAK API not available (${oneLineApiReason(err)}). Nothing was changed.`);
   }
   if (!cloudtakApi.supportsBundles(serverVersion)) {
     throw new Error(
@@ -7282,6 +7318,8 @@ module.exports = {
   remoteMinCloudtakForPlugin,
   updateBlockedMessage,
   tryApiInstall,
+  API_RESTART_RETRY_MS,
+  oneLineApiReason,
   marketplaceSudoPassword,
   tryHybridUiOnlyUpdate,
   hostInputPaths,
