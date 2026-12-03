@@ -360,6 +360,7 @@
   let acManagedPicker = null;
   let acManagedSaveTimer = null;
   let acManagedSaveInflight = false;
+  let acManagedSavePending = false;
   let acManagedLastSavedKey = "";
 
   function managedSuffixesKey(suffixes) {
@@ -414,7 +415,12 @@
   }
 
   async function saveManagedAgenciesAuto() {
-    if (!selectedUserId || acManagedSaveInflight) return;
+    if (!selectedUserId) return;
+    // A tick during a save must not be lost: save again once this one finishes.
+    if (acManagedSaveInflight) {
+      acManagedSavePending = true;
+      return;
+    }
     const uiRole = String(el("acEditorRoleSelect")?.value || "").trim().toLowerCase();
     if (uiRole !== "multi_agency_admin") return;
 
@@ -456,11 +462,18 @@
       }
 
       const managed = Array.isArray(out?.managedAgencySuffixes) ? out.managedAgencySuffixes : suffixes;
-      selectedManagedSuffixes = new Set(
-        ManagedAgenciesPicker.stripHomeFromManaged(managed, selectedUserHomeSuffix)
-      );
       acManagedLastSavedKey = managedSuffixesKey(managed);
-      renderManagedAgenciesPicker(true);
+      // Ticks made while this save ran win: never reset the picker to the older saved set.
+      const changedMeanwhile =
+        managedSuffixesKey(getManagedSuffixesForSave()) !== saveKey;
+      if (changedMeanwhile) {
+        acManagedSavePending = true;
+      } else {
+        selectedManagedSuffixes = new Set(
+          ManagedAgenciesPicker.stripHomeFromManaged(managed, selectedUserHomeSuffix)
+        );
+        renderManagedAgenciesPicker(true);
+      }
       const rolePill = el("acPillRole");
       rolePill.className = roleToPillClass("agency_admin");
       rolePill.textContent = roleDisplayLabel("agency_admin", managed.length);
@@ -475,6 +488,10 @@
       setMsg(e?.message || "Failed to save managed agencies.", true);
     } finally {
       acManagedSaveInflight = false;
+      if (acManagedSavePending) {
+        acManagedSavePending = false;
+        scheduleAcManagedSave();
+      }
     }
   }
 

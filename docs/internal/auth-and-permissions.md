@@ -29,9 +29,9 @@ Missing username → 401, except public paths. `PORTAL_AUTH_ENABLED=false` (defa
 
 Roles are written as Authentik group memberships (`accessSvc.syncPortalRoleGroups()`). Endpoints: `POST /api/access-control/user-role/:id` (global admins) and `POST /api/users/:id/portal-role` (agency admins) set the role **with** `managedAgencySuffixes`. `PUT /api/access-control/managed-agencies/:id` only changes the scope of a user who is **already** an agency admin (400 "Managed agencies can only be updated for agency admins" otherwise). The server always adds the user's home agency to the list.
 
-- Users → Edit User (`views/users.ejs`): ticking agencies auto-saves through the managed-agencies endpoint only when the saved user is already an agency admin (`editUserIsSavedAgencyAdmin()`). Otherwise the agencies go with the role on **Apply Changes** (`applyPermissionsSelection()`).
+- Users → Edit User (`views/users.ejs`): ticking agencies never saves. **Apply Changes** (`applyPermissionsSelection()`) sends the role and agencies in one request, for new and existing agency admins alike. Don't add per-click saving back: it raced fast clicks (a save's answer reset the picker and un-ticked boxes) and was refused for users who were not agency admins yet. The whole modal saves only on Apply: see users-agencies-groups.md, "Edit User modal".
 - Agency Admin means the home agency only: Apply sends `[home]`. The picker's set holds the *additional* agencies (home stripped), so never send its first entry as the single agency. For the same reason, count the home agency in too when choosing what the dropdown shows (`permissionsUiFromManagedCount()`: more than one agency in total is Multi-Agency Admin).
-- Access Control page (`views/access-control.ejs`): `saveManagedAgenciesAuto()` promotes through `user-role` when the user is not an agency admin yet.
+- Access Control page (`views/access-control.ejs`) has no Apply button, so `saveManagedAgenciesAuto()` saves after each pause in ticking (promoting through `user-role` when the user is not an agency admin yet). A tick during a save sets `acManagedSavePending` and is saved next; the answer only resets the picker when nothing was ticked meanwhile.
 
 ## Permissions
 
@@ -72,7 +72,7 @@ After auth, non-global-admins who have not accepted the current user agreement a
 | Admin sees "access denied" on one page | per-user deny override or role default lacks the id | Access Control page / `describeEffectiveForUser` |
 | Agency admin sees too few agencies | admin group name not `authentik-<ABBREV>-AgencyAdmin` or enrich failed | check group names; enrich errors are swallowed |
 | Admin suddenly treated as standard user; log shows `[portal-auth] <user>: a group name contains …` | Some group name has a semicolon, pipe or comma, so groups come from the directory, and this user isn't in it | Rename the group(s) with those characters; or make sure the directory sync has the user |
-| Edit User: "Managed agencies can only be updated for agency admins." when picking Multi-Agency Admin | (Old) ticking agencies auto-saved scope before Apply Changes made the user an agency admin | Fixed: see "Assigning Agency / Multi-Agency Admin" |
+| Edit User: "Managed agencies can only be updated for agency admins." when picking Multi-Agency Admin, or fast clicks un-tick an agency | (Old) ticking agencies auto-saved before Apply Changes, and each save's answer reset the picker | Fixed: Edit User saves on Apply only; Access Control keeps ticks made during a save |
 | User set to Agency Admin ends up (or shows) as Multi-Agency Admin | (Old) Apply sent an agency left ticked in the picker, and the server added the home agency back; the dropdown after Apply also counted agencies without the home | Fixed: Agency Admin sends the home agency only; the dropdown counts the home agency. If a single-agency admin still shows as Multi, two agencies probably share a group prefix (legacy `authentik-<ABBR>-AgencyAdmin` group matches both) |
 | New public page demands login | not in both public lists | add to `isPublicPortalBypass` and `portalAuth` |
 

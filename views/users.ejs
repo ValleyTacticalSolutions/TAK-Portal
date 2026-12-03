@@ -326,15 +326,11 @@
               <label>Email</label>
               <div class="row editTopPanelEmailRow">
                 <input id="emailInput" type="email" />
-                <% if (!userPhoneFieldEnabled) { %>
-                <button class="btn" id="saveUserDetailsBtn" type="button">Update User Details</button>
-                <% } %>
               </div>
               <% if (userPhoneFieldEnabled) { %>
               <label class="editTopPanelPhoneLabel" for="phoneInput">Phone</label>
               <div class="row editTopPanelPhoneRow">
                 <input id="phoneInput" type="tel" placeholder="Optional" autocomplete="off" maxlength="40" />
-                <button class="btn" id="saveUserDetailsBtn" type="button">Update User Details</button>
               </div>
               <% } %>
               <span class="msg" id="nameMsg"></span>
@@ -485,6 +481,24 @@
     </div><!-- /modalBody -->
   </div><!-- /modal -->
 </div><!-- /modalOverlay -->
+
+<!-- Edit User: closing with changes not yet applied -->
+<div class="modalOverlay" id="editUnsavedOverlay" style="display:none;">
+  <div class="modal editUnsavedModal" role="alertdialog" aria-modal="true" aria-labelledby="editUnsavedTitle" aria-describedby="editUnsavedText">
+    <div class="modalHeader">
+      <h2 id="editUnsavedTitle" style="margin:0;">Unsaved Changes</h2>
+    </div>
+    <div class="modalBody">
+      <p id="editUnsavedText" style="margin-top:0;">
+        You have changes that were not applied. Discard them, or keep editing and click Apply Changes?
+      </p>
+      <div class="row editUnsavedActions">
+        <button class="btn" id="editUnsavedKeepBtn" type="button">Keep Editing</button>
+        <button class="btn danger" id="editUnsavedDiscardBtn" type="button">Discard Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 
 <!-- User enrollment QR modal -->
@@ -1408,7 +1422,9 @@ const usernameSpan = document.getElementById("usernameSpan");
 
 const emailInput = document.getElementById("emailInput");
 const phoneInput = document.getElementById("phoneInput");
-const saveUserDetailsBtn = document.getElementById("saveUserDetailsBtn");
+const editUnsavedOverlay = document.getElementById("editUnsavedOverlay");
+const editUnsavedKeepBtn = document.getElementById("editUnsavedKeepBtn");
+const editUnsavedDiscardBtn = document.getElementById("editUnsavedDiscardBtn");
 const pw1 = document.getElementById("pw1");
 const pw2 = document.getElementById("pw2");
 const pw1Toggle = document.getElementById("pw1Toggle");
@@ -1439,8 +1455,6 @@ const editManagedAgenciesWrap = document.getElementById("editManagedAgenciesWrap
 let editManagedSuffixes = new Set();
 let editManagedHomeSuffix = "";
 let editManagedPicker = null;
-let editManagedSaveTimer = null;
-let editManagedSaveInflight = false;
 let editManagedLastSavedKey = "";
 
 function managedSuffixesKey(suffixes) {
@@ -1458,9 +1472,11 @@ function initEditManagedPicker() {
     getAgencies: agenciesForManagedPickerEdit,
     getAllAgencies: function () { return allAgenciesCache; },
     homeSuffix: function () { return editManagedHomeSuffix || getHomeSuffixForUser(selectedUser); },
+    // No auto-save: ticks only change the selection; Apply Changes saves role and agencies
+    // together (applyPermissionsSelection). Saving per tick raced fast clicks and un-ticked boxes.
     onChange: function (set) {
       editManagedSuffixes = set;
-      scheduleEditManagedSave();
+      refreshApplyChangesState();
     },
   });
 }
@@ -1518,76 +1534,6 @@ function getEditManagedSuffixesForSave() {
 function getEditManagedSuffixesFromContainer() {
   if (editManagedPicker) return editManagedPicker.getSelectedArray();
   return Array.from(editManagedSuffixes).filter(Boolean).sort();
-}
-
-async function saveEditManagedAgenciesAuto() {
-  if (!selectedUser || editManagedSaveInflight) return;
-  if (isEditingOwnAccount(selectedUser)) return;
-  if (!showsEditManagedAgenciesPicker(permissionsSelect?.value)) return;
-  // Only an existing agency admin's scope is saved as you tick. A user who is not an agency
-  // admin yet (or is a global admin) gets the agencies with the role on Apply Changes; the
-  // managed-agencies endpoint refuses them ("can only be updated for agency admins").
-  if (!editUserIsSavedAgencyAdmin()) {
-    setMsgEl(actionMsg, "Click Apply Changes to make this user a Multi-Agency Admin for the selected agencies.", true);
-    return;
-  }
-
-  const home = editManagedHomeSuffix || getHomeSuffixForUser(selectedUser);
-  const additional = getEditManagedSuffixesFromContainer();
-  if (!home) {
-    setMsgEl(actionMsg, "Cannot save managed agencies: user has no home agency.", false);
-    return;
-  }
-  if (additional.length < 1) {
-    setMsgEl(actionMsg, "Select at least one additional agency beyond the user's home agency.", false);
-    return;
-  }
-
-  const suffixes = getEditManagedSuffixesForSave();
-  const saveKey = managedSuffixesKey(suffixes);
-  if (saveKey === editManagedLastSavedKey) return;
-
-  editManagedSaveInflight = true;
-  setMsgEl(actionMsg, "Saving managed agencies...", true);
-  try {
-    const r = await fetch(
-      "/api/access-control/managed-agencies/" + encodeURIComponent(selectedUser.pk),
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ managedAgencySuffixes: suffixes }),
-      }
-    );
-    const out = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(out.error || "Failed to save managed agencies.");
-
-    const managed = Array.isArray(out.managedAgencySuffixes) ? out.managedAgencySuffixes : suffixes;
-    editManagedSuffixes = new Set(
-      ManagedAgenciesPicker.stripHomeFromManaged(managed, home)
-    );
-    editManagedLastSavedKey = managedSuffixesKey(managed);
-    if (editManagedPicker) editManagedPicker.setSelected(editManagedSuffixes, { silent: true });
-    if (permissionsSelect) {
-      permissionsSelect.value = permissionsUiFromManagedCount(true, managed.length);
-    }
-    setMsgEl(actionMsg, "Managed agencies saved.", true);
-  } catch (err) {
-    setMsgEl(actionMsg, err?.message || "Failed to save managed agencies.", false);
-  } finally {
-    editManagedSaveInflight = false;
-  }
-}
-
-/** The user as saved (not the Permissions dropdown) is an agency admin and not a global admin. */
-function editUserIsSavedAgencyAdmin() {
-  if (!selectedUser) return false;
-  const role = roleForUser(selectedUser);
-  return role !== "Global Admin" && userHasAnyAgencyAdminGroup(selectedUser);
-}
-
-function scheduleEditManagedSave() {
-  clearTimeout(editManagedSaveTimer);
-  editManagedSaveTimer = setTimeout(saveEditManagedAgenciesAuto, 450);
 }
 
 function updateEditManagedAgenciesVisibility() {
@@ -2415,6 +2361,265 @@ function renderGroupChips(user){
     : `<span class="muted">None</span>`;
 }
 
+// ---------- Pending changes: nothing in this modal saves until Apply Changes ----------
+// (except the password panel, which has its own buttons). The form is compared with the
+// saved state (editBaseline); Apply Changes is enabled only when something differs, and
+// sends only what differs. Closing with differences asks to discard or keep editing.
+let editBaseline = null;
+let editBaselineWaiting = new Set();
+let editApplyInflight = false;
+
+const EDIT_DETAIL_KEYS = ["first", "last", "email", "phone"];
+
+function readEditForm() {
+  const home = editManagedHomeSuffix || getHomeSuffixForUser(selectedUser);
+  return {
+    first: String(firstNameInput?.value || "").trim(),
+    last: String(lastNameInput?.value || "").trim(),
+    email: String(emailInput?.value || "").trim(),
+    phone: phoneInput ? String(phoneInput.value || "").trim() : "",
+    radio: String(radioCallsignInput?.value || "").trim(),
+    template: String(templateApplySelect?.value || ""),
+    role: String(roleSelect?.value || ""),
+    permissions: String(permissionsSelect?.value || ""),
+    managed: managedSuffixesKey(
+      ManagedAgenciesPicker.mergeWithHome(Array.from(editManagedSuffixes || []), home)
+    ),
+    groups: Array.from(pickedGroupIds || []).map(String).sort().join("|"),
+  };
+}
+
+/** Record the current form as saved, for the given fields (all when omitted). */
+function setEditBaseline(keys) {
+  const now = readEditForm();
+  if (!editBaseline) editBaseline = {};
+  for (const k of keys || Object.keys(now)) editBaseline[k] = now[k];
+}
+
+/** A part loaded after the first paint (templates, global-admin check) is now on screen. */
+function markEditBaselinePart(part, keys, userPk) {
+  if (!selectedUser || String(selectedUser.pk) !== String(userPk)) return;
+  if (!editBaselineWaiting.has(part)) return;
+  setEditBaseline(keys);
+  editBaselineWaiting.delete(part);
+  refreshApplyChangesState();
+}
+
+function changedEditKeys() {
+  if (!selectedUser || !editBaseline || editBaselineWaiting.size) return [];
+  const now = readEditForm();
+  return Object.keys(now).filter((k) => {
+    // Managed agencies only matter for Multi-Agency Admin.
+    if (k === "managed" && now.permissions !== "multi_agency_admin") return false;
+    return now[k] !== editBaseline[k];
+  });
+}
+
+function editHasPendingChanges() {
+  return changedEditKeys().length > 0;
+}
+
+function refreshApplyChangesState() {
+  if (!applyChangesBtn) return;
+  applyChangesBtn.disabled = editApplyInflight || !editHasPendingChanges();
+}
+
+function showEditUnsavedPrompt() {
+  if (!editUnsavedOverlay) return;
+  editUnsavedOverlay.style.display = "flex";
+  if (editUnsavedKeepBtn) editUnsavedKeepBtn.focus();
+}
+
+function hideEditUnsavedPrompt() {
+  if (editUnsavedOverlay) editUnsavedOverlay.style.display = "none";
+}
+
+function isEditUnsavedPromptOpen() {
+  return !!editUnsavedOverlay && editUnsavedOverlay.style.display !== "none";
+}
+
+/** Close, unless changes are pending: then ask to discard or keep editing. */
+function requestCloseEditModal() {
+  if (editApplyInflight) return;
+  if (editHasPendingChanges()) {
+    showEditUnsavedPrompt();
+    return;
+  }
+  closeModal();
+}
+
+if (editUnsavedKeepBtn) editUnsavedKeepBtn.addEventListener("click", hideEditUnsavedPrompt);
+if (editUnsavedDiscardBtn) {
+  editUnsavedDiscardBtn.addEventListener("click", () => {
+    hideEditUnsavedPrompt();
+    closeModal();
+  });
+}
+if (editUnsavedOverlay) {
+  editUnsavedOverlay.addEventListener("click", (e) => {
+    if (e.target === editUnsavedOverlay) hideEditUnsavedPrompt();
+  });
+}
+
+for (const input of [firstNameInput, lastNameInput, emailInput, phoneInput, radioCallsignInput]) {
+  if (input) input.addEventListener("input", refreshApplyChangesState);
+}
+for (const select of [templateApplySelect, roleSelect, permissionsSelect]) {
+  if (select) select.addEventListener("change", refreshApplyChangesState);
+}
+
+// ---------- User details (name, email, phone) ----------
+async function applyUserDetailsSelection(changed) {
+  if (!selectedUser) return { ok: false };
+  const form = readEditForm();
+  const pk = encodeURIComponent(selectedUser.pk);
+
+  const putJson = async (path, body, label) => {
+    let res;
+    try {
+      res = await fetch(`/api/users/${pk}/${path}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      setMsgEl(actionMsg, `Network error while updating ${label}.`, false);
+      return false;
+    }
+    const out = await readJsonSafe(res);
+    if (!res.ok) {
+      setMsgEl(
+        actionMsg,
+        (out.json && out.json.error) || `${label[0].toUpperCase()}${label.slice(1)} update failed (HTTP ${res.status})`,
+        false
+      );
+      return false;
+    }
+    return true;
+  };
+
+  if (changed.has("first") || changed.has("last")) {
+    if (!form.first && !form.last) {
+      setMsgEl(actionMsg, "Enter a first or last name.", false);
+      return { ok: false };
+    }
+    const newName = form.last ? `${form.last}, ${form.first}` : form.first;
+    if (!(await putJson("name", { name: newName }, "name"))) return { ok: false };
+    selectedUser.name = newName;
+    setEditBaseline(["first", "last"]);
+  }
+
+  if (changed.has("email")) {
+    if (form.email && emailInput && !emailInput.checkValidity()) {
+      setMsgEl(actionMsg, "Invalid email format.", false);
+      return { ok: false };
+    }
+    if (!(await putJson("email", { email: form.email }, "email"))) return { ok: false };
+    selectedUser.email = form.email;
+    setEditBaseline(["email"]);
+  }
+
+  if (changed.has("phone") && USER_PHONE_FIELD_ENABLED && phoneInput) {
+    if (!(await putJson("phone", { phone: form.phone }, "phone"))) return { ok: false };
+    const attrs = { ...(selectedUser.attributes || {}) };
+    if (form.phone) attrs.phone = form.phone;
+    else delete attrs.phone;
+    selectedUser.attributes = attrs;
+    setEditBaseline(["phone"]);
+  }
+
+  setEditUserModalTitle(selectedUser);
+  const patch = (u) =>
+    String(u.pk) === String(selectedUser.pk)
+      ? { ...u, name: selectedUser.name, email: selectedUser.email, attributes: selectedUser.attributes || u.attributes }
+      : u;
+  allUsers = (allUsers || []).map(patch);
+  const updatedVisible = (window.__lastUsers || []).map(patch);
+  window.__lastUsers = updatedVisible.slice();
+  renderResults(updatedVisible);
+  return { ok: true };
+}
+
+// ---------- Groups (manual selection) ----------
+async function applyGroupsSelection() {
+  if (!selectedUser) return { ok: false };
+  const finalGroupIds = buildManualGroupIdsForSave();
+  try {
+    const res = await fetch(`/api/users/${encodeURIComponent(selectedUser.pk)}/groups`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ groupIds: finalGroupIds, currentTemplate: "Manual Group Selection" }),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setMsgEl(actionMsg, out.error || "Update groups failed", false);
+      return { ok: false };
+    }
+    const applied = Array.isArray(out.groups) ? out.groups.map(String) : finalGroupIds;
+    lastConfirmedGroupIds = applied.slice();
+    paintLocalGroupSelection(applied, { updateLists: true });
+    return { ok: true };
+  } catch {
+    setMsgEl(actionMsg, "Network error while updating groups", false);
+    return { ok: false };
+  }
+}
+
+/** Apply Changes: save only what differs from the saved state, in a safe order. */
+async function applyEditChanges() {
+  if (!selectedUser || editApplyInflight) return;
+  const changed = new Set(changedEditKeys());
+  if (!changed.size) return;
+
+  editApplyInflight = true;
+  refreshApplyChangesState();
+  setMsgEl(actionMsg, "Applying changes...", true);
+  try {
+    if (EDIT_DETAIL_KEYS.some((k) => changed.has(k))) {
+      const r = await applyUserDetailsSelection(changed);
+      if (!r?.ok) return;
+      setEditBaseline(EDIT_DETAIL_KEYS);
+    }
+
+    // A template replaces the agency groups, so it wins over manual group picks.
+    let templateApplied = false;
+    if (changed.has("template") && templateApplySelect && templateApplySelect.value !== "manual") {
+      const r = await applyTemplateSelection({ silentSuccess: true });
+      if (!r?.ok) return;
+      templateApplied = !r.skipped;
+      setEditBaseline(["template", "groups"]);
+    }
+    if (!templateApplied && changed.has("groups")) {
+      const r = await applyGroupsSelection();
+      if (!r?.ok) return;
+    }
+    if (!templateApplied) setEditBaseline(["template", "groups"]);
+
+    if (changed.has("permissions") || changed.has("managed")) {
+      const r = await applyPermissionsSelection({ silentSuccess: true });
+      if (!r?.ok) return;
+      setEditBaseline(["permissions", "managed", "groups"]);
+    }
+
+    if (changed.has("role")) {
+      const r = await applyRoleSelection({ silentSuccess: true });
+      if (!r?.ok) return;
+      setEditBaseline(["role"]);
+    }
+
+    if (changed.has("radio")) {
+      const r = await applyRadioCallsignSelection({ silentSuccess: true });
+      if (!r?.ok) return;
+      setEditBaseline(["radio"]);
+    }
+
+    setMsgEl(actionMsg, "Changes applied.", true);
+  } finally {
+    editApplyInflight = false;
+    refreshApplyChangesState();
+  }
+}
+
 function openModal(){
   modalOverlay.style.display = "flex";
   document.body.classList.add("noScroll");
@@ -2432,7 +2637,9 @@ function setEditUserModalLoading(on) {
 }
 
 function closeModal(){
-  cancelGroupAutosave({ bumpEpoch: true });
+  hideEditUnsavedPrompt();
+  editBaseline = null;
+  editBaselineWaiting = new Set();
   if (editManagedPicker) editManagedPicker.close();
   modalOverlay.style.display = "none";
   document.body.classList.remove("noScroll");
@@ -2445,15 +2652,19 @@ function closeModal(){
   renderRoleOptions(roleSelect, "Team Member");
 }
 
-closeBtn.onclick = closeModal;
-modalOverlay.addEventListener("click", (e) => { if (e.target === modalOverlay) closeModal(); });
+closeBtn.onclick = requestCloseEditModal;
+modalOverlay.addEventListener("click", (e) => { if (e.target === modalOverlay) requestCloseEditModal(); });
 window.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || modalOverlay.style.display === "none") return;
+  if (isEditUnsavedPromptOpen()) {
+    hideEditUnsavedPrompt();
+    return;
+  }
   if (editManagedPicker && document.querySelector(".ma-multiselect-menu.is-open")) {
     editManagedPicker.close();
     return;
   }
-  closeModal();
+  requestCloseEditModal();
 });
 
 // Load templates & default groups for a specific agency suffix
@@ -2465,7 +2676,7 @@ async function loadTemplatesForAgency(agencySuffix){
   if (!templateApplySelect) return;
 
   templateApplySelect.innerHTML = '<option value="">Loading templates...</option>';
-  if (applyChangesBtn) applyChangesBtn.disabled = true;
+  refreshApplyChangesState();
 
   const sfx = String(agencySuffix || "").trim();
   if (!sfx) {
@@ -2509,7 +2720,6 @@ async function loadTemplatesForAgency(agencySuffix){
     templateApplySelect.value = matchingTemplateKey || "manual";
     const currentRoleFromUser = selectedUser?.role || selectedUser?.attributes?.role;
     renderRoleOptions(roleSelect, currentRoleFromUser || roleSelect?.value || "Team Member");
-    if (applyChangesBtn) applyChangesBtn.disabled = false;
   } catch (err) {
     templateApplySelect.innerHTML = '<option value="">Failed to load templates</option>';
     console.error(err);
@@ -2887,18 +3097,8 @@ function sameGroupIdSet(a, b) {
   return aa.every((id, i) => id === bb[i]);
 }
 
-let groupSaveTimer = null;
-let groupSaveInflight = false;
-let groupSavePending = false;
-let groupSaveEpoch = 0;
+// Groups save only on Apply Changes (applyGroupsSelection); there is no per-click autosave.
 let lastConfirmedGroupIds = [];
-
-function cancelGroupAutosave({ bumpEpoch = false } = {}) {
-  clearTimeout(groupSaveTimer);
-  groupSaveTimer = null;
-  groupSavePending = false;
-  if (bumpEpoch) groupSaveEpoch += 1;
-}
 
 function patchUserGroupsInLists(userPk, groups, role) {
   const patch = (u) =>
@@ -2926,106 +3126,15 @@ function paintLocalGroupSelection(groupIds, { message, ok = true, updateLists = 
   if (message) setMsgEl(actionMsg, message, ok);
 }
 
-function applyGroupSaveResult(requestedIds, { userPk, epoch } = {}) {
-  if (epoch != null && epoch !== groupSaveEpoch) return;
-  if (!selectedUser || String(selectedUser.pk) !== String(userPk)) return;
-
-  // This request landed — keep for accurate rollback even if the user kept editing.
-  lastConfirmedGroupIds = requestedIds.map(String);
-
-  // Checkbox picks are source of truth — never overwrite them from a save response.
-  // Only confirm UI/lists when the user has not kept editing since this request.
-  const currentPayload = buildManualGroupIdsForSave();
-  if (!sameGroupIdSet(currentPayload, requestedIds)) return;
-
-  paintLocalGroupSelection(requestedIds, {
-    message: "Groups updated.",
-    ok: true,
-    updateLists: true,
-  });
-}
-
-async function pumpGroupSave() {
-  if (!selectedUser || groupSaveInflight || !groupSavePending) return;
-
-  groupSavePending = false;
-  groupSaveInflight = true;
-  const userPk = String(selectedUser.pk);
-  const epoch = groupSaveEpoch;
-  const previousGroups = lastConfirmedGroupIds.slice();
-  const finalGroupIds = buildManualGroupIdsForSave();
-
-  paintLocalGroupSelection(finalGroupIds, {
-    message: "Updating groups...",
-    ok: true,
-    updateLists: true,
-  });
-
-  try {
-    const res = await fetch(`/api/users/${userPk}/groups`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        groupIds: finalGroupIds,
-        currentTemplate: "Manual Group Selection",
-      }),
-    });
-    const out = await res.json().catch(() => ({}));
-
-    if (epoch !== groupSaveEpoch) return;
-    if (!selectedUser || String(selectedUser.pk) !== userPk) return;
-
-    if (!res.ok) {
-      // Only roll back if the user has not changed picks since this failed request.
-      if (sameGroupIdSet(buildManualGroupIdsForSave(), finalGroupIds)) {
-        pickedGroupIds = new Set(previousGroups.map(String));
-        selectedUser.groups = previousGroups.slice();
-        renderGroupsBox();
-        paintLocalGroupSelection(previousGroups, {
-          message: out.error || "Update groups failed",
-          ok: false,
-          updateLists: true,
-        });
-      } else {
-        setMsgEl(actionMsg, out.error || "Update groups failed", false);
-      }
-      return;
-    }
-
-    applyGroupSaveResult(finalGroupIds, { userPk, epoch });
-  } catch (err) {
-    if (epoch !== groupSaveEpoch) return;
-    if (!selectedUser || String(selectedUser.pk) !== userPk) return;
-
-    if (sameGroupIdSet(buildManualGroupIdsForSave(), finalGroupIds)) {
-      pickedGroupIds = new Set(previousGroups.map(String));
-      selectedUser.groups = previousGroups.slice();
-      renderGroupsBox();
-      paintLocalGroupSelection(previousGroups, {
-        message: "Network error while updating groups",
-        ok: false,
-        updateLists: true,
-      });
-    } else {
-      setMsgEl(actionMsg, "Network error while updating groups", false);
-    }
-  } finally {
-    groupSaveInflight = false;
-    if (groupSavePending) void pumpGroupSave();
-  }
-}
-
-function scheduleGroupSave() {
-  clearTimeout(groupSaveTimer);
-  groupSaveTimer = setTimeout(() => {
-    groupSavePending = true;
-    void pumpGroupSave();
-  }, 150);
-}
-
 function syncPickedGroupsToUi() {
   if (!selectedUser) return;
+  // Local preview only; Apply Changes saves (applyGroupsSelection).
   paintLocalGroupSelection(buildManualGroupIdsForSave());
+  // Picking groups switches the template to manual. Back to the saved picks: back to the
+  // saved template too, so undoing a click leaves nothing pending.
+  if (editBaseline && templateApplySelect && readEditForm().groups === editBaseline.groups) {
+    templateApplySelect.value = editBaseline.template;
+  }
 }
 
 function renderGroupsBox(){
@@ -3070,7 +3179,7 @@ function renderGroupsBox(){
         pickedGroupIds.delete(id);
       }
       syncPickedGroupsToUi();
-      scheduleGroupSave();
+      refreshApplyChangesState();
     });
   });
 }
@@ -3085,14 +3194,14 @@ if (selectAllBtn) selectAllBtn.addEventListener("click", function() {
   );
   renderGroupsBox();
   syncPickedGroupsToUi();
-  scheduleGroupSave();
+  refreshApplyChangesState();
 });
 
 if (clearAllBtn) clearAllBtn.addEventListener("click", function() {
   pickedGroupIds = new Set();
   renderGroupsBox();
   syncPickedGroupsToUi();
-  scheduleGroupSave();
+  refreshApplyChangesState();
 });
 
 // Selected user in the modal
@@ -3234,7 +3343,6 @@ window.editUser = async (userPk) => {
   }
 
   // Avoid showing stale chips/permissions from a previous edit or incomplete row data.
-  cancelGroupAutosave({ bumpEpoch: true });
   if (firstNameInput) firstNameInput.value = "";
   if (lastNameInput) lastNameInput.value = "";
   if (emailInput) emailInput.value = "";
@@ -3244,6 +3352,11 @@ window.editUser = async (userPk) => {
   if (groupsInner) groupsInner.innerHTML = "";
   pickedGroupIds = new Set();
   lastConfirmedGroupIds = [];
+  // Saved state: taken after the paint below; template/role and the global-admin check load later.
+  hideEditUnsavedPrompt();
+  editBaseline = null;
+  editBaselineWaiting = new Set(["template", "permissions"]);
+  refreshApplyChangesState();
 
   selectedUser = { ...u };
   setEditUserModalTitle(u);
@@ -3279,15 +3392,19 @@ window.editUser = async (userPk) => {
   selectedUser = merged;
   setEditUserModalLoading(false);
   paintEditModalFromSelectedUser();
+  setEditBaseline();
 
   loadTemplatesForAgency(
     (selectedUser && selectedUser.attributes && selectedUser.attributes.agency) || ""
-  ).catch(() => {});
+  )
+    .catch(() => {})
+    .finally(() => markEditBaselinePart("template", ["template", "role"], pkStr));
 
+  let globalCheck = null;
   if (permissionsSelect) {
     const globalOptionExists = !!permissionsSelect.querySelector('option[value="global_admin"]');
     if (IS_GLOBAL_ADMIN && globalOptionExists) {
-      getGlobalAdminGroupIds()
+      globalCheck = getGlobalAdminGroupIds()
         .then((globalIds) => {
           if (!selectedUser || String(selectedUser.pk) !== pkStr) return;
           const hasGlobal = userHasAnyGroupId(selectedUser, globalIds);
@@ -3302,6 +3419,9 @@ window.editUser = async (userPk) => {
         .catch(() => {});
     }
   }
+  Promise.resolve(globalCheck).finally(() =>
+    markEditBaselinePart("permissions", ["permissions", "managed"], pkStr)
+  );
 };
 
 async function applyRadioCallsignSelection({ silentSuccess = false } = {}) {
@@ -3410,8 +3530,6 @@ async function applyPermissionsSelection({ silentSuccess = false } = {}) {
   }
 
   if (!silentSuccess) setMsgEl(actionMsg, "Updating permissions...", true);
-
-  cancelGroupAutosave({ bumpEpoch: true });
 
   try {
     const payload = { role: desired };
@@ -3868,120 +3986,6 @@ thead.addEventListener("click", (e) => {
 });
 
 // ---------- Update name + email ----------
-if (saveUserDetailsBtn) {
-  saveUserDetailsBtn.onclick = async () => {
-    if (!selectedUser) return;
-
-    setMsgEl(nameMsg, "");
-    setMsgEl(actionMsg, "");
-
-    const first = String(firstNameInput.value || "").trim();
-    const last = String(lastNameInput.value || "").trim();
-    if (!first && !last) {
-      return setMsgEl(nameMsg, "Enter a first or last name.", false);
-    }
-
-    const newName = last ? `${last}, ${first}` : first;
-    const email = String(emailInput.value || "").trim();
-
-    if (email && !emailInput.checkValidity()) {
-      return setMsgEl(nameMsg, "Invalid email format.", false);
-    }
-
-    let nameRes;
-    try {
-      nameRes = await fetch(`/api/users/${selectedUser.pk}/name`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newName }),
-      });
-    } catch {
-      return setMsgEl(nameMsg, "Network error while updating name.", false);
-    }
-
-    const nameOut = await readJsonSafe(nameRes);
-    if (!nameRes.ok) {
-      return setMsgEl(
-        nameMsg,
-        (nameOut.json && nameOut.json.error) || `Name update failed (HTTP ${nameRes.status})`,
-        false
-      );
-    }
-
-    let emailRes;
-    try {
-      emailRes = await fetch(`/api/users/${selectedUser.pk}/email`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-    } catch {
-      return setMsgEl(nameMsg, "Name updated, but network error while updating email.", false);
-    }
-
-    const emailOut = await readJsonSafe(emailRes);
-    if (!emailRes.ok) {
-      return setMsgEl(
-        nameMsg,
-        (emailOut.json && emailOut.json.error) || `Email update failed (HTTP ${emailRes.status})`,
-        false
-      );
-    }
-
-    if (USER_PHONE_FIELD_ENABLED && phoneInput) {
-      const phone = String(phoneInput.value || "").trim();
-      let phoneRes;
-      try {
-        phoneRes = await fetch(`/api/users/${selectedUser.pk}/phone`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone }),
-        });
-      } catch {
-        return setMsgEl(nameMsg, "Name and email updated, but network error while updating phone.", false);
-      }
-
-      const phoneOut = await readJsonSafe(phoneRes);
-      if (!phoneRes.ok) {
-        return setMsgEl(
-          nameMsg,
-          (phoneOut.json && phoneOut.json.error) || `Phone update failed (HTTP ${phoneRes.status})`,
-          false
-        );
-      }
-
-      const attrs = { ...(selectedUser.attributes || {}) };
-      if (phone) {
-        attrs.phone = phone;
-      } else {
-        delete attrs.phone;
-      }
-      selectedUser.attributes = attrs;
-    }
-
-    selectedUser.name = newName;
-    selectedUser.email = email;
-
-    const patch = (u) =>
-      String(u.pk) === String(selectedUser.pk)
-        ? {
-            ...u,
-            name: newName,
-            email,
-            attributes: selectedUser.attributes || u.attributes,
-          }
-        : u;
-
-    allUsers = (allUsers || []).map(patch);
-    const updatedVisible = (window.__lastUsers || []).map(patch);
-    window.__lastUsers = updatedVisible.slice();
-    renderResults(updatedVisible);
-
-    setMsgEl(nameMsg, "User details updated.", true);
-  };
-}
-
-
 // ---------- Reset password ----------
 resetPwBtn.onclick = async () => {
   if(!selectedUser) return;
@@ -4057,8 +4061,6 @@ async function applyTemplateSelection({ silentSuccess = false } = {}) {
   if (selectedKey === "manual") {
     return { ok: true, skipped: true };
   }
-
-  cancelGroupAutosave({ bumpEpoch: true });
 
   const templateGroupNames = Array.isArray(template.groups) ? template.groups : [];
   if (!templateGroupNames.length) {
@@ -4141,28 +4143,7 @@ async function applyTemplateSelection({ silentSuccess = false } = {}) {
   return { ok: true, templateApplied: true };
 }
 
-if (applyChangesBtn) applyChangesBtn.addEventListener("click", async () => {
-  if (!selectedUser) return;
-  setMsgEl(actionMsg, "Applying changes...", true);
-  applyChangesBtn.disabled = true;
-  try {
-    const templateRes = await applyTemplateSelection({ silentSuccess: true });
-    if (!templateRes?.ok) return;
-
-    const permRes = await applyPermissionsSelection({ silentSuccess: true });
-    if (!permRes?.ok) return;
-
-    const roleRes = await applyRoleSelection({ silentSuccess: true });
-    if (!roleRes?.ok) return;
-
-    const radioRes = await applyRadioCallsignSelection({ silentSuccess: true });
-    if (!radioRes?.ok) return;
-
-    setMsgEl(actionMsg, "Changes applied.", true);
-  } finally {
-    applyChangesBtn.disabled = false;
-  }
-});
+if (applyChangesBtn) applyChangesBtn.addEventListener("click", applyEditChanges);
 
   async function loadAllUsers(){
     if (usersSearchAbort) {
@@ -4850,6 +4831,31 @@ th.sortable:hover{
 
 .templateBarApplyBtn{
   margin-left: auto;
+}
+/* Greyed out until a change is pending (refreshApplyChangesState). */
+.templateBarApplyBtn:disabled{
+  opacity: .45;
+  cursor: not-allowed;
+  filter: grayscale(.6);
+}
+
+/* Closing Edit User with changes not applied */
+#editUnsavedOverlay{
+  z-index: 1100;
+}
+.editUnsavedModal{
+  width: min(460px, 96vw);
+}
+.editUnsavedActions{
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+@media (max-width: 640px){
+  .editUnsavedActions .btn{
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
 }
 
 .createEmailPwdRow,

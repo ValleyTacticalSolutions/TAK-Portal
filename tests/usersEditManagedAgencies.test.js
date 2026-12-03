@@ -1,9 +1,8 @@
 "use strict";
 
 // Edit User modal, Permissions → Multi-Agency Admin / Agency Admin.
-// 1. Ticking agencies for a user who is not an agency admin yet must not call the
-//    managed-agencies endpoint (it answers "can only be updated for agency admins");
-//    Apply Changes sends the agencies with the role instead.
+// 1. Ticking agencies never saves on its own (it raced fast clicks, un-ticked boxes, and was
+//    refused for users who were not agency admins yet). Apply Changes sends role + agencies.
 // 2. Changing a Multi-Agency Admin to Agency Admin must send only the home agency.
 //    It used to send the first *additional* agency; the server added the home back and the
 //    user stayed a Multi-Agency Admin.
@@ -66,8 +65,6 @@ function sandbox(overrides) {
       "getEditManagedSuffixesFromContainer",
       "getEditManagedSuffixesForSave",
       "getEditManagedSuffixesArray",
-      "editUserIsSavedAgencyAdmin",
-      "saveEditManagedAgenciesAuto",
       "applyPermissionsSelection",
     ]
       .map(fnSource)
@@ -78,52 +75,32 @@ function sandbox(overrides) {
 }
 
 (async () => {
-  // 1a. Team Member with Multi-Agency Admin picked: no managed-agencies request.
+  // 1. Ticking agencies never saves on its own; Apply Changes sends role and agencies together.
   {
-    const ctx = sandbox({
-      selectedUser: { pk: 5, groups: ["10"] },
-      permissionsSelect: { value: "multi_agency_admin", disabled: false },
-      roleForUser: () => "User",
-      userHasAnyAgencyAdminGroup: () => false,
-    });
-    await ctx.saveEditManagedAgenciesAuto();
-    assert.strictEqual(ctx.calls.length, 0, "no managed-agencies PUT for a non-admin");
-    assert.match(ctx.msgs.pop().text, /Apply Changes/);
+    const init = fnSource("initEditManagedPicker");
+    const onChange = init.slice(init.indexOf("onChange"));
+    assert.doesNotMatch(onChange, /schedule|save|fetch/i, "picker onChange only updates the selection");
+    assert.doesNotMatch(src, /function saveEditManagedAgenciesAuto|function scheduleEditManagedSave/, "no auto-save left");
+    assert.doesNotMatch(src, /\/api\/access-control\/managed-agencies\//, "Edit User never calls managed-agencies");
 
-    // Apply Changes promotes with the agencies in one request.
-    await ctx.applyPermissionsSelection();
-    assert.strictEqual(ctx.calls.length, 1);
-    assert.match(ctx.calls[0].url, /\/api\/access-control\/user-role\/5$/);
-    assert.deepStrictEqual(ctx.calls[0].body, {
-      role: "agency_admin",
-      managedAgencySuffixes: ["ffgwd", "gfd", "hwsar"],
-    });
-  }
-
-  // 1b. Global admin target: same (managed scope does not apply to them).
-  {
-    const ctx = sandbox({
-      selectedUser: { pk: 6, groups: ["1"] },
-      permissionsSelect: { value: "multi_agency_admin", disabled: false },
-      roleForUser: () => "Global Admin",
-      userHasAnyAgencyAdminGroup: () => true,
-    });
-    await ctx.saveEditManagedAgenciesAuto();
-    assert.strictEqual(ctx.calls.length, 0, "no managed-agencies PUT for a global admin");
-  }
-
-  // 1c. Existing agency admin: ticking agencies still saves right away.
-  {
-    const ctx = sandbox({
-      selectedUser: { pk: 7, groups: ["20"] },
-      permissionsSelect: { value: "multi_agency_admin", disabled: false },
-      roleForUser: () => "Agency Admin",
-      userHasAnyAgencyAdminGroup: () => true,
-    });
-    await ctx.saveEditManagedAgenciesAuto();
-    assert.strictEqual(ctx.calls.length, 1);
-    assert.match(ctx.calls[0].url, /\/api\/access-control\/managed-agencies\/7$/);
-    assert.deepStrictEqual(ctx.calls[0].body, { managedAgencySuffixes: ["ffgwd", "gfd", "hwsar"] });
+    // Team Member → Multi-Agency Admin, and an existing agency admin changing agencies: one Apply request.
+    for (const [pk, isGlobal, url] of [
+      [5, true, /\/api\/access-control\/user-role\/5$/],
+      [7, false, /\/api\/users\/7\/portal-role$/],
+    ]) {
+      const ctx = sandbox({
+        IS_GLOBAL_ADMIN: isGlobal,
+        selectedUser: { pk, groups: [] },
+        permissionsSelect: { value: "multi_agency_admin", disabled: false },
+      });
+      await ctx.applyPermissionsSelection();
+      assert.strictEqual(ctx.calls.length, 1);
+      assert.match(ctx.calls[0].url, url);
+      assert.deepStrictEqual(ctx.calls[0].body, {
+        role: "agency_admin",
+        managedAgencySuffixes: ["ffgwd", "gfd", "hwsar"],
+      });
+    }
   }
 
   // 2. Multi-Agency Admin → Agency Admin sends only the home agency (global and agency-admin actors).

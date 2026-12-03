@@ -12,7 +12,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.3 - IN PROGRESS
-🐛 `Bug Fix` - Making a user Multi-Agency Admin no longer errors before Apply<br>
+✨ `Enhancement` - Edit User saves only on Apply Changes, with unsaved-changes warning<br>
+🐛 `Bug Fix` - Fast agency clicks on Access Control no longer get unchecked<br>
 🐛 `Bug Fix` - Agency Admin is no longer saved or shown as Multi-Agency Admin<br>
 🔒 `Security` - Existing group names containing `|` can no longer grant admin<br>
 🐛 `Bug Fix` - Uninstalling Replay no longer leaves CloudTAK unable to rebuild<br>

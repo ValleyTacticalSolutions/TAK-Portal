@@ -21,6 +21,16 @@ Variants share the validators: `importUsersFromCsvBuffer` (CSV; sample files `sa
 
 Destructive paths: `deleteUser` (also revokes TAK certs via `tak.service` and mirrors removal to CloudTAK via `cloudtakUserSync.service` when a CloudTAK token is set and `CLOUDTAK_USER_SYNC` is not off; **disable** deliberately does not touch CloudTAK), `resetPassword`, `setUserGroups`.
 
+## Edit User modal (`views/users.ejs`): save only on Apply Changes
+
+Nothing in the modal saves on its own except the password panel (Reset Password, Resend Onboarding Email). There is no per-click group or managed-agency save and no Update User Details button. Don't add autosave back: it raced fast clicks (a save's answer reset the checkboxes) and saved half-finished edits.
+
+- **Saved state.** `editBaseline` is taken from the form after the modal paints (`setEditBaseline()`). Template/role and the global-admin check load later, so `editBaselineWaiting` holds `template` and `permissions` until `markEditBaselinePart()` records them. While anything is waiting, nothing counts as changed.
+- **Pending changes.** `readEditForm()` reads name, email, phone, radio callsign, template, role, permissions, managed agencies (only counted for Multi-Agency Admin) and group picks. `changedEditKeys()` compares them with `editBaseline`. `refreshApplyChangesState()` disables Apply Changes when nothing differs or a save is running. Every input/select/checkbox handler calls it.
+- **Apply Changes** (`applyEditChanges()`) sends only what differs, in order: details (`applyUserDetailsSelection()`: name, email, phone, each only if changed) → template (a non-manual template replaces the agency groups, so manual picks are skipped) or manual groups (`applyGroupsSelection()`) → permissions/managed agencies (`applyPermissionsSelection()`) → role → radio callsign. Each successful step updates its part of `editBaseline`. A failed step stops the rest, and its change stays pending for a retry.
+- **Group picks** only update the local preview (`syncPickedGroupsToUi()`, which switches Template to manual). Returning to the saved picks restores the saved template, so undoing a click leaves nothing pending.
+- **Closing** (Close, backdrop, Escape) goes through `requestCloseEditModal()`. With pending changes it shows `#editUnsavedOverlay` (Keep Editing / Discard Changes) instead. Escape on that prompt means keep editing.
+
 ## Renames
 
 Agency/group/county/state-code renames cascade and are separate services: `agencyAbbrevRename`, `agencyNameRename`, `agencyUsernameTokenRename`, `countyNameRename`, `stateCodeRename`, `groupRenamePropagate` (+ `groupRenameAlias.store`, keeps old names resolvable), `agencyDelete`. They rewrite usernames/groups through the outbox. Touching naming rules means checking these.
