@@ -26,6 +26,7 @@ How TAK Portal works inside: design rules, traps found in production, and where 
 | [mou-mutual-aid-locate.md](mou-mutual-aid-locate.md) | MOU and user agreement, mutual-aid deployments, locator share links | `mou*.js`, `mutualAid.*`, `locator*.js` |
 | [persistence-and-updates.md](persistence-and-updates.md) | Migrations, `pgCache`, one-time JSON import, backup/restore jobs, settings storage, update flow | `db.js`, `pgCache.js`, `jsonImport.*`, `backup/`, `settings.service.js` |
 | [cloudtak-marketplace.md](cloudtak-marketplace.md) | CloudTAK Plugin Marketplace: install paths (api / hybrid / legacy), catalog fields, bundles, jobs, uninstall, SSH/root access, helper, troubleshooting | `cloudtakMarketplace.*`, `cloudtakBundle.service.js`, `catalog/`, `host-helpers/` |
+| [plugin-manager-takwerx.md](plugin-manager-takwerx.md) | Plugin Manager TAKwerx catalog: GitHub discovery, shared disk cache, rate-limit handling | `takwerxPlugins.service.js` |
 | [marketplace-api-path-handoff.md](marketplace-api-path-handoff.md) | Historical design handoff for the API-first installer. `cloudtak-marketplace.md` wins where they differ. | |
 
 Not yet documented in depth (read source, then add a file here): email/SMS (`email*.js`, `sms.service.js`), audit log, dashboard stats, Plugin Manager / TAK.gov link, custom iconsets, OpenAddresses, templates/email variables (`docs/email-template-variables.md` covers variables).

@@ -4,10 +4,15 @@
  * public release repo under the takwerx GitHub user, and lists CIV APKs by ATAK version.
  * No hardcoded plugin/repo lists.
  *
- * No GitHub auth — stays under the unauthenticated API limit by caching,
- * coalescing concurrent refreshes, and serving stale cache on failure.
+ * No GitHub auth (60 API calls/hour per IP, shared with everything else on that IP).
+ * Stays under it by: a disk cache shared by server + worker and kept across restarts,
+ * re-asking GitHub for a repo's latest release only when its pushed_at changed (or daily),
+ * coalescing concurrent refreshes, stopping until the reset time once GitHub reports
+ * the limit, and serving the stale catalog on any failure.
  */
 
+const fs = require("fs");
+const path = require("path");
 const pluginsSvc = require("./plugins.service");
 const { guardedFetch } = require("./outboundUrl");
 
@@ -18,6 +23,55 @@ const MONOREPO = "takwerx/atak-plugins";
 const TAKWERX_OWNER = "takwerx";
 /** Full catalog refresh interval — short enough to pick up newly published plugins. */
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+/** Re-ask GitHub for an unchanged repo's latest release at most this often. */
+const RELEASE_RECHECK_MS = 24 * 60 * 60 * 1000;
+/** Wait this long after a rate-limit response that has no reset header. */
+const RATE_LIMIT_FALLBACK_MS = 15 * 60 * 1000;
+
+function cacheFilePath() {
+  return (
+    process.env.TAKWERX_CATALOG_CACHE_FILE ||
+    path.join(__dirname, "..", "data", "takwerx-catalog.json")
+  );
+}
+
+/**
+ * Disk state shared by the web and worker processes.
+ * @returns {{ catalog: { entries: object[], fetchedAt: number } | null, releases: Record<string, { pushedAt: string|null, checkedAt: number, release: object|null }>, rateLimitedUntil: number }}
+ */
+function readDiskState() {
+  const empty = { catalog: null, releases: {}, rateLimitedUntil: 0 };
+  try {
+    const raw = JSON.parse(fs.readFileSync(cacheFilePath(), "utf8"));
+    return {
+      catalog:
+        raw && raw.catalog && Array.isArray(raw.catalog.entries)
+          ? { entries: raw.catalog.entries, fetchedAt: Number(raw.catalog.fetchedAt) || 0 }
+          : null,
+      releases: raw && raw.releases && typeof raw.releases === "object" ? raw.releases : {},
+      rateLimitedUntil: Number(raw && raw.rateLimitedUntil) || 0,
+    };
+  } catch (_) {
+    return empty;
+  }
+}
+
+function writeDiskState(state) {
+  const file = cacheFilePath();
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(state), "utf8");
+    fs.renameSync(tmp, file);
+  } catch (err) {
+    console.warn("[takwerxPlugins] could not save catalog cache:", err?.message || err);
+  }
+}
+
+function rateLimitMessage(until) {
+  const mins = Math.max(1, Math.ceil((until - Date.now()) / 60000));
+  return `GitHub API rate limit reached for this server's IP address. The TAKwerx plugin list will load again in about ${mins} minute${mins === 1 ? "" : "s"}.`;
+}
 
 /** @type {{ expiry: number, entries: object[] } | null} */
 let catalogCache = null;
@@ -111,9 +165,62 @@ async function githubGetJson(path) {
     const msg = data.message || `GitHub returned ${res.status}`;
     const err = new Error(msg);
     err.statusCode = res.status;
+    const header = (name) => (res.headers && typeof res.headers.get === "function" ? res.headers.get(name) : null);
+    if (
+      (res.status === 403 || res.status === 429) &&
+      (header("x-ratelimit-remaining") === "0" || /rate limit/i.test(msg))
+    ) {
+      const reset = Number(header("x-ratelimit-reset")) * 1000;
+      const retryAfter = Number(header("retry-after")) * 1000;
+      err.rateLimited = true;
+      err.resetAt =
+        reset > Date.now() ? reset : Date.now() + (retryAfter > 0 ? retryAfter : RATE_LIMIT_FALLBACK_MS);
+    }
     throw err;
   }
   return data;
+}
+
+/** Keep only the release fields the catalog uses (small disk cache). */
+function trimRelease(release) {
+  return {
+    name: release?.name || null,
+    tag_name: release?.tag_name || null,
+    html_url: release?.html_url || null,
+    assets: (Array.isArray(release?.assets) ? release.assets : []).map((a) => ({
+      name: a?.name || "",
+      size: typeof a?.size === "number" ? a.size : null,
+      browser_download_url: a?.browser_download_url || null,
+    })),
+  };
+}
+
+/**
+ * Latest release for a takwerx repo, from the cache when the repo has not been pushed since.
+ * @param {string} slug
+ * @param {object|undefined} repoMeta - entry from /users/takwerx/repos (has pushed_at)
+ * @param {Record<string, object>|undefined} releaseCache - mutated with fresh results
+ * @returns {Promise<object|null>} null when the repo has no release
+ */
+async function getLatestRelease(slug, repoMeta, releaseCache) {
+  const pushedAt = repoMeta?.pushed_at || null;
+  const cached = releaseCache ? releaseCache[slug] : null;
+  if (
+    cached &&
+    pushedAt &&
+    cached.pushedAt === pushedAt &&
+    Date.now() - (Number(cached.checkedAt) || 0) < RELEASE_RECHECK_MS
+  ) {
+    return cached.release;
+  }
+  let release = null;
+  try {
+    release = trimRelease(await githubGetJson(`/repos/${TAKWERX_OWNER}/${slug}/releases/latest`));
+  } catch (err) {
+    if (err?.statusCode !== 404) throw err;
+  }
+  if (releaseCache) releaseCache[slug] = { pushedAt, checkedAt: Date.now(), release };
+  return release;
 }
 
 /**
@@ -271,7 +378,7 @@ function civAssetsFromRelease(release) {
  * @param {object[]} orgRepos
  * @returns {Promise<object|null>}
  */
-async function resolveFolderToCatalogEntry(folderName, orgRepos) {
+async function resolveFolderToCatalogEntry(folderName, orgRepos, releaseCache) {
   const byName = new Map(
     (orgRepos || []).map((r) => [String(r.name || "").toLowerCase(), r])
   );
@@ -279,13 +386,8 @@ async function resolveFolderToCatalogEntry(folderName, orgRepos) {
 
   for (const slug of candidates) {
     if (!byName.has(slug)) continue;
-    let release;
-    try {
-      release = await githubGetJson(`/repos/${TAKWERX_OWNER}/${slug}/releases/latest`);
-    } catch (err) {
-      if (err?.statusCode === 404) continue;
-      throw err;
-    }
+    const release = await getLatestRelease(slug, byName.get(slug), releaseCache);
+    if (!release) continue;
     if (!releaseMatchesFolder(release, folderName)) continue;
 
     const civAssets = civAssetsFromRelease(release);
@@ -316,17 +418,27 @@ async function resolveFolderToCatalogEntry(folderName, orgRepos) {
 
 /**
  * Discover catalog entries from monorepo folders + public takwerx release repos.
+ * A rate-limit error from any folder aborts the whole run (a partial list would hide plugins).
+ * @param {Record<string, object>} [releaseCache] - per-repo release cache, mutated
  * @returns {Promise<object[]>}
  */
-async function discoverCatalogEntries() {
+async function discoverCatalogEntries(releaseCache) {
   const [folders, orgRepos] = await Promise.all([
     listMonorepoPluginFolders(),
     listTakwerxPublicRepos(),
   ]);
 
   const results = await Promise.allSettled(
-    folders.map((folderName) => resolveFolderToCatalogEntry(folderName, orgRepos))
+    folders.map((folderName) => resolveFolderToCatalogEntry(folderName, orgRepos, releaseCache))
   );
+
+  const limited = results.find((r) => r.status === "rejected" && r.reason?.rateLimited);
+  if (limited) throw limited.reason;
+
+  if (releaseCache) {
+    const live = new Set(orgRepos.map((r) => String(r.name || "").toLowerCase()));
+    for (const slug of Object.keys(releaseCache)) if (!live.has(slug)) delete releaseCache[slug];
+  }
 
   const entries = [];
   results.forEach((r, i) => {
@@ -352,11 +464,17 @@ async function discoverCatalogSeeds() {
   return discoverCatalogEntries();
 }
 
-async function refreshCatalogFromGithub() {
+async function refreshCatalogFromGithub(state) {
   let entries;
   try {
-    entries = await discoverCatalogEntries();
+    entries = await discoverCatalogEntries(state.releases);
   } catch (err) {
+    if (err?.rateLimited) {
+      state.rateLimitedUntil = err.resetAt;
+      writeDiskState(state);
+      return { success: false, rateLimitedUntil: err.resetAt, error: rateLimitMessage(err.resetAt) };
+    }
+    writeDiskState(state);
     return {
       success: false,
       error: err?.message || "Failed to discover TAKwerx plugins from GitHub.",
@@ -364,13 +482,18 @@ async function refreshCatalogFromGithub() {
   }
 
   if (!entries.length) {
+    writeDiskState(state);
     return {
       success: false,
       error: "No TAKwerx plugins with published CIV release APKs were found.",
     };
   }
 
-  catalogCache = { entries, expiry: Date.now() + CACHE_TTL_MS };
+  const now = Date.now();
+  state.catalog = { entries, fetchedAt: now };
+  state.rateLimitedUntil = 0;
+  writeDiskState(state);
+  catalogCache = { entries, expiry: now + CACHE_TTL_MS };
   return { success: true, entries };
 }
 
@@ -389,14 +512,38 @@ async function loadCatalogEntries() {
 
   catalogRefreshInFlight = (async () => {
     try {
-      const result = await refreshCatalogFromGithub();
-      if (!result.success && catalogCache?.entries?.length) {
-        console.warn("[takwerxPlugins] refresh failed; serving stale cache:", result.error);
-        catalogCache = {
-          entries: catalogCache.entries,
-          expiry: Date.now() + Math.min(CACHE_TTL_MS, 15 * 60 * 1000),
-        };
+      // The other process (server/worker) or an earlier run may already hold a fresh copy.
+      const state = readDiskState();
+      const now = Date.now();
+      if (state.catalog && state.catalog.entries.length && state.catalog.fetchedAt + CACHE_TTL_MS > now) {
+        catalogCache = { entries: state.catalog.entries, expiry: state.catalog.fetchedAt + CACHE_TTL_MS };
         return { success: true, entries: catalogCache.entries };
+      }
+      const stale = catalogCache?.entries?.length
+        ? catalogCache.entries
+        : state.catalog?.entries?.length
+          ? state.catalog.entries
+          : null;
+
+      let result;
+      if (state.rateLimitedUntil > now) {
+        result = {
+          success: false,
+          rateLimitedUntil: state.rateLimitedUntil,
+          error: rateLimitMessage(state.rateLimitedUntil),
+        };
+      } else {
+        result = await refreshCatalogFromGithub(state);
+      }
+
+      if (!result.success && stale) {
+        console.warn("[takwerxPlugins] refresh failed; serving stale cache:", result.error);
+        const retryAt = Math.max(
+          Date.now() + Math.min(CACHE_TTL_MS, 15 * 60 * 1000),
+          result.rateLimitedUntil || 0
+        );
+        catalogCache = { entries: stale, expiry: retryAt };
+        return { success: true, entries: stale };
       }
       return result;
     } finally {
@@ -571,4 +718,9 @@ module.exports = {
   discoverCatalogEntries,
   discoverCatalogSeeds,
   loadCatalogEntries,
+  /** Test hook: forget the in-memory cache (disk cache is controlled by TAKWERX_CATALOG_CACHE_FILE). */
+  _resetMemoryCache() {
+    catalogCache = null;
+    catalogRefreshInFlight = null;
+  },
 };
