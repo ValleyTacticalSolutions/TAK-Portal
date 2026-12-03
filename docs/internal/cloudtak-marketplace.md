@@ -288,6 +288,7 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | Job log / symptom | Cause | Fix |
 |---|---|---|
 | `sudo: 1 incorrect password attempt`, `stored sudo password was rejected` | Wrong stored password for the host the Marketplace SSHes into. Before this fix, a separate CloudTAK host was sent the TAK Server password. | Run CloudTAK SSH setup again with the CloudTAK password. |
+| `FAILED` + `SSH command timed out.`, and the plugin container and image are back after the cleanup | The timeout only dropped the connection, so the remote compose build kept running and recreated them (#224). | Fixed: on timeout the SSH layer interrupts, terminates and kills the remote command before reporting, so the cleanup runs on a quiet host. Older versions: remove the container and image by hand. |
 | `marketplace helper missing at /usr/local/libexec/tak-portal/marketplace-helper` | Helper never installed on that host. | CloudTAK SSH setup (CloudTAK host) or TAK SSH handshake (TAK host). |
 | `chown: unknown user/group <user>:<group>` | Old Docker fallback chowned by name inside the container. | Fixed: numeric uid:gid. |
 | `./cloudtak.sh update`: `cannot create directory at 'app/src/plugins/…': Permission denied` | A root-owned folder left by an old reclaim. | On the host: `sudo chown -R <user>:<user> ~/CloudTAK`, then update again. Reclaim no longer creates root-owned folders. |
