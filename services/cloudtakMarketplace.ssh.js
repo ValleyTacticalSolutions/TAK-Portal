@@ -507,14 +507,26 @@ function execOverSsh(connectConfig, command, timeoutMs = 30000, onChunk, createC
     const clearTimers = () => {
       while (timers.length) clearTimeout(timers.pop());
     };
-    const cancelledPayload = () => ({
+    let timedOut = false;
+    const timedOutPayload = () => ({
       ok: false,
-      cancelled: true,
-      message: "Cancelled.",
+      message: "SSH command timed out.",
       stdout: "",
       stderr: "",
       exitCode: null,
     });
+    // After a timeout the stream-close and ready paths must still report the timeout.
+    const cancelledPayload = () =>
+      timedOut
+        ? timedOutPayload()
+        : {
+            ok: false,
+            cancelled: true,
+            message: "Cancelled.",
+            stdout: "",
+            stderr: "",
+            exitCode: null,
+          };
     const done = (payload) => {
       if (finished || handingOff) return;
       finished = true;
@@ -548,12 +560,24 @@ function execOverSsh(connectConfig, command, timeoutMs = 30000, onChunk, createC
     activeAbort = abort;
 
     const t = setTimeout(() => {
-      done({
-        ok: false,
-        message: "SSH command timed out.",
-        stdout: "",
-        stderr: "",
-        exitCode: null,
+      // Stop the remote command too (#224). Closing the connection alone leaves a docker
+      // build running on the host, which then recreates the container the cleanup removed.
+      if (finished || handingOff) return;
+      timedOut = true;
+      cancelled = true; // done() destroys the connection instead of ending it politely
+      if (!stream) {
+        done(timedOutPayload());
+        return;
+      }
+      sendRemoteInterrupt(stream, "INT");
+      later(800, () => {
+        if (finished || handingOff) return;
+        sendRemoteInterrupt(stream, "TERM");
+        later(800, () => {
+          if (finished || handingOff) return;
+          sendRemoteInterrupt(stream, "KILL");
+          done(timedOutPayload());
+        });
       });
     }, timeoutMs);
 
