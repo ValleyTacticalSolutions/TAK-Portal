@@ -88,6 +88,22 @@ settings.get = (k, fb) => (k in conf ? conf[k] : fb);
     await assert.rejects(g.guardedFetch("https://cdn-bucket.s3.amazonaws.com/p.apk", {}, { fetchImpl: impl }), /not a configured host/);
   }
 
+  // credentials are not re-sent to a different origin (S3 presigned redirect rejects Authorization), kept on same origin (#222)
+  {
+    const seenHeaders = [];
+    const impl = async (u, i) => {
+      seenHeaders.push(i.headers);
+      if (seenHeaders.length === 1) return { status: 302, headers: new Map([["location", "/same"]]) };
+      if (seenHeaders.length === 2) return { status: 302, headers: new Map([["location", "https://cdn-bucket.s3.amazonaws.com/p.apk?X-Amz-Signature=1"]]) };
+      return { status: 200, headers: new Map() };
+    };
+    await g.guardedFetch("https://tak.gov/p.apk", { headers: { "User-Agent": "x", Authorization: "Bearer t" } }, { fetchImpl: impl });
+    assert.strictEqual(seenHeaders[0].Authorization, "Bearer t");
+    assert.strictEqual(seenHeaders[1].Authorization, "Bearer t");
+    assert.strictEqual(seenHeaders[2].Authorization, undefined);
+    assert.strictEqual(seenHeaders[2]["User-Agent"], "x");
+  }
+
   // redirect hops: https only, no private/loopback/link-local, DNS-resolved names checked too
   for (const bad of ["http://cdn.example.com/x", "https://127.0.0.1/x", "https://10.1.2.3/x", "https://192.168.0.5/x", "https://localhost/x", "https://169.254.169.254/x"]) {
     assert.throws(() => g.assertRedirectHop(bad), /https|blocked/, bad);

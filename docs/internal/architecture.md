@@ -60,7 +60,7 @@ A new page needs: route file or `app.get` in `server.js`, a view in `views/`, a 
 
 ## Outbound calls
 
-All server-side HTTP goes through `guardedAxios` in `services/outboundUrl.js` (SSRF guard: http/https only, allow-list of configured hosts and shipped public services, no link-local/metadata ranges). Use it for any new outbound call; do not call bare `axios`/`fetch`.
+All server-side HTTP goes through `guardedAxios` in `services/outboundUrl.js` (SSRF guard: http/https only, allow-list of configured hosts and shipped public services, no link-local/metadata ranges). Use it for any new outbound call; do not call bare `axios`/`fetch`. `guardedFetch` follows redirects by hand, re-checking each hop, and drops `Authorization`/`Cookie` headers on a cross-origin hop (tak.gov presigned S3 redirects reject a request that also carries a Bearer token).
 
 ## Frontend
 
