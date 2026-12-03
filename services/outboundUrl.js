@@ -283,11 +283,29 @@ function guardedAxios(axiosLib, opts = {}) {
   };
 }
 
+/** Copy of fetch init without Authorization/Cookie headers (plain object, array or Headers). */
+function stripCredentialHeaders(init) {
+  if (!init || !init.headers) return init;
+  const drop = (k) => /^(authorization|proxy-authorization|cookie)$/i.test(k);
+  const h = init.headers;
+  let headers;
+  if (typeof h.forEach === "function" && !Array.isArray(h)) {
+    headers = {};
+    h.forEach((v, k) => { if (!drop(k)) headers[k] = v; });
+  } else if (Array.isArray(h)) {
+    headers = h.filter(([k]) => !drop(k));
+  } else {
+    headers = Object.fromEntries(Object.entries(h).filter(([k]) => !drop(k)));
+  }
+  return { ...init, headers };
+}
+
 /** fetch with the guard; follows redirects manually so each hop is re-validated. */
 async function guardedFetch(url, init = {}, opts = {}) {
   const fetchImpl = opts.fetchImpl || fetch;
   let current = String(url);
   const max = 5;
+  let reqInit = init;
   for (let i = 0; i <= max; i++) {
     if (i === 0) await assertOutboundUrlResolved(current, opts);
     else {
@@ -299,10 +317,13 @@ async function guardedFetch(url, init = {}, opts = {}) {
         if (addrs.some((a) => isPrivateOrBlockedIp(a.address))) throw new OutboundUrlError("Outbound host resolves to a blocked address range.");
       }
     }
-    const res = await fetchImpl(current, { ...init, redirect: "manual" });
+    const res = await fetchImpl(current, { ...reqInit, redirect: "manual" });
     if (res.status >= 300 && res.status < 400 && res.headers && res.headers.get("location")) {
       if (init.redirect === "manual") return res;
-      current = new URL(res.headers.get("location"), current).toString();
+      const next = new URL(res.headers.get("location"), current);
+      // Presigned redirects (S3) reject a request that also carries credentials: drop them cross-origin.
+      if (next.origin !== new URL(current).origin) reqInit = stripCredentialHeaders(reqInit);
+      current = next.toString();
       continue;
     }
     return res;
