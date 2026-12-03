@@ -1524,6 +1524,13 @@ async function saveEditManagedAgenciesAuto() {
   if (!selectedUser || editManagedSaveInflight) return;
   if (isEditingOwnAccount(selectedUser)) return;
   if (!showsEditManagedAgenciesPicker(permissionsSelect?.value)) return;
+  // Only an existing agency admin's scope is saved as you tick. A user who is not an agency
+  // admin yet (or is a global admin) gets the agencies with the role on Apply Changes; the
+  // managed-agencies endpoint refuses them ("can only be updated for agency admins").
+  if (!editUserIsSavedAgencyAdmin()) {
+    setMsgEl(actionMsg, "Click Apply Changes to make this user a Multi-Agency Admin for the selected agencies.", true);
+    return;
+  }
 
   const home = editManagedHomeSuffix || getHomeSuffixForUser(selectedUser);
   const additional = getEditManagedSuffixesFromContainer();
@@ -1569,6 +1576,13 @@ async function saveEditManagedAgenciesAuto() {
   } finally {
     editManagedSaveInflight = false;
   }
+}
+
+/** The user as saved (not the Permissions dropdown) is an agency admin and not a global admin. */
+function editUserIsSavedAgencyAdmin() {
+  if (!selectedUser) return false;
+  const role = roleForUser(selectedUser);
+  return role !== "Global Admin" && userHasAnyAgencyAdminGroup(selectedUser);
 }
 
 function scheduleEditManagedSave() {
@@ -3384,15 +3398,15 @@ async function applyPermissionsSelection({ silentSuccess = false } = {}) {
     }
     managedSuffixes = ManagedAgenciesPicker.mergeWithHome(additional, home);
   } else if (desired === "agency_admin") {
-    if (!managedSuffixes.length) {
-      const home = getHomeSuffixForUser(selectedUser);
-      if (home) managedSuffixes = [home];
-    }
-    if (!managedSuffixes.length) {
+    // Agency Admin = the home agency only. editManagedSuffixes holds the *additional* agencies
+    // (home stripped), so its first entry is never the home; sending it made the server add the
+    // home back and the user stayed a Multi-Agency Admin.
+    const home = editManagedHomeSuffix || getHomeSuffixForUser(selectedUser);
+    if (!home) {
       setMsgEl(actionMsg, "Cannot set Agency Admin: user has no home agency.", false);
       return { ok: false };
     }
-    if (managedSuffixes.length > 1) managedSuffixes = [managedSuffixes[0]];
+    managedSuffixes = [home];
   }
 
   if (!silentSuccess) setMsgEl(actionMsg, "Updating permissions...", true);
@@ -3468,9 +3482,13 @@ async function applyPermissionsSelection({ silentSuccess = false } = {}) {
     renderGroupChips(selectedUser);
     renderGroupsBox();
     if (permissionsSelect && desired === "agency_admin") {
+      // editManagedSuffixes holds the additional agencies only; count the home agency too.
       permissionsSelect.value = permissionsUiFromManagedCount(
         true,
-        editManagedSuffixes.size
+        ManagedAgenciesPicker.mergeWithHome(
+          Array.from(editManagedSuffixes),
+          editManagedHomeSuffix || getHomeSuffixForUser(selectedUser)
+        ).length
       );
     }
     updateEditManagedAgenciesVisibility();

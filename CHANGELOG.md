@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.3 - IN PROGRESS
+🐛 `Bug Fix` - Making a user Multi-Agency Admin no longer errors before Apply<br>
+🐛 `Bug Fix` - Agency Admin is no longer saved or shown as Multi-Agency Admin<br>
 🔒 `Security` - Existing group names containing `|` can no longer grant admin<br>
 🐛 `Bug Fix` - Uninstalling Replay no longer leaves CloudTAK unable to rebuild<br>
 🐛 `Bug Fix` - Marketplace removes old LiveWX server route breaking CloudTAK 14.6 builds<br>
