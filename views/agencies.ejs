@@ -2591,8 +2591,14 @@ async function finishAgencyAttributesEditing() {
             : data.error?.detail || data.error || "County abbreviation update failed"
         );
       }
-      if (!data.skipped) {
-        const updatedCount = Array.isArray(data.updatedIndexes) ? data.updatedIndexes.length : 0;
+      const failed = Array.isArray(data.failedEnsures) ? data.failedEnsures : [];
+      failed.forEach((f) => {
+        const who = String(f?.name || f?.suffix || "Agency");
+        const why = typeof f?.error === "string" ? f.error : "admin group rename failed";
+        errors.push(`${who} (county abbrev not changed): ${why}`);
+      });
+      const updatedCount = Array.isArray(data.updatedIndexes) ? data.updatedIndexes.length : 0;
+      if (!data.skipped && (updatedCount || !failed.length)) {
         summaries.push(
           `${countyLabel} (county abbrev): ${updatedCount || 1} agenc${updatedCount === 1 ? "y" : "ies"}, admin groups ${data.groupRenamed ? "renamed" : "ensured"}`
         );

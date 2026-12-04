@@ -1454,6 +1454,25 @@ router.put("/:index", async (req, res) => {
   res.json({ success: true });
 });
 
+function errorText(err, fallback) {
+  const d = err?.response?.data;
+  const msg = (d && (d.detail || d.error)) || d || err?.message || fallback;
+  return typeof msg === "string" ? msg : JSON.stringify(msg);
+}
+
+/**
+ * patchGroupNameAndCn writes the local row before waiting on Authentik, so a
+ * throw can still mean the rename went through (queued for retry). Re-read it.
+ */
+async function adminGroupNowNamed(group, desiredName) {
+  try {
+    const now = await directoryRepo.getGroupById(group.uuid || group.id || group.pk);
+    return String(now?.name || "") === desiredName;
+  } catch {
+    return false;
+  }
+}
+
 // Update county abbreviation for an agency and rename its admin group accordingly.
 router.put("/:index/county-abbrev", async (req, res) => {
   try {
@@ -1528,13 +1547,13 @@ router.put("/:index/county-abbrev", async (req, res) => {
         // Legacy pattern with no county abbreviation in name
         candidates.push(`authentik-${gp}-AgencyAdmin`);
 
-        let renamedThis = false;
         // By agency_id first (survives a rename made in Authentik), then old names.
         const found = await agencyAdminGroupSvc.findAgencyAdminGroup(ag, {
           names: candidates.filter((n) => n !== desiredName),
         });
         const g = found?.group;
         if (g && g.pk != null) {
+          let renameError = null;
           try {
             const detail = String(ag?.name || "").trim();
             await groupsService.patchGroupNameAndCn(g.pk, desiredName, {
@@ -1546,23 +1565,36 @@ router.put("/:index/county-abbrev", async (req, res) => {
                 ...agencyAdminGroupSvc.agencyAdminGroupAttributes(ag),
               },
             });
-            renamedThis = true;
-            anyRenamed = true;
           } catch (e) {
-            // If rename fails, fall through to create/ensure below.
+            renameError = e;
           }
-        }
-
-        if (!renamedThis) {
-          // Ensure the admin group exists for this agency (idempotent, best-effort).
+          if (renameError && !(await adminGroupNowNamed(g, desiredName))) {
+            // #236: the populated admin group kept its old name. Never create an
+            // empty group under the new name and never save the new abbreviation
+            // for this agency: its admins would resolve to the empty group.
+            failedEnsures.push({
+              index: i,
+              suffix: String(ag.suffix || ""),
+              name: String(ag.name || ""),
+              group: String(g.name || ""),
+              error: errorText(renameError, "Failed to rename agency admin group"),
+            });
+            continue;
+          }
+          // Renamed, or renamed locally with the Authentik patch still retrying.
+          anyRenamed = true;
+        } else {
+          // No admin group to rename: create one under the new name.
           try {
             await ensureAgencyAdminGroupExists({ ...ag, countyAbbrev: newCountyAbbrev });
           } catch (err) {
             failedEnsures.push({
               index: i,
               suffix: String(ag.suffix || ""),
-              error: err?.response?.data || err?.message || "Failed to ensure agency admin group",
+              name: String(ag.name || ""),
+              error: errorText(err, "Failed to ensure agency admin group"),
             });
+            continue;
           }
         }
       }
@@ -1595,6 +1627,7 @@ router.put("/:index/county-abbrev", async (req, res) => {
       success: true,
       groupRenamed: anyRenamed,
       countyAbbrev: newCountyAbbrev,
+      updatedIndexes,
       failedEnsures,
     });
   } catch (err) {
