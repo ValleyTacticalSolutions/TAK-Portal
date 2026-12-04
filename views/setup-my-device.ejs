@@ -17,7 +17,15 @@
 <main class="main">
   <h1>Setup My Device</h1>
   <%
-    function allowedClientBool(key, defaultOn) {
+    // Per-user list from clientVisibility.visibleClientsFor (Off / Selected Agencies / All Agencies).
+    // Missing list → nothing shows (fail closed).
+    const visibleClientIds = new Set(
+      (typeof clientVisibility !== "undefined" && Array.isArray(clientVisibility)) ? clientVisibility : []
+    );
+    function clientVisible(appId) {
+      return visibleClientIds.has(appId);
+    }
+    function settingOn(key, defaultOn) {
       const raw = String((settings && settings[key]) || "").trim().toLowerCase();
       if (raw === "true") return true;
       if (raw === "false") return false;
@@ -26,24 +34,18 @@
     const cloudtakUrlTrimmed = (settings && typeof settings.CLOUDTAK_URL === "string")
       ? settings.CLOUDTAK_URL.trim()
       : "";
-    const showTakAware = allowedClientBool("ALLOWED_CLIENT_TAK_AWARE", true);
-    const showTakTracker = allowedClientBool("ALLOWED_CLIENT_TAK_TRACKER", true);
-    const showITakLinks = allowedClientBool("SHOW_ITAK_LINKS", false);
-    const showAtak = allowedClientBool("ALLOWED_CLIENT_ATAK", true);
-    const showTakBeacon = allowedClientBool("ALLOWED_CLIENT_TAK_BEACON", false);
-    const liveMapGloballyEnabled = allowedClientBool("LIVE_MAP_ENABLED", true);
-    const showLiveMap =
-      liveMapGloballyEnabled && allowedClientBool("ALLOWED_CLIENT_LIVE_MAP", true);
-    const showCloudTakEnabled = allowedClientBool(
-      "ALLOWED_CLIENT_CLOUDTAK",
-      !!cloudtakUrlTrimmed
-    );
-    const showCloudTak = showCloudTakEnabled && !!cloudtakUrlTrimmed;
+    const showTakAware = clientVisible("tak_aware");
+    const showTakTracker = clientVisible("tak_tracker");
+    const showITakLinks = clientVisible("itak");
+    const showAtak = clientVisible("atak");
+    const showTakBeacon = clientVisible("tak_beacon");
+    const liveMapGloballyEnabled = settingOn("LIVE_MAP_ENABLED", true);
+    const showLiveMap = liveMapGloballyEnabled && clientVisible("live_map");
+    const showCloudTak = clientVisible("cloudtak") && !!cloudtakUrlTrimmed;
     const sshConfiguredForClients = typeof sshConfigured !== "undefined" && !!sshConfigured;
-    const showDataPackage =
-      allowedClientBool("ALLOWED_CLIENT_DATA_PACKAGE", false) && sshConfiguredForClients;
+    const showDataPackage = clientVisible("data_package") && sshConfiguredForClients;
     const customAll = (typeof customClients !== "undefined" && Array.isArray(customClients))
-      ? customClients.filter((c) => c && c.enabled)
+      ? customClients.filter((c) => c && clientVisible("custom:" + c.id))
       : [];
     const customIos = customAll.filter((c) => c.platform === "ios");
     const customAndroid = customAll.filter((c) => c.platform === "android");

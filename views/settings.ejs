@@ -391,6 +391,7 @@
         "ALLOWED_CLIENT_LIVE_MAP",
         "ALLOWED_CLIENT_CLOUDTAK",
         "ALLOWED_CLIENT_DATA_PACKAGE",
+        "ALLOWED_CLIENT_AGENCIES",
         "ALLOWED_CLIENT_RECOMMENDED_IOS",
         "ALLOWED_CLIENT_RECOMMENDED_ANDROID",
         "ALLOWED_CLIENT_RECOMMENDED_WEB",
@@ -3679,7 +3680,7 @@
             const cloudtakDefaultOn = cloudtakUrlExisting ? "true" : "false";
             const cloudtakRaw = String((settings && settings.ALLOWED_CLIENT_CLOUDTAK) || "").trim().toLowerCase();
             const cloudtakIsOn =
-              cloudtakRaw === "true" ? true :
+              cloudtakRaw === "true" || cloudtakRaw === "selected" ? true :
               cloudtakRaw === "false" ? false :
               cloudtakDefaultOn === "true";
             const liveMapEnabledRaw = String((settings && settings.LIVE_MAP_ENABLED) || "").trim().toLowerCase();
@@ -3765,13 +3766,19 @@
               const requiresLiveMap = !!opts.requiresLiveMap;
               const custom = opts.custom || null;
               const rawVal = (!custom && settings && typeof settings[key] === "string")
-                ? settings[key].toLowerCase()
+                ? settings[key].trim().toLowerCase()
                 : "";
               const currentVal =
                 rawVal === "true" ? "true" :
                 rawVal === "false" ? "false" :
+                rawVal === "selected" ? "selected" :
                 defaultOn;
-              const isOn = locked ? false : (custom ? custom.enabled !== false : currentVal === "true");
+              // Mode: "false" = Off, "selected" = Selected Agencies, "true" = All Agencies.
+              const customMode = custom
+                ? (String(custom.enabled).toLowerCase() === "selected" ? "selected" : (custom.enabled === false || String(custom.enabled) === "false" ? "false" : "true"))
+                : "";
+              const mode = locked ? "false" : (custom ? customMode : currentVal);
+              const isOn = mode !== "false";
               const isRecommended = recommended === appId;
               const atakApkInfo =
                 typeof atakApk !== "undefined" && atakApk && typeof atakApk === "object"
@@ -3846,20 +3853,50 @@
                     <button type="button" class="btn danger" data-custom-client-remove>Remove</button>
                   </span>
                 <% } %>
-                <button
-                  type="button"
-                  class="settings-toggle <%= isOn ? 'is-on' : 'is-off' %>"
-                  data-settings-bool-toggle
-                  aria-pressed="<%= isOn ? 'true' : 'false' %>"
-                  aria-label="<%= label %>"
-                  <% if (locked) { %>disabled<% } %>
-                ></button>
+                <div
+                  class="segmented settings-client-mode"
+                  role="radiogroup"
+                  aria-label="<%= label %> Availability"
+                  data-client-mode
+                  data-mode="<%= mode %>"
+                >
+                  <% [["false", "Off", "is-off-opt"], ["selected", "Selected", "is-selected-opt"], ["true", "All", "is-all-opt"]].forEach(function (opt) { %>
+                    <button
+                      type="button"
+                      role="radio"
+                      class="segBtn settings-client-mode-btn <%= opt[2] %><%= mode === opt[0] ? ' active' : '' %>"
+                      data-client-mode-value="<%= opt[0] %>"
+                      aria-checked="<%= mode === opt[0] ? 'true' : 'false' %>"
+                      tabindex="<%= mode === opt[0] ? '0' : '-1' %>"
+                      <% if (locked) { %>disabled<% } %>
+                    ><%= opt[1] %></button>
+                  <% }); %>
+                </div>
                 <input
                   type="hidden"
                   <% if (!custom) { %>name="settings[<%= key %>]"<% } %>
-                  value="<%= isOn ? 'true' : 'false' %>"
-                  data-settings-bool-input
+                  value="<%= mode %>"
+                  data-client-mode-input
                 />
+              </div>
+              <div class="settings-client-agencies" data-client-agencies style="<%= mode === 'selected' ? '' : 'display:none;' %>">
+                <div class="ma-multiselect-wrap">
+                  <div class="ma-multiselect filter-multiselect">
+                    <button type="button" class="btn filter-toggle ma-multiselect-toggle">Select agencies</button>
+                    <div class="filter-menu">
+                      <div class="filter-menu-inner">
+                        <input type="text" class="ma-multiselect-search" placeholder="Search agencies…" autocomplete="off" aria-label="Search Agencies" />
+                        <div class="ma-multiselect-list"></div>
+                        <div class="ma-multiselect-actions">
+                          <button type="button" class="btn link-btn ma-multiselect-select-all">Select All</button>
+                          <button type="button" class="btn link-btn ma-multiselect-clear">Clear</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ma-multiselect-summary muted"></div>
+                </div>
+                <p class="settings-help settings-client-agencies-empty" data-client-agencies-empty style="display:none;">No agencies selected, so no one sees this client.</p>
               </div>
               <% if (showCloudtakUrl) { %>
                 <div id="allowedClientCloudtakUrlFields" style="margin-top:0.75rem;display:<%= cloudtakIsOn ? 'block' : 'none' %>;">
@@ -3982,6 +4019,15 @@
                 String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + '</span></span>';
             };
           %>
+          <%
+            let clientAgencyLists = {};
+            try { clientAgencyLists = JSON.parse(String((settings && settings.ALLOWED_CLIENT_AGENCIES) || "{}")); } catch (_) { clientAgencyLists = {}; }
+            if (!clientAgencyLists || typeof clientAgencyLists !== "object" || Array.isArray(clientAgencyLists)) clientAgencyLists = {};
+            const clientAgencyOptions = (typeof clientAgencies !== "undefined" && Array.isArray(clientAgencies)) ? clientAgencies : [];
+          %>
+          <input type="hidden" name="settings[ALLOWED_CLIENT_AGENCIES]" id="allowedClientAgenciesJson" value="<%= JSON.stringify(clientAgencyLists) %>" />
+          <script type="application/json" id="allowedClientAgencyOptions"><%- JSON.stringify(clientAgencyOptions).replace(/</g, "\\u003c") %></script>
+          <script src="/managed-agencies-picker.js"></script>
           <div class="settings-auto-create-section" id="customClientsSection" data-custom-clients-section>
             <input type="hidden" name="settings[CUSTOM_TAK_CLIENTS]" id="customClientsJson" value="<%= JSON.stringify(customClientList) %>" />
             <template id="ccItemTemplate">
@@ -4074,8 +4120,8 @@
               function setRowName(row, name) {
                 var label = row.querySelector(".settings-label span");
                 if (label) label.textContent = name;
-                var toggle = row.querySelector("[data-settings-bool-toggle]");
-                if (toggle) toggle.setAttribute("aria-label", name);
+                var modeGroup = row.querySelector("[data-client-mode]");
+                if (modeGroup) modeGroup.setAttribute("aria-label", name + " Availability");
               }
               function addRow(c) {
                 if (!/^[a-z0-9_-]{1,40}$/.test(String(c.id)) || !/^(ios|android|web|pc)$/.test(String(c.platform))) return;
@@ -4219,7 +4265,7 @@
                   prefQr: mobile ? $("ccPref").checked : false,
                   urlScheme: mobile ? scheme : "",
                   instructions: $("ccInstructions").value.trim(),
-                  enabled: prev ? prev.enabled !== false : true
+                  enabled: prev ? (prev.enabled === false || prev.enabled === "selected" ? prev.enabled : true) : true
                 };
                 if (prev) {
                   clients[clients.indexOf(prev)] = next;
@@ -4261,18 +4307,23 @@
                   if (!window.confirm("Remove " + c.name + "?")) return;
                   clearStarIfCustom(c.platform, id);
                   clients.splice(clients.indexOf(c), 1);
+                  if (typeof modal.setClientAgencies === "function") modal.setClientAgencies("custom:" + id, null);
                   row.parentNode.removeChild(row);
                   syncOrder(c.platform);
                   if (editingId === id) closeEditor();
                   updateAddState();
                   persist();
-                } else if (t.closest("[data-settings-bool-toggle]")) {
-                  setTimeout(function () {
-                    var toggle = row.querySelector("[data-settings-bool-toggle]");
-                    c.enabled = !!(toggle && toggle.classList.contains("is-on"));
-                    persist();
-                  }, 0);
                 }
+              });
+              // Off / Selected / All on a custom row → its enabled value in CUSTOM_TAK_CLIENTS.
+              modal.addEventListener("settings-client-mode-change", function (e) {
+                var row = e.target && e.target.closest && e.target.closest("[data-custom-client-id]");
+                if (!row) return;
+                var c = find(row.getAttribute("data-custom-client-id"));
+                if (!c) return;
+                var mode = e.detail && e.detail.mode;
+                c.enabled = mode === "selected" ? "selected" : mode !== "false";
+                persist();
               });
               updateAddState();
             })();
@@ -4287,16 +4338,8 @@
               function syncCloudtakUrlVisibility() {
                 urlFields = document.getElementById("allowedClientCloudtakUrlFields");
                 if (!urlFields) return;
-                var toggle = null;
-                var fields = modal.querySelectorAll(".settings-field-bool");
-                for (var i = 0; i < fields.length; i++) {
-                  var input = fields[i].querySelector('input[name="settings[ALLOWED_CLIENT_CLOUDTAK]"]');
-                  if (input) {
-                    toggle = fields[i].querySelector("[data-settings-bool-toggle]");
-                    break;
-                  }
-                }
-                var on = toggle && toggle.classList.contains("is-on");
+                var input = modal.querySelector('input[name="settings[ALLOWED_CLIENT_CLOUDTAK]"]');
+                var on = !!input && input.value !== "false";
                 urlFields.style.display = on ? "block" : "none";
               }
 
@@ -4360,7 +4403,129 @@
                 }, { offset: Number.NEGATIVE_INFINITY, element: null }).element;
               }
 
+              // ---- Off / Selected / All selector and the Selected Agencies picker ----
+              var agenciesHidden = document.getElementById("allowedClientAgenciesJson");
+              var agencyOptions = [];
+              try {
+                var optEl = document.getElementById("allowedClientAgencyOptions");
+                agencyOptions = JSON.parse((optEl && optEl.textContent) || "[]");
+              } catch (err) { agencyOptions = []; }
+              if (!Array.isArray(agencyOptions)) agencyOptions = [];
+              agencyOptions = agencyOptions.map(function (a) {
+                return {
+                  suffix: a.suffix,
+                  groupPrefix: a.groupPrefix,
+                  name: (a.name || a.suffix) + (a.isActive === false ? " (Inactive)" : ""),
+                };
+              });
+              var agencyLists = {};
+              try { agencyLists = JSON.parse((agenciesHidden && agenciesHidden.value) || "{}"); } catch (err) { agencyLists = {}; }
+              if (!agencyLists || typeof agencyLists !== "object" || Array.isArray(agencyLists)) agencyLists = {};
+
+              function writeAgencyLists() {
+                if (!agenciesHidden) return;
+                agenciesHidden.value = JSON.stringify(agencyLists);
+                if (typeof window.scheduleSettingsAutoSave === "function") window.scheduleSettingsAutoSave();
+              }
+              // null removes the client's list (custom client removed).
+              modal.setClientAgencies = function (appId, list) {
+                if (list == null) delete agencyLists[appId];
+                else agencyLists[appId] = list.slice();
+                writeAgencyLists();
+              };
+
+              function syncAgenciesEmptyHint(item) {
+                var box = item.querySelector("[data-client-agencies]");
+                var hint = item.querySelector("[data-client-agencies-empty]");
+                if (!box || !hint) return;
+                var appId = item.getAttribute("data-allowed-client-app");
+                var list = agencyLists[appId] || [];
+                hint.style.display = list.length ? "none" : "";
+              }
+
+              function bindClientAgencies(item) {
+                var box = item.querySelector("[data-client-agencies]");
+                if (!box || box.__picker || !window.ManagedAgenciesPicker) return;
+                var appId = item.getAttribute("data-allowed-client-app");
+                var picker = window.ManagedAgenciesPicker.bind(box, {
+                  inputName: "",
+                  summaryMax: 5,
+                  filteredClear: true,
+                  onChange: function (selected) {
+                    agencyLists[appId] = Array.from(selected).sort();
+                    syncAgenciesEmptyHint(item);
+                    writeAgencyLists();
+                  },
+                });
+                box.__picker = picker;
+                picker.setAgencies(agencyOptions);
+                picker.setSelected(agencyLists[appId] || [], { silent: true });
+                syncAgenciesEmptyHint(item);
+              }
+
+              function setClientMode(item, mode, opts) {
+                var group = item.querySelector("[data-client-mode]");
+                var input = item.querySelector("[data-client-mode-input]");
+                if (!group) return;
+                group.setAttribute("data-mode", mode);
+                [].forEach.call(group.querySelectorAll("[data-client-mode-value]"), function (btn) {
+                  var on = btn.getAttribute("data-client-mode-value") === mode;
+                  btn.classList.toggle("active", on);
+                  btn.setAttribute("aria-checked", on ? "true" : "false");
+                  btn.tabIndex = on ? 0 : -1;
+                });
+                if (input) input.value = mode;
+                var box = item.querySelector("[data-client-agencies]");
+                if (box) {
+                  if (mode === "selected") bindClientAgencies(item);
+                  box.style.display = mode === "selected" ? "" : "none";
+                  if (mode !== "selected" && box.__picker) box.__picker.close();
+                }
+                if (opts && opts.silent) return;
+                item.dispatchEvent(new CustomEvent("settings-client-mode-change", { bubbles: true, detail: { mode: mode } }));
+                syncCloudtakUrlVisibility();
+                if (typeof window.scheduleSettingsAutoSave === "function") window.scheduleSettingsAutoSave();
+              }
+
+              // Closing the modal with "Selected" and no agencies picked flips that client to Off.
+              window.resetEmptySelectedClients = function () {
+                [].forEach.call(modal.querySelectorAll("[data-allowed-client-item]"), function (item) {
+                  var group = item.querySelector("[data-client-mode]");
+                  if (!group || group.getAttribute("data-mode") !== "selected") return;
+                  if (item.hasAttribute("data-allowed-client-locked")) return;
+                  var list = agencyLists[item.getAttribute("data-allowed-client-app")] || [];
+                  if (!list.length) setClientMode(item, "false");
+                });
+              };
+
+              modal.addEventListener("click", function (e) {
+                var btn = e.target && e.target.closest && e.target.closest("[data-client-mode-value]");
+                if (!btn || btn.disabled) return;
+                var item = btn.closest("[data-allowed-client-item]");
+                if (!item || item.hasAttribute("data-allowed-client-locked")) return;
+                e.preventDefault();
+                setClientMode(item, btn.getAttribute("data-client-mode-value"));
+              });
+
+              // Arrow keys move between Off / Selected / All (radio group).
+              modal.addEventListener("keydown", function (e) {
+                var btn = e.target && e.target.closest && e.target.closest("[data-client-mode-value]");
+                if (!btn) return;
+                var dir = (e.key === "ArrowRight" || e.key === "ArrowDown") ? 1 : (e.key === "ArrowLeft" || e.key === "ArrowUp") ? -1 : 0;
+                if (!dir) return;
+                var group = btn.closest("[data-client-mode]");
+                var btns = [].slice.call(group.querySelectorAll("[data-client-mode-value]")).filter(function (b) { return !b.disabled; });
+                var idx = btns.indexOf(btn);
+                if (idx < 0 || !btns.length) return;
+                e.preventDefault();
+                var next = btns[(idx + dir + btns.length) % btns.length];
+                next.focus();
+                next.click();
+              });
+
               function bindAllowedClientItem(item) {
+                var group = item.querySelector("[data-client-mode]");
+                if (group && group.getAttribute("data-mode") === "selected") bindClientAgencies(item);
                 item.addEventListener("dragstart", function (e) {
                   if (item.classList.contains("is-unavailable")) {
                     e.preventDefault();
@@ -4368,7 +4533,8 @@
                   }
                   if (e.target && e.target.closest && (
                     e.target.closest("[data-allowed-client-star]") ||
-                    e.target.closest("[data-settings-bool-toggle]") ||
+                    e.target.closest("[data-client-mode]") ||
+                    e.target.closest("[data-client-agencies]") ||
                     e.target.closest("[data-atak-apk-actions]") ||
                     e.target.closest("[data-custom-client-actions]") ||
                     e.target.closest("input") ||
@@ -4436,9 +4602,6 @@
                   return;
                 }
 
-                if (e.target && e.target.closest && e.target.closest("[data-settings-bool-toggle]")) {
-                  setTimeout(syncCloudtakUrlVisibility, 0);
-                }
               });
 
               (function setupAtakApkActions() {
@@ -6753,8 +6916,9 @@
       if (!item) return;
       item.classList.remove("is-disabled");
       item.removeAttribute("data-allowed-client-locked");
-      var toggle = item.querySelector("[data-settings-bool-toggle]");
-      if (toggle) toggle.disabled = false;
+      [].forEach.call(item.querySelectorAll("[data-client-mode-value]"), function (btn) {
+        btn.disabled = false;
+      });
       var hint = document.getElementById("allowedClientDataPackageSshHint");
       if (hint) hint.style.display = "none";
     }
@@ -7420,6 +7584,9 @@
         var wasMaintenance = openId === "tak-maintenance";
         var wasLiveMap = openId === "live-map";
         var wasPortalDb = openId === "portal-database";
+        if (openId === "allowed-client-devices" && typeof window.resetEmptySelectedClients === "function") {
+          window.resetEmptySelectedClients();
+        }
         if (!openId) {
           document.querySelectorAll(".settings-modal-overlay").forEach(function (el) {
             el.style.display = "none";

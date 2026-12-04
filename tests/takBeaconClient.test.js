@@ -26,7 +26,8 @@ assert.ok(
   "settings Android clients must include TAK Beacon off by default"
 );
 assert.ok(
-  /allowedClientBool\(\s*"ALLOWED_CLIENT_TAK_BEACON",\s*false\s*\)/.test(setupSrc),
+  setupSrc.includes('clientVisible("tak_beacon")') &&
+    require("../services/clientVisibility.service").clientMode({}, "tak_beacon") === "off",
   "setup-my-device must default TAK Beacon off"
 );
 assert.ok(
@@ -37,7 +38,7 @@ assert.ok(
 );
 
 assert.ok(
-  setupSrc.includes("ALLOWED_CLIENT_TAK_BEACON"),
+  require("../services/clientVisibility.service").BUILTIN_CLIENTS.tak_beacon.key === "ALLOWED_CLIENT_TAK_BEACON",
   "setup-my-device must honor ALLOWED_CLIENT_TAK_BEACON"
 );
 assert.ok(

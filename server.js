@@ -727,7 +727,23 @@ app.get("/api/custom-clients/file/:id", (req, res) => {
 });
 
 // Hosted ATAK client APK for Setup My Device (same audience as plugin downloads).
-app.get("/api/atak/download", (req, res) => sendHostedAtakApk(req, res));
+// Signed-in download: ATAK must be visible to this user (Supported TAK Clients mode / agencies).
+app.get("/api/atak/download", async (req, res) => {
+  const user = req.authentikUser;
+  if (user && user.username) {
+    try {
+      const clientVisibility = require("./services/clientVisibility.service");
+      const localUser = await usersSvc.getLocalUserForAuth(user).catch(() => null);
+      const viewer = clientVisibility.viewerFor(user, localUser);
+      if (!clientVisibility.isClientVisibleTo(settingsSvc.getSettings() || {}, "atak", viewer)) {
+        return res.status(403).json({ error: "This client is not available to your agency." });
+      }
+    } catch (err) {
+      return res.status(500).json({ error: toSafeApiError(err) });
+    }
+  }
+  return sendHostedAtakApk(req, res);
+});
 
 // Public (Caddy @public `/public/*`) copy for mutual-aid packet QR / anonymous install.
 app.get(atakApkSvc.PUBLIC_DOWNLOAD_PATH, (req, res) =>
@@ -1457,7 +1473,22 @@ app.get("/setup-my-device", async (req, res) => {
   }
   const locateConfigSvc = require("./services/locateConfig.service");
   const takSshSvc = require("./services/takSsh.service");
+  // Which Supported TAK Clients this user may see (Off / Selected Agencies / All Agencies).
+  const clientVisibilitySvc = require("./services/clientVisibility.service");
+  let clientVisibility = [];
+  try {
+    const localUserForClients =
+      u && u !== "bootstrap" ? await usersSvc.getLocalUserForAuth(user).catch(() => null) : null;
+    clientVisibility = clientVisibilitySvc.visibleClientsFor(
+      settingsSvc.getSettings() || {},
+      clientVisibilitySvc.viewerFor(user, localUserForClients)
+    );
+  } catch (err) {
+    console.warn("[setup-my-device] client visibility failed:", err?.message || err);
+    clientVisibility = [];
+  }
   return res.render("setup-my-device", {
+    clientVisibility,
     takHost,
     enrollQrBootstrap,
     sshConfigured: !!takSshSvc.isPrivilegedSshReady(),
@@ -2023,6 +2054,22 @@ app.get("/settings", requirePermission("page.settings"), (req, res) => {
   defaultAgencyTypes: agencyTypesSvc.DEFAULT_AGENCY_TYPES,
   configurableAgencyTypes: agencyTypesSvc.getConfigurableAgencyTypes(settings),
   atakApk: atakApkSvc.getApkInfo(),
+  // Supported TAK Clients → Selected Agencies picker (inactive ones too, so saved picks stay visible).
+  clientAgencies: (() => {
+    try {
+      return require("./services/agencies.service")
+        .load()
+        .map((a) => ({
+          suffix: String((a && a.suffix) || "").trim().toLowerCase(),
+          name: String((a && a.name) || (a && a.suffix) || "").trim(),
+          groupPrefix: String((a && a.groupPrefix) || "").trim(),
+          isActive: !(a && a.isActive === false),
+        }))
+        .filter((a) => a.suffix);
+    } catch (_) {
+      return [];
+    }
+  })(),
   portalDb: {
     host: "127.0.0.1",
     port: String(process.env.POSTGRES_HOST_PORT || "47193"),
@@ -2186,6 +2233,29 @@ app.post(
       }
       merged[key] = bodySettings[key];
     });
+
+    // Supported TAK Clients agency lists: keep only real clients and real agencies.
+    // Runs after CUSTOM_TAK_CLIENTS so a removed custom client loses its list too.
+    if (
+      Object.prototype.hasOwnProperty.call(bodySettings, "ALLOWED_CLIENT_AGENCIES") ||
+      Object.prototype.hasOwnProperty.call(bodySettings, "CUSTOM_TAK_CLIENTS")
+    ) {
+      const clientVisibilitySvc = require("./services/clientVisibility.service");
+      let knownSuffixes = null;
+      try {
+        const agencyList = require("./services/agencies.service").load();
+        // An empty cache (DB not loaded yet) must not wipe saved lists.
+        if (agencyList.length) knownSuffixes = agencyList.map((a) => a && a.suffix);
+      } catch (_) {
+        knownSuffixes = null;
+      }
+      merged.ALLOWED_CLIENT_AGENCIES = JSON.stringify(
+        clientVisibilitySvc.normalizeAgencyLists(merged.ALLOWED_CLIENT_AGENCIES, {
+          settings: merged,
+          knownSuffixes,
+        })
+      );
+    }
 
     // Figure out if the user clicked a per-template "Save This Template" button.
     // When present, this is the filename of the template that was explicitly saved.
