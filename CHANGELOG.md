@@ -12,16 +12,16 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.5 - IN PROGRESS
-✨ `Enhancement` - Updated logic<br>
 🎉 `New Feature` - Supported TAK Clients can be limited to selected agencies (#231)<br>
+✨ `Enhancement` - Updated logic<br>
 ✨ `Enhancement` - Updated wording<br>
 ✨ `Enhancement` - Agencies get a permanent ID stamped on users and admin groups (#230)<br>
+✨ `Enhancement` - Users on a template carry its colour override as agency colour (#230)<br>
+✨ `Enhancement` - Quick Point Dropper now installs over the CloudTAK API only<br>
 🐛 `Bug Fix` - Agency colour changes now update existing users (#230)<br>
 🐛 `Bug Fix` - County edits on State/Federal agencies no longer change other agencies (#235)<br>
 🐛 `Bug Fix` - Agency State dropdown now has separate USA and FED values (#237)<br>
-✨ `Enhancement` - Users on a template carry its colour override as agency colour (#230)<br>
 🐛 `Bug Fix` - Marketplace "no CloudTAK checkout" error now names the host searched (#238)<br>
-✨ `Enhancement` - Quick Point Dropper now installs over the CloudTAK API only<br>
 🐛 `Bug Fix` - Fixes failed admin group rename dropping agency admins' access (#236)<br>
 
 ### v2.1.4 - 12/3/26
