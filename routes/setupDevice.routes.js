@@ -9,6 +9,13 @@ const auditSvc = require("../services/auditLog.service");
 const enrollmentPkg = require("../services/enrollmentPackage.service");
 const customClientsSvc = require("../services/customTakClients.service");
 const settingsSvc = require("../services/settings.service");
+const clientVisibility = require("../services/clientVisibility.service");
+
+const NOT_AVAILABLE_TO_AGENCY = "This client is not available to your agency.";
+
+function viewerOf(user) {
+  return clientVisibility.viewerFor(user, user && user.localUser);
+}
 
 function requireLoggedIn(req, res) {
   const u = req.authentikUser;
@@ -50,19 +57,19 @@ router.post("/enroll-qr", async (req, res) => {
 
     const isItak = req.body && String(req.body.app || "").toLowerCase() === "itak";
 
-    // Optional: which admin-defined custom client asked (only used for the audit log).
+    // Optional: which admin-defined custom client asked. It must be visible to this
+    // user (Off, or Selected Agencies without the user's agency → 403).
     let customClient = null;
     const customId = String((req.body && req.body.customClientId) || "").trim().toLowerCase();
     if (customId) {
-      try {
-        const cfg = settingsSvc.getSettings();
-        customClient =
-          customClientsSvc
-            .normalizeCustomClients(cfg && cfg[customClientsSvc.SETTINGS_KEY])
-            .find((c) => c.id === customId && c.enabled) || null;
-      } catch (_) {
-        customClient = null;
+      const cfg = settingsSvc.getSettings() || {};
+      if (!clientVisibility.isClientVisibleTo(cfg, "custom:" + customId, viewerOf(user))) {
+        return res.status(403).json({ ok: false, error: NOT_AVAILABLE_TO_AGENCY });
       }
+      customClient =
+        customClientsSvc
+          .normalizeCustomClients(cfg[customClientsSvc.SETTINGS_KEY])
+          .find((c) => c.id === customId) || null;
     }
 
     const { identifier, key, expiresAt } =
@@ -190,6 +197,11 @@ router.get("/data-package", async (req, res) => {
         error:
           "Data Package is not available. Enable it in Supported TAK Clients after SSH Generate Key + Handshake succeeds with sudo (privileged) access.",
       });
+    }
+    if (
+      !clientVisibility.isClientVisibleTo(settingsSvc.getSettings() || {}, "data_package", viewerOf(user))
+    ) {
+      return res.status(403).json({ ok: false, error: NOT_AVAILABLE_TO_AGENCY });
     }
 
     let prefs = { callsign: "", teamLabel: "", roleLabel: "" };

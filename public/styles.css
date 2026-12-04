@@ -3813,6 +3813,96 @@ a.settings-hub-card:visited {
   cursor: not-allowed;
 }
 
+/* Supported TAK Clients: Off / Selected / All selector (replaces the on/off toggle) */
+.settings-client-mode {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.settings-client-mode .settings-client-mode-btn {
+  border: none;
+  border-radius: 0;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  background: transparent;
+  color: var(--text);
+}
+
+.settings-client-mode .settings-client-mode-btn + .settings-client-mode-btn {
+  border-left: 1px solid var(--line);
+}
+
+.settings-client-mode .settings-client-mode-btn:focus-visible {
+  outline: 2px solid var(--btn);
+  outline-offset: -2px;
+}
+
+.settings-client-mode .settings-client-mode-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Same red/green as .settings-toggle; amber keeps dark text for contrast in both themes. */
+.settings-client-mode .settings-client-mode-btn.is-off-opt.active {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.settings-client-mode .settings-client-mode-btn.is-selected-opt.active {
+  background: #f59e0b;
+  color: #1f2937;
+}
+
+.settings-client-mode .settings-client-mode-btn.is-all-opt.active {
+  background: #22c55e;
+  color: #ffffff;
+}
+
+.settings-client-agencies {
+  margin: 0.35rem 0 0.5rem 2.6rem;
+  min-width: 0;
+}
+
+.settings-client-agencies .ma-multiselect-summary {
+  overflow-wrap: anywhere;
+}
+
+.settings-client-agencies-empty {
+  margin: 0.35rem 0 0;
+  color: var(--warning, #c2410c);
+}
+
+@media (max-width: 640px) {
+  .settings-allowed-client-row {
+    flex-wrap: wrap;
+  }
+
+  .settings-allowed-client-row .settings-client-mode {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .settings-allowed-client-row .settings-client-mode .settings-client-mode-btn {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+
+  .settings-client-agencies {
+    margin-left: 0;
+  }
+
+  .settings-client-agencies .ma-multiselect-wrap {
+    max-width: none;
+  }
+}
+
 .settings-atak-apk-actions {
   display: inline-flex;
   align-items: center;

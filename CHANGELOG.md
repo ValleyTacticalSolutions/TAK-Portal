@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.5 - IN PROGRESS
+🎉 `New Feature` - Supported TAK Clients can be limited to selected agencies (#231)<br>
+✨ `Enhancement` - Updated wording<br>
 
 ### v2.1.4 - 12/3/26
 🐛 `Bug Fix` - Fixes tak.gov plugin downloads failing for linked accounts (#222)<br>

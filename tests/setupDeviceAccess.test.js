@@ -171,6 +171,75 @@ function response() {
   );
   assert.strictEqual(errorRes.statusCode, 200);
 
+  // Custom client enroll QR honors Selected Agencies (TAK-Portal #231).
+  {
+    const qrSvc = require("../services/qr.service");
+    const tokensSvc = require("../services/authentikTokens.service");
+    const auditSvc = require("../services/auditLog.service");
+    const settingsSvc = require("../services/settings.service");
+    const accessSvc = require("../services/access.service");
+    const saved = {
+      getTakUrl: qrSvc.getTakUrl,
+      buildEnrollUrl: qrSvc.buildEnrollUrl,
+      generateDisplayQrDataUrl: qrSvc.generateDisplayQrDataUrl,
+      getTakHost: qrSvc.getTakHost,
+      appPw: tokensSvc.getOrCreateEnrollmentAppPassword,
+      audit: auditSvc.auditFromRequest,
+      getSettings: settingsSvc.getSettings,
+      resolve: accessSvc.resolveAgencySuffixFromUser,
+    };
+    qrSvc.getTakUrl = () => "https://tak.example:8443";
+    qrSvc.getTakHost = () => "tak.example";
+    qrSvc.buildEnrollUrl = () => "tak://enroll";
+    qrSvc.generateDisplayQrDataUrl = async () => "data:image/png;base64,qq";
+    tokensSvc.getOrCreateEnrollmentAppPassword = async () => ({ identifier: "id", key: "k", expiresAt: null });
+    auditSvc.auditFromRequest = () => {};
+    settingsSvc.getSettings = () => ({
+      CUSTOM_TAK_CLIENTS: JSON.stringify([
+        { id: "csel", name: "Mesh", platform: "android", downloadUrl: "https://m.example/x.apk", enabled: "selected" },
+      ]),
+      ALLOWED_CLIENT_AGENCIES: JSON.stringify({ "custom:csel": ["abc"] }),
+    });
+    const agencyOf = { active: "abc" };
+    accessSvc.resolveAgencySuffixFromUser = (u) => agencyOf[u && u.username] || "";
+    try {
+      const enroll = getRouteHandler("post", "/enroll-qr");
+      async function call(authentikUser, customClientId) {
+        const res = response();
+        await enroll({ authentikUser, body: { customClientId } }, res);
+        return res;
+      }
+      agencyOf.active = "xyz";
+      const outside = await call({ uid: "active", username: "active" }, "csel");
+      assert.strictEqual(outside.statusCode, 403, "user outside the selected agencies is refused");
+      assert.strictEqual(outside.body.ok, false);
+
+      agencyOf.active = "abc";
+      const inside = await call({ uid: "active", username: "active" }, "csel");
+      assert.strictEqual(inside.statusCode, 200, "user inside the selected agencies gets the QR");
+      assert.strictEqual(inside.body.ok, true);
+
+      agencyOf.active = "xyz";
+      const admin = await call({ uid: "active", username: "active", isGlobalAdmin: true }, "csel");
+      assert.strictEqual(admin.statusCode, 200, "global admin sees Selected clients");
+
+      const unknown = await call({ uid: "active", username: "active" }, "nope");
+      assert.strictEqual(unknown.statusCode, 403, "unknown custom client fails closed");
+
+      const plain = await call({ uid: "active", username: "active" }, "");
+      assert.strictEqual(plain.statusCode, 200, "plain enroll QR is not agency-gated");
+    } finally {
+      qrSvc.getTakUrl = saved.getTakUrl;
+      qrSvc.getTakHost = saved.getTakHost;
+      qrSvc.buildEnrollUrl = saved.buildEnrollUrl;
+      qrSvc.generateDisplayQrDataUrl = saved.generateDisplayQrDataUrl;
+      tokensSvc.getOrCreateEnrollmentAppPassword = saved.appPw;
+      auditSvc.auditFromRequest = saved.audit;
+      settingsSvc.getSettings = saved.getSettings;
+      accessSvc.resolveAgencySuffixFromUser = saved.resolve;
+    }
+  }
+
   const setupView = fs.readFileSync(path.join(__dirname, "..", "views", "setup-my-device.ejs"), "utf8");
   assert.ok(!/<strong>\$\{CURRENT_USERNAME\}<\/strong>/.test(setupView), "CURRENT_USERNAME must be escaped before innerHTML");
   assert.ok(setupView.includes("<strong>${escapeHtml(CURRENT_USERNAME)}</strong>"));

@@ -43,6 +43,20 @@ assert.strictEqual(
   svc.MAX_CLIENTS
 );
 assert.deepStrictEqual(svc.enabledForPlatform([{ name: "a", platform: "pc", enabled: false }, { name: "b", platform: "pc" }], "pc").map((c) => c.name), ["b"]);
+// Selected Agencies is kept as "selected" (toBool would turn it into true and show it to everyone).
+const modes = svc.normalizeCustomClients([
+  { name: "s", platform: "pc", enabled: "selected" },
+  { name: "S", platform: "pc", enabled: " Selected " },
+  { name: "t", platform: "pc", enabled: "true" },
+  { name: "f", platform: "pc", enabled: "false" },
+  { name: "d", platform: "pc" },
+]);
+assert.deepStrictEqual(modes.map((c) => c.enabled), ["selected", "selected", true, false, true]);
+assert.deepStrictEqual(
+  svc.enabledForPlatform([{ name: "s", platform: "pc", enabled: "selected" }, { name: "f", platform: "pc", enabled: false }], "pc").map((c) => c.name),
+  ["s"],
+  "Selected clients are not Off"
+);
 
 // --- Open In App url ---
 assert.strictEqual(
@@ -97,6 +111,22 @@ assert.strictEqual(svc.normalizeCustomClients([{ name: "L", platform: "android",
 assert.ok(svc.ALLOWED_FILE_EXT.test("a.apk") && svc.ALLOWED_FILE_EXT.test("a.IPA") && !svc.ALLOWED_FILE_EXT.test("a.html") && !svc.ALLOWED_FILE_EXT.test("a.js"));
 assert.strictEqual(svc.getFileForDownload("../etc", up), null);
 assert.strictEqual(svc.getFileForDownload("0123456789abcdef", up), null, "missing file on disk");
+{
+  // Public download serves a Selected client's file (no user to check) but never an Off one.
+  const filesDir = path.join(root, "data", "custom-clients");
+  const fid = "fedcba9876543210";
+  const fp = path.join(filesDir, fid);
+  fs.mkdirSync(filesDir, { recursive: true });
+  fs.writeFileSync(fp, "x");
+  try {
+    const mk = (enabled) => [{ name: "F", platform: "android", downloadUrl: "/api/custom-clients/file/" + fid, fileName: "f.apk", enabled }];
+    assert.ok(svc.getFileForDownload(fid, mk("selected")), "Selected client file downloads");
+    assert.ok(svc.getFileForDownload(fid, mk(true)), "All client file downloads");
+    assert.strictEqual(svc.getFileForDownload(fid, mk(false)), null, "Off client file does not");
+  } finally {
+    fs.unlinkSync(fp);
+  }
+}
 assert.ok(/custom-clients\/file\/:id/.test(server) && /pruneUnreferencedFiles/.test(server), "download route and pruning wired");
 assert.ok(/\/api\/settings\/custom-clients"[\s\S]{0,120}requirePermission\("page\.settings"\)/.test(server), "upload route is admin only");
 assert.ok(settings.includes('id="ccUpload"') && settings.includes("/api/settings/custom-clients/upload"), "editor has file upload");
@@ -107,7 +137,7 @@ assert.ok(!/id="customClientsList"|Custom Clients <%-/.test(settings), "no separ
 assert.strictEqual((settings.match(/const customDef = customById\(appId\)/g) || []).length, 4, "custom rows render in each platform block");
 assert.ok(settings.includes('"custom:" + c.id') && settings.includes("custom: customDef"), "custom rows use the same star/order ids");
 const rowTpl = settings.slice(settings.indexOf("renderAllowedClientApp(opts)") === -1 ? settings.indexOf("function renderAllowedClientApp") : settings.indexOf("function renderAllowedClientApp"));
-assert.ok(rowTpl.includes("data-allowed-client-star") && rowTpl.includes("settings-allowed-client-grip") && rowTpl.includes("data-settings-bool-toggle"), "same handle, star and toggle");
+assert.ok(rowTpl.includes("data-allowed-client-star") && rowTpl.includes("settings-allowed-client-grip") && rowTpl.includes("data-client-mode"), "same handle, star and Off/Selected/All selector");
 assert.ok(rowTpl.includes("data-custom-client-edit") && rowTpl.includes("data-custom-client-remove"), "custom rows have Edit and Remove");
 assert.ok(!/Up<\/|"Down"|btn\("Up"/.test(settings), "no Up/Down buttons, the handle moves them");
 

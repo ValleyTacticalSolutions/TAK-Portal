@@ -53,9 +53,10 @@ function isPrivilegedSshReady(settings) {
   return !!takSshSvc.isPrivilegedSshReady(settings);
 }
 
+/** Data Package is on for someone (All or Selected Agencies). Per-user checks use clientVisibility.isClientVisibleTo. */
 function isDataPackageEnabled(settings) {
   const cfg = settings || settingsSvc.getSettings() || {};
-  return String(cfg.ALLOWED_CLIENT_DATA_PACKAGE || "").trim().toLowerCase() === "true";
+  return require("./clientVisibility.service").clientMode(cfg, "data_package") !== "off";
 }
 
 function isDataPackageAvailable(settings) {

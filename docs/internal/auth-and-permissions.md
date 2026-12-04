@@ -49,6 +49,8 @@ Overrides live in Postgres `permission_overrides`, read via `pgCache.caches.perm
 
 Route use: `requirePermission("page.x")` in `server.js` returns 403 JSON for `/api/*` and renders `access-denied` otherwise. In views use `perm('page.x')` (set in `res.locals`).
 
+Setup My Device client cards are also agency-scoped (Off / Selected Agencies / All Agencies), with the signed-in download/enroll endpoints enforcing it: see users-agencies-groups.md, "Supported TAK Clients per agency".
+
 **Agency scoping is separate from permissions.** Having `page.users` does not mean access to every agency's users: agency admins are limited by `allowedAgencySuffixes` inside route/service code (`accessSvc`). When adding an endpoint that reads or mutates users, groups or agencies, enforce both the page permission and the agency scope.
 
 ## Public / unauthenticated surface

@@ -109,7 +109,11 @@ function normalizeClient(raw) {
     urlScheme:
       platform === "ios" || platform === "android" ? cleanUrlScheme(raw.urlScheme) : "",
     instructions: cleanText(raw.instructions, 1000),
-    enabled: toBool(raw.enabled, true),
+    // true = All Agencies, false = Off, "selected" = Selected Agencies (clientVisibility.service.js).
+    enabled:
+      String(raw.enabled == null ? "" : raw.enabled).trim().toLowerCase() === "selected"
+        ? "selected"
+        : toBool(raw.enabled, true),
   };
 }
 
@@ -145,10 +149,13 @@ function serializeCustomClients(input) {
   return JSON.stringify(normalizeCustomClients(input));
 }
 
-/** Enabled clients for one platform, in the admin's order. */
+/**
+ * Clients for one platform that are not Off (All or Selected Agencies), in the admin's order.
+ * Not per-user: use clientVisibility.isClientVisibleTo for what a user may see.
+ */
 function enabledForPlatform(clients, platform) {
   return normalizeCustomClients(clients).filter(
-    (c) => c.enabled && c.platform === platform
+    (c) => c.enabled !== false && c.platform === platform
   );
 }
 
@@ -191,7 +198,10 @@ function saveUploadedFile(tempPath, originalName) {
 function getFileForDownload(fileId, clients) {
   if (!/^[a-f0-9]{16}$/.test(String(fileId || ""))) return null;
   const url = FILE_URL_PREFIX + fileId;
-  const client = normalizeCustomClients(clients).find((c) => c.enabled && c.downloadUrl === url);
+  // Public path (no user to check): serves the file unless the client is Off.
+  const client = normalizeCustomClients(clients).find(
+    (c) => c.enabled !== false && c.downloadUrl === url
+  );
   if (!client) return null;
   const filePath = resolveInside(FILES_DIR, fileId);
   if (!fs.existsSync(filePath)) return null;

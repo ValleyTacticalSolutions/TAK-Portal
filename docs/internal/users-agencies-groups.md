@@ -73,6 +73,18 @@ Public flow, no login:
 
 The `/request-access/...` URL prefix is deliberate: Caddy's public bypass matches it. Do not move these routes.
 
+## Supported TAK Clients per agency (Off / Selected Agencies / All Agencies)
+
+Settings → Supported TAK Clients gives every client row (built-in and custom) a three-way selector. It controls which cards a user sees on Setup My Device. It does **not** gate Live Map or CloudTAK access themselves (map permissions are separate).
+
+- **Stored values.** Built-in keys (`ALLOWED_CLIENT_*`, `SHOW_ITAK_LINKS`): `"true"` = All, `"false"` = Off, `"selected"` = Selected. Unset keeps the per-client default. Custom clients: `enabled` is `true`, `false` or `"selected"` in `CUSTOM_TAK_CLIENTS` (`normalizeClient()` keeps `"selected"`).
+- **Agency lists.** One setting, `ALLOWED_CLIENT_AGENCIES`: JSON object, appId (`atak`, `custom:c1a2b3`) → agency **suffixes**. Lists survive switching to Off/All. The settings POST runs `normalizeAgencyLists()` (drops removed custom clients and suffixes that are not an agency; skipped when the agency cache is empty). Token rename (`renameAgencyUsernameToken`) and `deleteAgency` call `cascadeAgencyRename` / `cascadeAgencyDelete`. In backups. When agencies get a permanent ID column, switch the lists to IDs.
+- **One helper, `services/clientVisibility.service.js`.** `clientMode()` (Selected with an empty list → Off), `isClientVisibleTo(settings, appId, { agencySuffix, isGlobalAdmin })`, `visibleClientsFor()`, `viewerFor(authUser, localUser)` (home agency via `resolveAgencySuffixFromUser`). Every reader goes through it: an old-style `=== "true"` or truthy `enabled` check would show a `"selected"` client to everyone (fail open). `tests/clientVisibility.test.js` greps for raw checks.
+- **Who sees what.** All → everyone. Off → no one, global admins included. Selected → global admins, plus users whose home agency is listed. Agency and multi-agency admins follow their home agency. No agency (integration accounts) → fail closed.
+- **Enforced server-side** on the signed-in endpoints: custom client enroll QR (`POST /api/setup-my-device/enroll-qr` with `customClientId`, 403), Data Package (`GET /api/setup-my-device/data-package`, 403), ATAK APK (`GET /api/atak/download`, 403). **Not** on public paths (`/api/custom-clients/file/:id` serves any client that is not Off, `/public/atak.apk`, the TAK Beacon redirect): no user there, and mutual-aid packets use them.
+- **Setup My Device** gets `clientVisibility` (array of appIds) from `app.get("/setup-my-device")`; a missing list shows nothing. Extra conditions stay in the view (Live Map needs `LIVE_MAP_ENABLED`, CloudTAK a URL, Data Package privileged SSH). A hidden recommended client shows no star.
+- **Settings UI.** `renderAllowedClientApp()` draws `.settings-client-mode` (`role="radiogroup"`, `data-client-mode`, hidden `data-client-mode-input`). Selected shows `[data-client-agencies]` with `ManagedAgenciesPicker` (`inputName: ""` so checkboxes don't post, `filteredClear`, `summaryMax`). Picks update `#allowedClientAgenciesJson` and the normal debounced autosave. Custom rows get the mode through the `settings-client-mode-change` event.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
@@ -81,6 +93,8 @@ The `/request-access/...` URL prefix is deliberate: Caddy's public bypass matche
 | Created user has no groups in TAK | username failed TAK rules, or template group names don't exist in Authentik | check template groups and `resolveSyncedAuthentikGroupPks` |
 | Request approval hangs | outbox row for `create_user` stuck | [directory-sync.md](directory-sync.md) |
 | Agency admin can't edit a user | user's agency inferred wrong | `resolveAgencySuffixFromUser`, enable shadow compare |
+| Client card missing on Setup My Device for a user | Client is Selected Agencies and the user's home agency is not listed, the list is empty (behaves as Off), or the user has no agency | Settings → Supported TAK Clients: add the agency. Global admins see every Selected client, so an admin seeing it proves nothing for a user |
+| Client hidden from everyone after picking Selected | Selected with no agencies checked behaves as Off | Check at least one agency |
 | Deleted user still in CloudTAK | no token or `CLOUDTAK_USER_SYNC` off | `cloudtakUserSync.service.js` logs |
 | Second `authentik-…-AgencyAdmin` group after the admin group was renamed in Authentik | before #230 lookup was by name only | groups stamped with `agency_id` are now found by id and renamed back; an unstamped one is stamped by the `[agency-id-backfill]` job or the next agency Save |
 | User's `agency_color` stale after an agency colour change | before #230 the colour route never touched users | colour route now updates users; existing drift is fixed by the backfill job (`[agency-id-backfill] updated N users`) |
@@ -88,4 +102,4 @@ The `/request-access/...` URL prefix is deliberate: Caddy's public bypass matche
 
 ## Where the code lives
 
-`services/users.service.js`, `groups.service.js`, `agencies.service.js`, `agencyAdminGroup.service.js`, `agencyColorPropagate.service.js`, `agencyIdentityBackfill.service.js`, `access.service.js`, `templates.service.js`, `regions.service.js`, `agencyTypes.service.js`, `userRequests.service.js` (+ `.store.js`), `autoCreate*.service.js`, `routes/users.routes.js`, `agencies.routes.js`, `groups.routes.js`, `templates.routes.js`, `regions.routes.js`, `userRequests.routes.js`, `passwordPolicy.service.js`, `preferencePackage.service.js` (ATAK pref/QR), tests `users.*`, `agency*` (`agencyIdentity.test.js` for the id/stamp/colour/backfill), `userRequests*`.
+`services/users.service.js`, `groups.service.js`, `agencies.service.js`, `agencyAdminGroup.service.js`, `agencyColorPropagate.service.js`, `agencyIdentityBackfill.service.js`, `access.service.js`, `templates.service.js`, `regions.service.js`, `agencyTypes.service.js`, `userRequests.service.js` (+ `.store.js`), `autoCreate*.service.js`, `routes/users.routes.js`, `agencies.routes.js`, `groups.routes.js`, `templates.routes.js`, `regions.routes.js`, `userRequests.routes.js`, `passwordPolicy.service.js`, `preferencePackage.service.js` (ATAK pref/QR), `clientVisibility.service.js` (Supported TAK Clients per agency), tests `users.*`, `agency*` (`agencyIdentity.test.js` for the id/stamp/colour/backfill), `userRequests*`.

@@ -88,7 +88,8 @@
     const clearBtn = root.querySelector(".ma-multiselect-clear");
     const summary = root.querySelector(".ma-multiselect-summary");
     const menu = dropdown ? dropdown.querySelector(".filter-menu") : null;
-    const inputName = opts.inputName || "managedAgencySuffix";
+    // "" renders unnamed checkboxes (inside an autosaving form they must not post).
+    const inputName = opts.inputName != null ? String(opts.inputName) : "managedAgencySuffix";
 
     let agencies = [];
     let selected = new Set();
@@ -234,7 +235,12 @@
         const homeLabel = homeAgency ? formatSummaryLabel(homeAgency) : home.toUpperCase();
         parts.push("Includes home agency " + homeLabel);
       }
-      if (labels.length) {
+      const max = Number(opts.summaryMax) || 0;
+      if (labels.length && max > 0 && !home) {
+        // Compact form: "5 agencies: ABC, DEF, …"
+        const shown = labels.slice(0, max).join(", ") + (labels.length > max ? ", …" : "");
+        parts.push(labels.length + " agenc" + (labels.length === 1 ? "y" : "ies") + ": " + shown);
+      } else if (labels.length) {
         parts.push(home ? "Additional: " + labels.join(", ") : "Selected: " + labels.join(", "));
       } else if (home) {
         parts.push("No additional agencies selected.");
@@ -260,9 +266,9 @@
             const checked = selected.has(sfx) ? " checked" : "";
             return (
               '<label class="filter-option">' +
-              '<input type="checkbox" class="ma-multiselect-cb" name="' +
-              esc(inputName) +
-              '" value="' +
+              '<input type="checkbox" class="ma-multiselect-cb"' +
+              (inputName ? ' name="' + esc(inputName) + '"' : "") +
+              ' value="' +
               esc(sfx) +
               '"' +
               checked +
@@ -346,7 +352,20 @@
 
     if (clearBtn) {
       clearBtn.addEventListener("click", function () {
-        selected.clear();
+        const needle = String(search?.value || "").trim().toLowerCase();
+        if (opts.filteredClear && needle) {
+          // Clear only the agencies the search shows, like Select all.
+          sortedAgencies().forEach(function (a) {
+            const name = String(a?.name || "").toLowerCase();
+            const sfx = String(a?.suffix || "").trim().toLowerCase();
+            const abbr = String(a?.groupPrefix || "").toLowerCase();
+            if (name.includes(needle) || sfx.includes(needle) || abbr.includes(needle)) {
+              selected.delete(sfx);
+            }
+          });
+        } else {
+          selected.clear();
+        }
         renderList();
         notifyChange();
       });
