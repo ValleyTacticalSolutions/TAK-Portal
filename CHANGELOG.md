@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Agencies get a permanent ID stamped on users and admin groups (#230)<br>
 🐛 `Bug Fix` - Agency colour changes now update existing users (#230)<br>
 🐛 `Bug Fix` - County edits on State/Federal agencies no longer change other agencies (#235)<br>
+🐛 `Bug Fix` - Agency State dropdown now has separate USA and FED values (#237)<br>
 ✨ `Enhancement` - Users on a template carry its colour override as agency colour (#230)<br>
 🐛 `Bug Fix` - Marketplace "no CloudTAK checkout" error now names the host searched (#238)<br>
 ✨ `Enhancement` - Quick Point Dropper now installs over the CloudTAK API only<br>
