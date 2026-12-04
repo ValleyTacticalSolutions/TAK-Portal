@@ -3873,6 +3873,21 @@ a.settings-hub-card:visited {
   overflow-wrap: anywhere;
 }
 
+/* Full-width dropdown in the standard input colors (follows light/dark), not the blue .btn. */
+.settings-client-agencies .ma-multiselect-wrap {
+  max-width: none;
+  width: 100%;
+}
+
+.settings-client-agencies .ma-multiselect .filter-toggle {
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  font-weight: 400;
+  padding: 10px 12px;
+}
+
 .settings-client-agencies-empty {
   margin: 0.35rem 0 0;
   color: var(--warning, #c2410c);

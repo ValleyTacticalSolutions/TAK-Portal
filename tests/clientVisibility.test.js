@@ -264,4 +264,12 @@ assert.ok(read("services", "backup", "catalog.js").includes('"ALLOWED_CLIENT_AGE
   assert.ok(/\.settings-client-mode \.settings-client-mode-btn\s*\{[^}]*min-height: 44px/.test(css), "44px tap targets on phones");
 }
 
+{
+  const css = fs.readFileSync(path.join(__dirname, "..", "public", "styles.css"), "utf8");
+  const m = css.match(/\.settings-client-agencies \.ma-multiselect \.filter-toggle\s*\{([^}]*)\}/);
+  assert.ok(m, "agency dropdown button has its own style");
+  assert.ok(/background: var\(--input-bg\)/.test(m[1]) && /color: var\(--text\)/.test(m[1]), "uses theme input colors, not blue");
+  assert.ok(/\.settings-client-agencies \.ma-multiselect-wrap\s*\{[^}]*max-width: none/.test(css), "full width");
+}
+
 console.log("clientVisibility tests passed");
