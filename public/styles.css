@@ -3348,13 +3348,52 @@ a.settings-hub-card:visited {
   display: block;
   width: 100%;
 }
-.ma-multiselect .filter-toggle {
-  width: 100%;
-  text-align: left;
+.ma-multiselect .ma-multiselect-toggle {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.ma-multiselect .ma-multiselect-toggle::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s ease;
+}
+.ma-multiselect.open .ma-multiselect-toggle::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+.ma-multiselect .ma-multiselect-toggle:hover {
+  filter: none;
+  background: var(--hover);
+}
+.ma-multiselect .ma-multiselect-toggle:focus,
+.ma-multiselect.open .ma-multiselect-toggle {
+  border-color: var(--btn);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--btn) 22%, transparent);
+  outline: none;
 }
 .ma-multiselect .filter-menu,
 .ma-multiselect-menu {
@@ -3392,12 +3431,12 @@ a.settings-hub-card:visited {
 .ma-multiselect-search {
   width: 100%;
   box-sizing: border-box;
-  padding: 6px 10px;
+  padding: 9px 10px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--input-bg);
-  color: inherit;
-  font-size: 13px;
+  color: var(--text);
+  font-size: 14px;
 }
 .ma-multiselect-list {
   max-height: 200px;
@@ -3412,8 +3451,9 @@ a.settings-hub-card:visited {
   flex-direction: row;
   align-items: center;
   gap: 10px;
-  padding: 6px 10px;
-  font-size: 13px;
+  padding: 9px 10px;
+  font-size: 14px;
+  color: var(--text);
   cursor: pointer;
   border-radius: 6px;
 }
@@ -3436,12 +3476,18 @@ a.settings-hub-card:visited {
 }
 .ma-multiselect-actions {
   display: flex;
-  gap: 10px;
+  gap: 14px;
   flex-shrink: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
 }
 .ma-multiselect-actions .link-btn {
-  padding: 4px 0;
-  font-size: 12px;
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 600;
+  background: none;
+  box-shadow: none;
+  color: var(--accent);
 }
 .ma-multiselect-summary {
   font-size: 0.88rem;
@@ -3873,19 +3919,9 @@ a.settings-hub-card:visited {
   overflow-wrap: anywhere;
 }
 
-/* Full-width dropdown in the standard input colors (follows light/dark), not the blue .btn. */
 .settings-client-agencies .ma-multiselect-wrap {
   max-width: none;
   width: 100%;
-}
-
-.settings-client-agencies .ma-multiselect .filter-toggle {
-  background: var(--input-bg);
-  color: var(--text);
-  border: 1px solid var(--line);
-  box-shadow: none;
-  font-weight: 400;
-  padding: 10px 12px;
 }
 
 .settings-client-agencies-empty {

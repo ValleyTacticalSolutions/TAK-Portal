@@ -266,10 +266,14 @@ assert.ok(read("services", "backup", "catalog.js").includes('"ALLOWED_CLIENT_AGE
 
 {
   const css = fs.readFileSync(path.join(__dirname, "..", "public", "styles.css"), "utf8");
-  const m = css.match(/\.settings-client-agencies \.ma-multiselect \.filter-toggle\s*\{([^}]*)\}/);
-  assert.ok(m, "agency dropdown button has its own style");
+  const m = css.match(/\.ma-multiselect \.ma-multiselect-toggle\s*\{([^}]*)\}/);
+  assert.ok(m, "shared agency dropdown toggle has its own style (Settings, Users, Access Control)");
   assert.ok(/background: var\(--input-bg\)/.test(m[1]) && /color: var\(--text\)/.test(m[1]), "uses theme input colors, not blue");
-  assert.ok(/\.settings-client-agencies \.ma-multiselect-wrap\s*\{[^}]*max-width: none/.test(css), "full width");
+  assert.ok(/min-height: 4\dpx/.test(m[1]), "comfortable tap height");
+  assert.ok(/\.ma-multiselect \.ma-multiselect-toggle::after\s*\{[^}]*border-bottom/.test(css), "CSS chevron");
+  assert.ok(/\.settings-client-agencies \.ma-multiselect-wrap\s*\{[^}]*max-width: none/.test(css), "full width in Settings");
+  const js = fs.readFileSync(path.join(__dirname, "..", "public", "managed-agencies-picker.js"), "utf8");
+  assert.ok(!js.includes("▾"), "arrow comes from CSS, not the label text");
 }
 
 console.log("clientVisibility tests passed");

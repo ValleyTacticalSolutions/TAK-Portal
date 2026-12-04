@@ -218,8 +218,8 @@
       if (!toggle) return;
       const n = selected.size;
       toggle.textContent = n
-        ? n + " agenc" + (n === 1 ? "y" : "ies") + " selected ▾"
-        : "Select agencies ▾";
+        ? n + " agenc" + (n === 1 ? "y" : "ies") + " selected"
+        : "Select agencies";
     }
 
     function updateSummary() {
