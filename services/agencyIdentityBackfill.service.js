@@ -16,6 +16,7 @@ const settingsSvc = require("./settings.service");
 const authentikOutbox = require("./authentikOutbox.service");
 const directoryRepo = require("./directoryRepo.service");
 const pgCache = require("./pgCache");
+const agencyColorSvc = require("./agencyColorPropagate.service");
 
 const MIGRATION_FLAG = "AGENCY_ID_BACKFILL";
 const USERS_PER_TICK = 200;
@@ -44,9 +45,17 @@ function expectedAgencyAttributes(agency) {
 }
 
 /** Full merged attributes, or null when the user already matches. */
-function mergeAgencyAttributes(attributes, agency) {
+function mergeAgencyAttributes(attributes, agency, overrides) {
   const attrs = attributes && typeof attributes === "object" ? attributes : {};
   const want = expectedAgencyAttributes(agency);
+  // Users on a template with a colour override keep the override.
+  if (want.agency_color) {
+    want.agency_color = agencyColorSvc.effectiveAgencyColor(
+      want.agency_color,
+      attrs.current_template,
+      overrides
+    );
+  }
   let changed = false;
   for (const [k, v] of Object.entries(want)) {
     if (String(attrs[k] ?? "") !== v) changed = true;
@@ -87,7 +96,8 @@ async function listUsersNeedingRefresh(agency, limit) {
          ($2::text IS NOT NULL AND COALESCE(u.attributes->>'agency_id', '') <> $2)
          OR ($3::text IS NOT NULL AND COALESCE(u.attributes->>'agency_name', '') <> $3)
          OR ($4::text IS NOT NULL AND COALESCE(u.attributes->>'agency_abbreviation', '') <> $4)
-         OR ($5::text IS NOT NULL AND COALESCE(u.attributes->>'agency_color', '') <> $5)
+         OR ($5::text IS NOT NULL AND COALESCE(u.attributes->>'agency_color', '') <>
+              COALESCE($7::jsonb ->> lower(btrim(COALESCE(NULLIF(btrim(u.current_template), ''), u.attributes->>'current_template', ''))), $5))
        )
        AND NOT EXISTS (
          SELECT 1 FROM authentik_outbox o WHERE o.entity_id = u.id
@@ -101,13 +111,18 @@ async function listUsersNeedingRefresh(agency, limit) {
       want.agency_abbreviation || null,
       want.agency_color || null,
       Math.max(1, Number(limit) || 1),
+      JSON.stringify(agencyColorSvc.templateColorOverrides(sfx)),
     ]
   );
   return r.rows;
 }
 
 async function refreshUser(row, agency) {
-  const attrs = mergeAgencyAttributes(row.attributes, agency);
+  const attrs = mergeAgencyAttributes(
+    row.attributes,
+    agency,
+    agencyColorSvc.templateColorOverrides(agency?.suffix)
+  );
   if (!attrs) return false;
   await db.withTransaction(async (c) => {
     await directoryRepo.updateLocalUser(row.id, { attributes: attrs }, c);

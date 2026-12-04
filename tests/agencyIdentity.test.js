@@ -260,7 +260,7 @@ function response() {
       fn({
         query: async (sql, params) => {
           colourSql.push({ sql, params });
-          if (/UPDATE users SET\s+agency_color/.test(sql)) return { rows: [userRow] };
+          if (/UPDATE users u SET\s+agency_color/.test(sql)) return { rows: [userRow] };
           return { rows: [] };
         },
       });
@@ -284,7 +284,7 @@ function response() {
       "full merged attributes are sent, not agency_color alone"
     );
     assert.match(colourSql[0].sql, /lower\(agency\) = \$2/);
-    assert.deepStrictEqual(colourSql[0].params, ["Red", "pd"]);
+    assert.deepStrictEqual(colourSql[0].params, ["Red", "pd", "{}"]);
     assert.strictEqual(res.body.usersUpdated, 1);
     queued.length = 0;
 

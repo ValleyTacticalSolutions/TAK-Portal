@@ -1169,22 +1169,31 @@ async function updateUsersAgencySuffixColumn(oldSuffix, newSuffix, agencyId) {
  * transaction client so the outbox rows go in with it. Returns the full
  * merged attributes per user (Authentik replaces the attributes map).
  */
-async function updateUsersAgencyColorColumn(agencySuffix, color, client) {
+async function updateUsersAgencyColorColumn(agencySuffix, color, client, overrides) {
   const sfx = String(agencySuffix || "").trim().toLowerCase();
   const c = String(color || "").trim();
   if (!sfx || !c) return [];
   const q = client || db;
+  // Users on a template with a colour override keep the override; everyone
+  // else (including Manual Group Selection) gets the agency colour.
   const r = await q.query(
-    `UPDATE users SET
-       agency_color = $1,
-       attributes = jsonb_set(COALESCE(attributes, '{}'::jsonb), '{agency_color}', to_jsonb($1::text), true),
+    `UPDATE users u SET
+       agency_color = t.c,
+       attributes = jsonb_set(COALESCE(u.attributes, '{}'::jsonb), '{agency_color}', to_jsonb(t.c), true),
        sync_status = 'pending',
        updated_at = now()
-     WHERE pending_delete = false
-       AND lower(agency) = $2
-       AND COALESCE(attributes->>'agency_color', '') <> $1
-     RETURNING id, authentik_pk, username, attributes`,
-    [c, sfx]
+     FROM (
+       SELECT id, COALESCE(
+                $3::jsonb ->> lower(btrim(COALESCE(NULLIF(btrim(current_template), ''), attributes->>'current_template', ''))),
+                $1::text
+              ) AS c
+       FROM users
+       WHERE pending_delete = false AND lower(agency) = $2
+     ) t
+     WHERE u.id = t.id
+       AND COALESCE(u.attributes->>'agency_color', '') <> t.c
+     RETURNING u.id, u.authentik_pk, u.username, u.attributes`,
+    [c, sfx, JSON.stringify(overrides && typeof overrides === "object" ? overrides : {})]
   );
   return r.rows;
 }
