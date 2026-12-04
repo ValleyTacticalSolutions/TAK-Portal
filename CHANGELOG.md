@@ -17,6 +17,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 🐛 `Bug Fix` - Fixes TAKwerx plugin list hitting GitHub rate limits<br>
 🐛 `Bug Fix` - Timed-out Marketplace installs now stop the host build (#224)<br>
 🐛 `Bug Fix` - Fixes Marketplace API installs failing with blank error during CloudTAK restart (#225)<br>
+✨ `Enhancement` - Agencies get a permanent ID stamped on users and admin groups (#230)<br>
+🐛 `Bug Fix` - Agency colour changes now update existing users (#230)<br>
 
 ### v2.1.3 - 12/2/26
 ✨ `Enhancement` - Edit User saves only on Apply Changes, with unsaved-changes warning<br>

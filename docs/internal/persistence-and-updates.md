@@ -2,7 +2,7 @@
 
 ## Schema and migrations
 
-- `db/migrations/NNN_*.sql`, applied in numeric order by `db.migrate()` (each file in a transaction, recorded in `schema_migrations`). **Add a new file; never edit a shipped one.** Next number = highest existing + 1 (latest at time of writing: 012).
+- `db/migrations/NNN_*.sql`, applied in numeric order by `db.migrate()` (each file in a transaction, recorded in `schema_migrations`). **Add a new file; never edit a shipped one.** Next number = highest existing + 1 (latest at time of writing: 013, `agencies.id` + `users.agency_id`).
 - Web runs `migrate()`; the worker only calls `db.waitForSchema()` (blocks until `schema_migrations` ≥ latest file id, 120 s timeout). A migration that is slow or fails keeps the worker waiting.
 - Use `IF NOT EXISTS` / idempotent SQL; a half-applied deployment must be re-runnable.
 - Postgres 18 image; data volume `tak_portal_pg`; host port `127.0.0.1:47193`.
@@ -14,6 +14,8 @@ Many "document" features store whole collections as rows but are read synchronou
 - `pgCache.hydrate()` loads all tables into `pgCache.caches.*` at startup (web and worker each hold their own copy).
 - `pgCache.replaceAgencies / replaceTemplates / replaceRegions / replaceLocks / replaceUserRequests / replaceMutualAid / replacePermissionOverrides / replaceAutoCreate* / replaceChannelPatches / replaceLocators / replaceGeofences / replaceMou*` update the in-memory copy **and** persist to Postgres.
 - Consequence: **a change made in one process is not visible to the other until it rehydrates.** Web-only writes of cached collections are fine for web readers; if the worker needs the data, read it from Postgres (as the outbox does) or make sure `hydrate`/refresh covers it. Check before adding worker logic that reads a `pgCache` collection that web mutates.
+- **Trap: `replaceAgencies` rewrites the whole table** (`persistAgenciesSql`: `DELETE FROM agencies` then re-INSERT every cached agency). A column filled only by a DB default would get a new value on every save. The agency `id` therefore lives on the object (`rowToAgency` reads it, `agencyToRow` keeps it out of `extra`, the INSERT writes it) and is assigned in JS (`ensureAgencyId`/`ensureAgencyIds`). The column default only covers inserts that bypass pgCache (backup restore of an old backup). Any new agency column that must stay stable needs the same treatment.
+- Backup restore keeps the current `id` of an agency that already exists here (matched by suffix) and uses the backup's id only for new agencies (`prepareAgencyRowsForRestore` in `backup/import.js`).
 - Services that used to read `data/*.json` still carry stub constants (`FILE = null`, no-op `ensureDirExists`); they are legacy shims, not live file paths.
 
 ## One-time JSON → Postgres import (`jsonImport.service.js`)

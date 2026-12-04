@@ -103,6 +103,38 @@ async function upsertByPk(table, pk, row, jsonCols = []) {
   return "create";
 }
 
+/**
+ * A restore never changes the permanent id of an agency already on this
+ * server (matched by suffix): its id is dropped from the row so the UPDATE
+ * keeps the current one. New agencies keep the backup's id unless another
+ * agency here already uses it; rows without one (old backups) get the
+ * column default.
+ */
+function prepareAgencyRowsForRestore(rows, existing) {
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const idBySuffix = new Map();
+  const usedIds = new Set();
+  for (const e of Array.isArray(existing) ? existing : []) {
+    const sfx = String(e?.suffix || "").trim().toLowerCase();
+    const id = String(e?.id || "").trim().toLowerCase();
+    if (sfx) idBySuffix.set(sfx, id);
+    if (id) usedIds.add(id);
+  }
+  return (Array.isArray(rows) ? rows : []).map((row) => {
+    if (!row || typeof row !== "object") return row;
+    const next = { ...row };
+    const sfx = String(next.suffix || "").trim().toLowerCase();
+    const id = String(next.id || "").trim().toLowerCase();
+    if (idBySuffix.has(sfx) || !UUID_RE.test(id) || usedIds.has(id)) {
+      delete next.id;
+    } else {
+      next.id = id;
+      usedIds.add(id);
+    }
+    return next;
+  });
+}
+
 async function applySimpleRows(table, pk, rows, jsonCols, dryRun, report, catId) {
   for (const row of rows || []) {
     if (!row || row[pk] == null) {
@@ -140,6 +172,7 @@ const USER_COLS = [
   "agency_name",
   "agency_abbreviation",
   "agency_color",
+  "agency_id",
   "badge_number",
   "role",
   "radio_callsign",
@@ -467,10 +500,16 @@ async function applyCategory(id, payload, ctx) {
   }
 
   if (id === "agencies") {
+    let existingAgencyIds = [];
+    try {
+      existingAgencyIds = (await db.query("SELECT suffix, id::text AS id FROM agencies")).rows;
+    } catch (_) {
+      existingAgencyIds = [];
+    }
     await applySimpleRows(
       "agencies",
       "suffix",
-      payload.rows,
+      prepareAgencyRowsForRestore(payload.rows, existingAgencyIds),
       ["allowed_admin_group_ids", "agency_disabled_user_ids", "admin_groups", "extra"],
       dryRun,
       report,
@@ -821,6 +860,7 @@ async function runImport({
 }
 
 module.exports = {
+  prepareAgencyRowsForRestore,
   validateManifest,
   inspectArchive,
   runImport,

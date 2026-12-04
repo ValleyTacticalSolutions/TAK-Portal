@@ -154,6 +154,20 @@ async function main() {
   }
 
   try {
+    // #230: stamp agency_id on users and admin groups, refresh drifted agency
+    // name/abbreviation/colour. Re-entrant until done; throttled per tick.
+    const agencyIdentityBackfill = require("./services/agencyIdentityBackfill.service");
+    every(60 * 1000, () => agencyIdentityBackfill.runOnce());
+    setTimeout(() => {
+      void agencyIdentityBackfill.runOnce().catch((e) =>
+        console.warn("[worker] agency-id backfill:", e?.message || e)
+      );
+    }, 45 * 1000);
+  } catch (e) {
+    console.warn("[worker] agency-id backfill:", e?.message || e);
+  }
+
+  try {
     const iconsetAutoImport = require("./services/iconsetAutoImport.service");
     every(5 * 60 * 1000, () => iconsetAutoImport.runIfEnabled());
     setTimeout(() => {

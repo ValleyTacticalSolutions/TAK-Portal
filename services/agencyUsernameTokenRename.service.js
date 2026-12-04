@@ -85,8 +85,12 @@ function updateUserRequestsAgencySuffix(oldSuffix, newSuffix) {
   return { requestsUpdated };
 }
 
-async function rekeyUsersAgencyAttribute(oldSuffix, newSuffix) {
-  const rows = await directoryRepo.updateUsersAgencySuffixColumn(oldSuffix, newSuffix);
+async function rekeyUsersAgencyAttribute(oldSuffix, newSuffix, agencyId) {
+  const rows = await directoryRepo.updateUsersAgencySuffixColumn(
+    oldSuffix,
+    newSuffix,
+    agencyId
+  );
   for (const row of rows) {
     if (!row.authentik_pk) continue;
     await authentikOutbox.enqueue({
@@ -221,6 +225,7 @@ async function applyExistingUserRenames(plans, newAgency) {
           ? { ...plan.user.attributes }
           : {};
       attrs.agency = newSfx;
+      if (newAgency.id) attrs.agency_id = String(newAgency.id);
       attrs.badge_number = plan.badge;
 
       const patch = {
@@ -403,12 +408,12 @@ async function renameAgencyUsernameToken(agencyIndex, opts = {}) {
     emailFailures = out.emailFailures;
     // Integration (and any skipped) users still on the old suffix need agency re-key only.
     if (newSuffixRaw !== oldSuffix) {
-      const rekey = await rekeyUsersAgencyAttribute(oldSuffix, newSuffixRaw);
+      const rekey = await rekeyUsersAgencyAttribute(oldSuffix, newSuffixRaw, agency.id);
       usersUpdated += rekey.updated;
     }
   } else if (newSuffixRaw !== oldSuffix) {
     // Future-only: re-key agency attribute so users stay linked; keep usernames.
-    const rekey = await rekeyUsersAgencyAttribute(oldSuffix, newSuffixRaw);
+    const rekey = await rekeyUsersAgencyAttribute(oldSuffix, newSuffixRaw, agency.id);
     usersUpdated = rekey.updated;
   }
 
@@ -421,6 +426,20 @@ async function renameAgencyUsernameToken(agencyIndex, opts = {}) {
     usernameTokenPlacement: newPlacement,
   };
   agenciesStore.save(agencies);
+
+  // Admin group carries agency_suffix: keep it in step with the new token.
+  try {
+    const agencyAdminGroupSvc = require("./agencyAdminGroup.service");
+    const found = await agencyAdminGroupSvc.findAgencyAdminGroup(agencies[idx]);
+    if (found?.group) {
+      await agencyAdminGroupSvc.stampAgencyAdminGroup(found.group, agencies[idx]);
+    }
+  } catch (err) {
+    console.warn(
+      "[agency-username-token] admin group stamp failed:",
+      err?.message || err
+    );
+  }
 
   usersService.invalidateUsersCache();
 

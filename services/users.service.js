@@ -1544,6 +1544,7 @@ async function createUser(
   const attributes = {
     agency: agency.suffix,
     agency_name: agency.name,
+    ...(agency.id ? { agency_id: String(agency.id) } : {}),
 
     badge_number: normalizedBadge,
     agency_abbreviation: String(agency.groupPrefix || ""),
@@ -1869,6 +1870,8 @@ async function createIntegrationUser(
   });
   if (integrationType === "agency" && agencySuffixNorm) {
     attributes.agency = agencySuffixNorm;
+    const integrationAgency = agenciesStore.findAgencyBySuffix(agencySuffixNorm);
+    if (integrationAgency?.id) attributes.agency_id = String(integrationAgency.id);
   }
   if (createdBy && createdBy.username) {
     attributes.created_by_username = String(createdBy.username);

@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const db = require("./db");
 
 const caches = {
@@ -31,6 +32,7 @@ function rowToAgency(r) {
   const extra = r.extra && typeof r.extra === "object" ? r.extra : {};
   return {
     ...extra,
+    id: r.id != null ? String(r.id) : extra.id,
     name: r.name,
     type: r.type,
     county: r.county,
@@ -53,9 +55,50 @@ function rowToAgency(r) {
   };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isAgencyId(v) {
+  return typeof v === "string" && UUID_RE.test(v.trim());
+}
+
+/**
+ * Give an agency its permanent id when it has none (create / import paths).
+ * Never replaces a valid id. Mutates and returns the agency.
+ */
+function ensureAgencyId(a) {
+  if (!a || typeof a !== "object") return a;
+  if (isAgencyId(a.id)) {
+    a.id = a.id.trim().toLowerCase();
+    return a;
+  }
+  a.id = crypto.randomUUID();
+  return a;
+}
+
+/**
+ * Every agency in a list gets an id before it is saved, and ids stay unique
+ * (a copied agency object would otherwise break the unique index and the
+ * whole save). Mutates the caller's objects so they see the same id.
+ */
+function ensureAgencyIds(list) {
+  const seen = new Set();
+  for (const a of Array.isArray(list) ? list : []) {
+    if (!a || typeof a !== "object") continue;
+    ensureAgencyId(a);
+    if (seen.has(a.id)) {
+      console.warn(
+        `[pg-cache] agency ${a.suffix || "?"} had a duplicate id; assigned a new one`
+      );
+      a.id = crypto.randomUUID();
+    }
+    seen.add(a.id);
+  }
+  return list;
+}
+
 function agencyToRow(a) {
   const known = new Set([
-    "name", "type", "county", "countyAbbrev", "state", "suffix", "groupPrefix",
+    "id", "name", "type", "county", "countyAbbrev", "state", "suffix", "groupPrefix",
     "color", "stateFederalAgency", "usernameTokenPlacement", "allowedAdminGroupIds",
     "isActive", "agencyDisabledUserIds", "regionId", "lookupDomain", "lookupEnabled",
     "autoApproveRequests", "hideFromRequestAccess", "adminGroups",
@@ -207,11 +250,11 @@ async function persistAgenciesSql(list) {
       if (!suffix) continue;
       await c.query(
         `INSERT INTO agencies (
-          suffix, name, type, county, county_abbrev, state, group_prefix, color,
+          id, suffix, name, type, county, county_abbrev, state, group_prefix, color,
           state_federal_agency, username_token_placement, allowed_admin_group_ids,
           is_active, agency_disabled_user_ids, region_id, lookup_domain, lookup_enabled,
           auto_approve_requests, hide_from_request_access, admin_groups, extra, updated_at
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13::jsonb,$14,$15,$16,$17,$18,$19::jsonb,$20::jsonb, now())`,
+        ) VALUES ($21::uuid,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13::jsonb,$14,$15,$16,$17,$18,$19::jsonb,$20::jsonb, now())`,
         [
           suffix,
           a.name || null,
@@ -233,6 +276,7 @@ async function persistAgenciesSql(list) {
           !!a.hideFromRequestAccess,
           a.adminGroups != null ? JSON.stringify(a.adminGroups) : null,
           JSON.stringify(agencyToRow(a)),
+          ensureAgencyId(a).id,
         ]
       );
     }
@@ -240,6 +284,7 @@ async function persistAgenciesSql(list) {
 }
 
 async function replaceAgencies(list) {
+  ensureAgencyIds(list);
   caches.agencies = clone(list || []);
   return persistCatch("agencies", () => persistAgenciesSql(caches.agencies));
 }
@@ -748,4 +793,9 @@ module.exports = {
   replaceMouArchived,
   replaceMouInvites,
   rowToAgency,
+  agencyToRow,
+  ensureAgencyId,
+  ensureAgencyIds,
+  isAgencyId,
+  persistAgenciesSql,
 };

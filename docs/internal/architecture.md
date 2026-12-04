@@ -22,6 +22,7 @@ Because web and worker are separate processes, **in-memory state is not shared**
 | 200 ms | `directorySync.drainOutbox()` |
 | `AUTHENTIK_INBOUND_SYNC_SECONDS` (30) | `directorySync.inboundSnapshot()` |
 | 30 s | hidden-prefix migration (`runOnce`, re-entrant) |
+| 60 s | agency-id backfill (`agencyIdentityBackfill.runOnce`, re-entrant until `AGENCY_ID_BACKFILL=1`) |
 | 5 min | iconset auto-import |
 | 15 s | TAK dashboard stats → `tak_dashboard_stats` |
 | 60 s | stored user login status refresh |
