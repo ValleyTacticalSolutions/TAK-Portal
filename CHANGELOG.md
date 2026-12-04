@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
+### v2.1.5 - IN PROGRESS
+
 ### v2.1.4 - 12/3/26
 🐛 `Bug Fix` - Fixes tak.gov plugin downloads failing for linked accounts (#222)<br>
 🐛 `Bug Fix` - Fixes TAKwerx plugin list hitting GitHub rate limits<br>
