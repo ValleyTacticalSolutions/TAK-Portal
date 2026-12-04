@@ -4487,6 +4487,17 @@
                 if (typeof window.scheduleSettingsAutoSave === "function") window.scheduleSettingsAutoSave();
               }
 
+              // Closing the modal with "Selected" and no agencies picked flips that client to Off.
+              window.resetEmptySelectedClients = function () {
+                [].forEach.call(modal.querySelectorAll("[data-allowed-client-item]"), function (item) {
+                  var group = item.querySelector("[data-client-mode]");
+                  if (!group || group.getAttribute("data-mode") !== "selected") return;
+                  if (item.hasAttribute("data-allowed-client-locked")) return;
+                  var list = agencyLists[item.getAttribute("data-allowed-client-app")] || [];
+                  if (!list.length) setClientMode(item, "false");
+                });
+              };
+
               modal.addEventListener("click", function (e) {
                 var btn = e.target && e.target.closest && e.target.closest("[data-client-mode-value]");
                 if (!btn || btn.disabled) return;
@@ -7573,6 +7584,9 @@
         var wasMaintenance = openId === "tak-maintenance";
         var wasLiveMap = openId === "live-map";
         var wasPortalDb = openId === "portal-database";
+        if (openId === "allowed-client-devices" && typeof window.resetEmptySelectedClients === "function") {
+          window.resetEmptySelectedClients();
+        }
         if (!openId) {
           document.querySelectorAll(".settings-modal-overlay").forEach(function (el) {
             el.style.display = "none";

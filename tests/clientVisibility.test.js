@@ -276,4 +276,13 @@ assert.ok(read("services", "backup", "catalog.js").includes('"ALLOWED_CLIENT_AGE
   assert.ok(!js.includes("▾"), "arrow comes from CSS, not the label text");
 }
 
+// Closing Supported TAK Clients with "Selected" and no agencies flips that client to Off.
+{
+  const ejsSrc = read("views", "settings.ejs");
+  assert.ok(/window\.resetEmptySelectedClients = function/.test(ejsSrc), "reset helper defined");
+  assert.ok(/setClientMode\(item, "false"\)/.test(ejsSrc), "empty Selected becomes Off");
+  const closeFn = ejsSrc.slice(ejsSrc.indexOf("function closeSettingsModal()"));
+  assert.ok(/openId === "allowed-client-devices"[\s\S]{0,120}resetEmptySelectedClients\(\)/.test(closeFn.slice(0, 700)), "close runs the reset before hiding");
+}
+
 console.log("clientVisibility tests passed");
