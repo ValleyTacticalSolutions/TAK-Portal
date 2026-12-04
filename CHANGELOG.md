@@ -13,8 +13,6 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.5 - IN PROGRESS
 🎉 `New Feature` - Supported TAK Clients can be limited to selected agencies (#231)<br>
-✨ `Enhancement` - Updated logic<br>
-✨ `Enhancement` - Updated wording<br>
 ✨ `Enhancement` - Agencies get a permanent ID stamped on users and admin groups (#230)<br>
 ✨ `Enhancement` - Users on a template carry its colour override as agency colour (#230)<br>
 ✨ `Enhancement` - Quick Point Dropper now installs over the CloudTAK API only<br>
