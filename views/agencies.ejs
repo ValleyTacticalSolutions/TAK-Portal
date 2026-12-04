@@ -745,7 +745,9 @@ function updateAgencyCountyNameLocal(agencyIndex, raw) {
   }
   const editKey = countyEditGroupKeyForAgency(row);
 
+  // State/Federal agencies are not in a county bucket (#235).
   for (const a of agencies) {
+    if (a !== row && isAgencyStateFederal(a)) continue;
     if (countyEditGroupKeyForAgency(a) === editKey) {
       a.county = value;
     }
@@ -762,7 +764,9 @@ function updateAgencyCountyAbbrevLocal(agencyIndex, raw) {
   }
   const editKey = countyEditGroupKeyForAgency(row);
 
+  // State/Federal agencies are not in a county bucket (#235).
   for (const a of agencies) {
+    if (a !== row && isAgencyStateFederal(a)) continue;
     if (countyEditGroupKeyForAgency(a) === editKey) {
       a.countyAbbrev = value;
     }
@@ -2410,14 +2414,21 @@ async function finishAgencyAttributesEditing() {
       );
     }
     for (const ch of countyNameChanges) {
+      const single = String(ch.key || "").startsWith("sf:");
+      const label = single
+        ? String(nameSnapshotById[String(ch.agency._id ?? ch.agency.id ?? "")] || ch.agency.name || "Agency")
+        : `${ch.state}, ${ch.oldCounty || "County"}`;
       lines.push(
-        `${ch.state}, ${ch.oldCounty || "County"}: county name ${ch.oldCounty || "(none)"} → ${ch.newVal || "(none)"} (all agencies in this county; county groups renamed)`
+        `${label}: county name ${ch.oldCounty || "(none)"} → ${ch.newVal || "(none)"} (${single ? "this agency only" : "all agencies in this county; county groups renamed"})`
       );
     }
     for (const ch of countyChanges) {
-      const countyLabel = `${ch.agency.county || "County"}, ${ch.agency.state || ""}`;
+      const single = String(ch.key || "").startsWith("sf:");
+      const label = single
+        ? String(nameSnapshotById[String(ch.agency._id ?? ch.agency.id ?? "")] || ch.agency.name || "Agency")
+        : `${ch.agency.county || "County"}, ${ch.agency.state || ""}`;
       lines.push(
-        `${countyLabel}: county abbrev ${ch.oldVal || "(none)"} → ${ch.newVal || "(none)"} (all agencies in this county)`
+        `${label}: county abbrev ${ch.oldVal || "(none)"} → ${ch.newVal || "(none)"} (${single ? "this agency only" : "all agencies in this county"})`
       );
     }
     for (const a of agenciesToUpdate) {

@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Updated wording<br>
 ✨ `Enhancement` - Agencies get a permanent ID stamped on users and admin groups (#230)<br>
 🐛 `Bug Fix` - Agency colour changes now update existing users (#230)<br>
+🐛 `Bug Fix` - County edits on State/Federal agencies no longer change other agencies (#235)<br>
 ✨ `Enhancement` - Users on a template carry its colour override as agency colour (#230)<br>
 
 ### v2.1.4 - 12/3/26
