@@ -63,6 +63,8 @@ Tests that shell out to bash must pass on Windows too (Git Bash): convert temp p
 - **Keep each entry to 5-12 words** (one short line, no detail or backstory; add the issue number like `(#123)` if there is one). Skip minor or backend-only changes.
 - **No new entry** for a tweak to something already listed under the IN PROGRESS version (e.g. polishing a feature added in this beta). It falls under the parent entry. Edit that entry only if the tweak changes what it says.
 - **No entry** for test-only, docs-only, or agent-config changes.
+- **Order within a version:** 🎉 New Feature, ✨ Enhancement, 🐛 Bug Fix, ⬆️ Dependency Update / 🔒 Security, 🔌 Plugin Update. Add your line at the end of its group.
+- **Lines Justin removed stay removed.** The changelog doesn't have to list everything; never add back a line he deleted.
 
 ## Tests and verify
 
