@@ -12,6 +12,7 @@ const agencyAbbrevRenameSvc = require("../services/agencyAbbrevRename.service");
 const agencyUsernameTokenRenameSvc = require("../services/agencyUsernameTokenRename.service");
 const agencyNameRenameSvc = require("../services/agencyNameRename.service");
 const countyNameRenameSvc = require("../services/countyNameRename.service");
+const agencyCountyScope = require("../services/agencyCountyScope.service");
 const stateCodeRenameSvc = require("../services/stateCodeRename.service");
 const agencyActiveSvc = require("../services/agencyActive.service");
 const agencyDeleteSvc = require("../services/agencyDelete.service");
@@ -1464,7 +1465,7 @@ router.put("/:index/county-abbrev", async (req, res) => {
 
     const raw = String(req.body?.countyAbbrev || "").trim().toUpperCase();
     const agency = agencies[idx];
-    const allowEmpty = !!agency?.stateFederalAgency;
+    const allowEmpty = agencyCountyScope.isStateFederalAgency(agency);
     if (!raw) {
       if (!allowEmpty) {
         return res.status(400).json({ error: "County abbreviation is required" });
@@ -1483,23 +1484,11 @@ router.put("/:index/county-abbrev", async (req, res) => {
     const oldCountyAbbrev = String(agency.countyAbbrev || "").trim().toUpperCase();
     const newCountyAbbrev = raw;
 
-    // Normalize target county/state for matching
-    const targetCounty = String(agency.county || "").trim().toLowerCase();
-    const targetState = String(agency.state || "").trim().toUpperCase();
-
-    const matchingIndexes = [];
-    if (!newCountyAbbrev) {
-      // Clearing abbrev (State/Federal only): update this agency alone so peers keep theirs.
-      matchingIndexes.push(idx);
-    } else {
-      for (let i = 0; i < agencies.length; i++) {
-        const ag = agencies[i];
-        if (!ag) continue;
-        const c = String(ag.county || "").trim().toLowerCase();
-        const s = String(ag.state || "").trim().toUpperCase();
-        if (c === targetCounty && s === targetState) matchingIndexes.push(i);
-      }
-    }
+    // Clearing (State/Federal only) changes this agency alone. Setting changes the local
+    // agencies sharing this county; a State/Federal agency or blank county stays alone (#235).
+    const matchingIndexes = !newCountyAbbrev
+      ? [idx]
+      : agencyCountyScope.countyPeerIndexes(agencies, idx);
 
     const allAlreadySet = matchingIndexes.every((i) => {
       const prev = String(agencies[i]?.countyAbbrev || "").trim().toUpperCase();

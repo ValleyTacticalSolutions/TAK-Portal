@@ -4,6 +4,7 @@
 
 const agenciesStore = require("./agencies.service");
 const groupsService = require("./groups.service");
+const { isStateFederalAgency, countyPeerIndexes } = require("./agencyCountyScope.service");
 
 function toTitleCaseWords(s) {
   return String(s || "")
@@ -172,7 +173,7 @@ async function renameCountyName(agencyIndex, newCountyRaw) {
 
   const oldCounty = normalizeCountyName(agency.county);
   const newCounty = normalizeCountyName(newCountyRaw);
-  const allowEmpty = !!agency.stateFederalAgency;
+  const allowEmpty = isStateFederalAgency(agency);
   if (!newCounty && !allowEmpty) {
     throw new Error("County name is required");
   }
@@ -204,17 +205,36 @@ async function renameCountyName(agencyIndex, newCountyRaw) {
     };
   }
 
-  const targetCountyKey = String(oldCounty || "").trim().toLowerCase();
-  const matchingIndexes = [];
-  for (let i = 0; i < agencies.length; i++) {
-    const ag = agencies[i];
-    if (!ag) continue;
-    const c = normalizeCountyName(ag.county);
-    const s = String(ag.state || "").trim().toUpperCase();
-    if (s === targetState && String(c || "").trim().toLowerCase() === targetCountyKey) {
-      matchingIndexes.push(i);
+  // A State/Federal agency is not in any county bucket and owns no county groups:
+  // setting its county changes that agency only (#235).
+  if (isStateFederalAgency(agency)) {
+    if (String(agency.county || "") === newCounty) {
+      return {
+        success: true,
+        skipped: true,
+        state: targetState,
+        oldCounty,
+        newCounty,
+        updatedIndexes: [idx],
+        groupsRenamed: 0,
+      };
     }
+    agencies[idx] = { ...agencies[idx], county: newCounty };
+    agenciesStore.save(agencies);
+    groupsService.invalidateGroupsCache();
+    return {
+      success: true,
+      skipped: false,
+      state: targetState,
+      oldCounty,
+      newCounty,
+      updatedIndexes: [idx],
+      groupsRenamed: 0,
+    };
   }
+
+  // Local agencies sharing this county (State/Federal peers keep theirs).
+  const matchingIndexes = countyPeerIndexes(agencies, idx, { countyKey: normalizeCountyName });
 
   if (!matchingIndexes.length) {
     throw new Error("No matching agencies found for this county");
@@ -238,6 +258,7 @@ async function renameCountyName(agencyIndex, newCountyRaw) {
 
   const conflict = agencies.some((ag, i) => {
     if (matchingIndexes.includes(i)) return false;
+    if (isStateFederalAgency(ag)) return false;
     const s = String(ag.state || "").trim().toUpperCase();
     const c = normalizeCountyName(ag.county);
     return s === targetState && String(c || "").trim().toLowerCase() === newCounty.toLowerCase();
