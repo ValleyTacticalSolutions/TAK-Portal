@@ -9,7 +9,8 @@ const ejs = require("ejs");
 const vis = require("../services/clientVisibility.service");
 
 const root = path.join(__dirname, "..");
-const read = (...p) => fs.readFileSync(path.join(root, ...p), "utf8");
+// Normalize CRLF (Windows checkouts with core.autocrlf) so "\n" anchors below match.
+const read = (...p) => fs.readFileSync(path.join(root, ...p), "utf8").replace(/\r\n/g, "\n");
 
 const user = (agencySuffix) => ({ agencySuffix, isGlobalAdmin: false });
 const globalAdmin = (agencySuffix) => ({ agencySuffix: agencySuffix || "", isGlobalAdmin: true });
