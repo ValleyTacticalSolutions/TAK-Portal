@@ -124,8 +124,8 @@ assert.strictEqual(m.updateBlockedMessage("", "14.2.0"), "", "unknown server ver
     assert.ok(p && p.bundle, id + " declares a bundle");
     assert.deepStrictEqual({ n: p.bundle.name, a: p.bundle.asset }, { n: id, a: id + "-{version}.tar.gz" }, id + " bundle name/asset");
   }
-  for (const id of ["livewx", "rubber-sheet", "measure", "air-aware"]) assert.strictEqual(bundleSvc.installPath(byId(id)), "api", id + " is API-only");
-  for (const id of ["quick-point-dropper", "sidebar-configurator", "terrain-data-downloader"]) {
+  for (const id of ["livewx", "rubber-sheet", "measure", "air-aware", "quick-point-dropper"]) assert.strictEqual(bundleSvc.installPath(byId(id)), "api", id + " is API-only");
+  for (const id of ["sidebar-configurator", "terrain-data-downloader"]) {
     assert.ok(byId(id).routes, id + " keeps its routes");
     assert.strictEqual(bundleSvc.installPath(byId(id)), "hybrid", id + " stays hybrid");
   }
@@ -140,7 +140,7 @@ assert.strictEqual(m.updateBlockedMessage("", "14.2.0"), "", "unknown server ver
   // (see docs/internal/cloudtak-marketplace.md), so a catalog edit can never change a path by accident.
   const expectedPaths = {
     livewx: "api", "rubber-sheet": "api", measure: "api",
-    "quick-point-dropper": "hybrid", "sidebar-configurator": "hybrid", "terrain-data-downloader": "hybrid", "air-aware": "api",
+    "quick-point-dropper": "api", "sidebar-configurator": "hybrid", "terrain-data-downloader": "hybrid", "air-aware": "api",
     helloworld: "legacy", udash: "legacy", print: "legacy", cellphone: "legacy", d4h: "legacy", "location-search": "legacy",
     "incident-manager": "legacy", dispatcher: "legacy", replay: "legacy", skydio: "legacy", "search-containment": "legacy",
     "wmd-plotter": "legacy", crosstak: "legacy", "cam-depot": "legacy",

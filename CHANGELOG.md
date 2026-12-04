@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🐛 `Bug Fix` - Agency colour changes now update existing users (#230)<br>
 ✨ `Enhancement` - Users on a template carry its colour override as agency colour (#230)<br>
 🐛 `Bug Fix` - Marketplace "no CloudTAK checkout" error now names the host searched (#238)<br>
+✨ `Enhancement` - Quick Point Dropper now installs over the CloudTAK API only<br>
 
 ### v2.1.4 - 12/3/26
 🐛 `Bug Fix` - Fixes tak.gov plugin downloads failing for linked accounts (#222)<br>

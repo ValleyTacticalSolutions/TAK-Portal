@@ -13,7 +13,7 @@ Handoff for a coding agent. Implement the Marketplace changes below in **TAK-Por
 ## Decisions already made (do not re-litigate)
 
 1. **API-only plugins never touch the host.** No SSH, no checkout, no image rebuild, no `marketplace-helper` verbs for install/update/uninstall when the catalog says the plugin is API-only.
-2. **Hybrid plugins stay hybrid for now.** Catalog entries with `routes` / `sidecars` / `composeFile` keep the SSH path for the host half. Justin is leaving Quick Point Dropper, Sidebar Configurator, and Terrain Data Downloader as-is.
+2. **Hybrid plugins stay hybrid for now.** Catalog entries with `routes` / `sidecars` / `composeFile` keep the SSH path for the host half. Justin is leaving Sidebar Configurator and Terrain Data Downloader as-is. Quick Point Dropper dropped its server half and is now api (catalog `routes` removed).
 3. **Air Aware is out of scope.** Do not edit its catalog entry to drop `routes`, do not rewrite its README, do not open PRs on its repo. When Justin migrates it later, Marketplace must already treat a newly API-only catalog entry correctly (no host path, no rebuild).
 4. **Drop `self-install` from `marketplace-helper`.** It lets the SSH user replace the root-run helper with any file they own that has the right header. That is a privilege escalation under the narrow sudo grant. Helper updates on infra-TAK stay infra-TAK’s pin; on standalone they stay the SSH handshake / staged install path. Remove the verb, bump `HELPER_VERSION`, update callers that refresh via `self-install`, and keep tests green.
 5. **CloudTAK itself is source of truth for API-managed plugins.** Match by bundle `name`. Do not use git SHAs or host scans to decide updates for those plugins.
@@ -83,7 +83,7 @@ Bump catalog entries that already have valid phone bundles so they declare `asse
 | `livewx` | `livewx-{version}.tar.gz` | already has `bundle.minVersion`; add `name` + `asset` |
 | `rubber-sheet` | `rubber-sheet-{version}.tar.gz` | add full `bundle` |
 | `measure` | `measure-{version}.tar.gz` | add full `bundle` |
-| `quick-point-dropper` | `quick-point-dropper-{version}.tar.gz` | hybrid: keep `routes` |
+| `quick-point-dropper` | `quick-point-dropper-{version}.tar.gz` | api (server half removed) |
 | `sidebar-configurator` | `sidebar-configurator-{version}.tar.gz` | hybrid: keep `routes` |
 | `terrain-data-downloader` | `terrain-data-downloader-{version}.tar.gz` | hybrid: keep `routes` |
 | `air-aware` | `air-aware-{version}.tar.gz` | hybrid for now: **keep `routes`**; Justin migrates later |
