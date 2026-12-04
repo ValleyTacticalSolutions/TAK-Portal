@@ -1125,6 +1125,18 @@ function completedRun(result) {
   return !!result && !result.cancelled && Number.isInteger(result.exitCode);
 }
 
+/** Names the host a failed CloudTAK detect searched, and what to change (#238). */
+function detectFailHostNote(cfg) {
+  const where = cfg && cfg.host ? ` (${cfg.host})` : "";
+  if (cfg && cfg.source === "tak") {
+    return (
+      `Searched the TAK Server SSH connection${where}. If CloudTAK runs on another server, ` +
+      "set up the CloudTAK SSH connection in Settings → CloudTAK Plugin Marketplace."
+    );
+  }
+  return `Searched the CloudTAK SSH connection${where}. No CloudTAK folder was found on that host.`;
+}
+
 async function detectCheckout() {
   // Non-login shell: the script sets its own PATH (infra-TAK shims) and a login
   // shell would run ~/.bash_logout, whose failure can poison the exit status.
@@ -1136,7 +1148,13 @@ async function detectCheckout() {
   // A DETECT_OK line means the script finished; trust it even if exit != 0.
   if (!result.ok && !(line && completedRun(result))) return result;
   if (!line) {
-    return { ok: false, message: result.stdout || result.message || "Detect failed." };
+    const out = String(result.stdout || "");
+    return {
+      ok: false,
+      message: /DETECT_FAIL/.test(out)
+        ? `${out.trimEnd()}\n${detectFailHostNote(getConnectConfig())}`
+        : out || result.message || "Detect failed.",
+    };
   }
   const pathMatch = line.match(/path=(\S+)/);
   const composeMatch = line.match(/compose=(\S+)/);
@@ -1313,6 +1331,7 @@ module.exports = {
   probeCheckoutScript,
   completedRun,
   detectCheckout,
+  detectFailHostNote,
   testConnection,
   shellQuote,
   resolvedCheckoutPath,

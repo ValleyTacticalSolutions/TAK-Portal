@@ -16,6 +16,18 @@ const { spawnSync } = require("child_process");
 const ssh = require("../services/cloudtakMarketplace.ssh");
 const marketplace = require("../services/cloudtakMarketplace.service");
 
+// Failed detect names the host it searched and what to change (issue 238).
+{
+  const takNote = ssh.detectFailHostNote({ source: "tak", host: "takhost" });
+  assert.match(takNote, /TAK Server SSH connection \(takhost\)/);
+  assert.match(takNote, /CloudTAK SSH connection in Settings/);
+  const ctNote = ssh.detectFailHostNote({ source: "cloudtak", host: "cthost" });
+  assert.match(ctNote, /CloudTAK SSH connection \(cthost\)/);
+  assert.doesNotMatch(ctNote, /another server/);
+  const src = fs.readFileSync(path.join(__dirname, "../services/cloudtakMarketplace.ssh.js"), "utf8");
+  assert.match(src, /detectFailHostNote\(getConnectConfig\(\)\)/);
+}
+
 function resolveBash() {
   const candidates = ["bash", "C:\\Program Files\\Git\\bin\\bash.exe", "C:\\Program Files\\Git\\usr\\bin\\bash.exe"];
   for (const bin of candidates) {
