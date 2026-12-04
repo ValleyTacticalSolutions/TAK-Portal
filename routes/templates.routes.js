@@ -6,6 +6,28 @@ const agenciesSvc = require("../services/agencies.service");
 const auditSvc = require("../services/auditLog.service");
 const auditDetails = require("../services/auditDetails.service");
 const usersSvc = require("../services/users.service");
+const agencyColorSvc = require("../services/agencyColorPropagate.service");
+
+/**
+ * Users on a template carry its colour override as agency_color; everyone else
+ * the agency colour (#230). Re-run after a template is saved or deleted.
+ * Never blocks the template save: failures are logged.
+ */
+async function syncAgencyColorsForTemplateChange(...agencySuffixes) {
+  const seen = new Set();
+  for (const raw of agencySuffixes) {
+    const sfx = String(raw || "").trim().toLowerCase();
+    if (!sfx || seen.has(sfx)) continue;
+    seen.add(sfx);
+    try {
+      const agency = agenciesSvc.findAgencyBySuffix(sfx);
+      const color = String(agency?.color || "").trim();
+      if (color) await agencyColorSvc.propagateAgencyColorToUsers(sfx, color);
+    } catch (err) {
+      console.warn("[templates] agency colour sync failed:", err?.message || err);
+    }
+  }
+}
 
 // In-memory progress jobs for bulk template group updates.
 const templateBulkJobs = new Map();
@@ -480,6 +502,7 @@ router.put("/:index", async (req, res) => {
   } catch (err) {
     return res.status(500).json({ error: err?.message || "Template rename saved, but current_template sync failed" });
   }
+  await syncAgencyColorsForTemplateChange(existing?.agencySuffix, t.agencySuffix);
 
   auditSvc.logEvent({
     actor: authUser,
@@ -532,6 +555,7 @@ router.delete("/:index", async (req, res) => {
   templates.splice(idx, 1);
   store.save(templates);
   agenciesSvc.syncAutoApproveForAgencySuffix(existing?.agencySuffix);
+  await syncAgencyColorsForTemplateChange(existing?.agencySuffix);
 
   auditSvc.logEvent({
     actor: authUser,

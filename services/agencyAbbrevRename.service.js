@@ -8,7 +8,6 @@ const { getString } = require("./env");
 const agenciesStore = require("./agencies.service");
 const templatesStore = require("./templates.service");
 const groupsService = require("./groups.service");
-const accessSvc = require("./access.service");
 const usersService = require("./users.service");
 const agencyAdminGroupSvc = require("./agencyAdminGroup.service");
 
@@ -16,12 +15,6 @@ const { getAgencyAdminGroupName, ensureAgencyAdminGroupExists } = agencyAdminGro
 
 function isAgencyAdminGroupName(name) {
   return /-agencyadmin$/i.test(String(name || "").trim());
-}
-
-async function getGroupByNameUnfiltered(groupName) {
-  const name = String(groupName || "").trim();
-  if (!name) return null;
-  return directoryRepo.getGroupById(name);
 }
 
 function validateNewGroupPrefix(raw) {
@@ -57,13 +50,12 @@ async function renameAgencyAdminGroup(agencyOld, agencyNew) {
     throw new Error("Could not compute agency admin group name");
   }
 
-  const candidateNames = accessSvc.getAllAgencyAdminGroupNames(agencyOld);
   let renamed = false;
 
-  for (const oldName of candidateNames) {
-    const g = await getGroupByNameUnfiltered(oldName);
-    if (!g || g.pk == null) continue;
-
+  // By agency_id first, then the old computed names.
+  const found = await agencyAdminGroupSvc.findAgencyAdminGroup(agencyOld);
+  const g = found?.group;
+  if (g && g.pk != null) {
     const detail = String(agencyNew?.name || "").trim();
     await groupsService.patchGroupNameAndCn(g.pk, desiredName, {
       skipActionLock: true,
@@ -72,10 +64,10 @@ async function renameAgencyAdminGroup(agencyOld, agencyNew) {
         created_type: "Agency",
         created_type_detail: detail || null,
         description: `Agency admin group for ${detail}`,
+        ...agencyAdminGroupSvc.agencyAdminGroupAttributes(agencyNew),
       },
     });
     renamed = true;
-    break;
   }
 
   if (!renamed) {

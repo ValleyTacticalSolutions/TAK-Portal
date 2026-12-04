@@ -4,7 +4,7 @@ The domain core. Read before touching `users.service.js` (~4.9k lines), `agencie
 
 ## Concepts
 
-- **Agency** (`agencies` table, `agencies.service.js`, cached in `pgCache.caches.agencies`): `name`, `type`, `county`, `state`, `suffix` (identity key, lower-case), `groupPrefix`, `usernameTokenPlacement` (prefix/suffix token in usernames), `allowedAdminGroupIds`, `isActive`, lookup domains (`lookupDomain`, comma list), request-access flags (`auto_approve_requests`, `hide_from_request_access`). Inactive agencies reject new users (`assertAgencyActiveBySuffix`).
+- **Agency** (`agencies` table, `agencies.service.js`, cached in `pgCache.caches.agencies`): `id` (permanent UUID, see below), `name`, `type`, `county`, `state`, `suffix` (identity key, lower-case), `groupPrefix`, `usernameTokenPlacement` (prefix/suffix token in usernames), `allowedAdminGroupIds`, `isActive`, lookup domains (`lookupDomain`, comma list), request-access flags (`auto_approve_requests`, `hide_from_request_access`). Inactive agencies reject new users (`assertAgencyActiveBySuffix`).
 - **Username** = normalized badge + agency token: `accessSvc.buildUsernameWithAgencyToken(badge, agency)`. Badge is trimmed, lower-cased, whitespace (incl. NBSP) removed. Must satisfy TAK Server rules (`validateTakUsername`: ≥4 chars, `[A-Za-z0-9._-]`) or the account gets no groups/channels.
 - **Agency of a user** is resolved from Authentik attributes first, then inferred from the username tail (`resolveAgencySuffixFromUser`, `inferAgencySuffixFromUsername`; diagnostics via `PORTAL_USER_ACCESS_LOG_FALLBACK` / `_SHADOW_COMPARE`).
 - **Template** (`agency_templates`, `templates.service.js`, `getTemplatesForAgency(suffix)`): named list of group names + ATAK role. "Manual Group Selection" is the pseudo-template for hand-picked groups.
@@ -12,6 +12,33 @@ The domain core. Read before touching `users.service.js` (~4.9k lines), `agencie
 - **Auto-create** (`autoCreateGroups.service.js`, `autoCreateDataSync.service.js`): per county/state/region ledgers (in `pgCache`) that create shared groups / Data Sync missions when an agency is added.
 - **Integration users** (`createIntegrationUser`, `findIntegrationUsers`): service accounts that get a TAK client cert (signed via Marti on TAK 5.6+, else SSH `makeCert.sh`; see [tak-server-integration.md](tak-server-integration.md)).
 - **Mutual-aid users**: temporary users + group created by a deployment ([mou-mutual-aid-locate.md](mou-mutual-aid-locate.md)).
+
+## Permanent agency id and stable attributes (#230)
+
+`suffix`, `name` and `groupPrefix` can all be renamed, so each agency also has a permanent `id` (UUID, `agencies.id`, migration 013). `suffix` stays the primary key.
+
+- **Assigned in JS, never by `load()`:** `pgCache.ensureAgencyId()` on create (`createAgencyFromPayload`, CSV import, both before `ensureAgencyAdminGroupExists` so the group is stamped) and defensively in `pgCache.replaceAgencies()` for any agency saved without one (also dedupes a copied id). Trap: see [persistence-and-updates.md](persistence-and-updates.md) (the table is rewritten on every save).
+- **Kept across edits:** renames spread the old object; `PUT /:index` rebuilds via `normalizeAgency()` and copies `existing.id` back. The id never comes from a request body.
+- **API:** `GET /api/agencies` returns `id` = UUID. `/with-counts` and `/api/groups/:id/admin-access` overwrite `id` with the array **index** (the Agencies page uses `_id ?? id` as the index). Don't rely on `id` from those two.
+
+Stable attributes a downstream Authentik reader can rely on:
+
+| Where | Attribute | Notes |
+|---|---|---|
+| user | `agency_id` | permanent agency id; column `users.agency_id` |
+| user | `agency` | current suffix (changes on token rename) |
+| user | `agency_name`, `agency_abbreviation`, `agency_color` | kept in step by the renames and the colour route |
+| admin group | `agency_id`, `agency_suffix` | stamped on create, rename, ensure and by the backfill |
+
+`agency_id` is written by `createUser` (CSV and access-request approval go through it), `createIntegrationUser` (agency scope), the token rename (`applyExistingUserRenames`, `updateUsersAgencySuffixColumn`) and the backfill job. Name/abbreviation renames use `jsonb_set` on one key, so they keep it.
+
+**Agency admin group lookup** (`agencyAdminGroup.service.js findAgencyAdminGroup`): by `attributes.agency_id` first (`directoryRepo.getAgencyAdminGroupByAgencyId`), then by the computed names (`getAllAgencyAdminGroupNames`), skipping a name match stamped for another agency. `ensureAgencyAdminGroupExists`: computed name exists → stamp if needed (`stampAgencyAdminGroup`, merged attributes) → else a group carrying this `agency_id` under another name is **renamed back in place** → else create with the stamp. The abbreviation, name, county-abbrev and token renames all go through `findAgencyAdminGroup` and merge the stamp into their attributes. `isAgencyOwnedGroup` / `findAgencyForGroup` prefer `agency_id` when present.
+
+**Colour** (`PATCH /:index/color` → `agencyColorPropagate.service.js`): saves the agency, then in one transaction sets `users.agency_color` + `attributes.agency_color` for users whose `agency` = suffix and colour differs (`updateUsersAgencyColorColumn`) and enqueues `patch_user` with the full attributes. Runs inline like the name rename. Users without `authentik_pk` (pending create) are only updated locally.
+
+**Template colour override** (#230): a user's `agency_color` is the `colorOverride` of their `current_template` while that template has one, else the agency colour (Manual Group Selection = agency colour). One rule, `effectiveAgencyColor` / `templateColorOverrides(suffix)` in `agencyColorPropagate.service.js`. Applied at: create user, `setUserGroups` with `currentTemplate`, `persistUserCurrentTemplate` (reconcile), the agency colour route and the backfill (both pass overrides to SQL: `updateUsersAgencyColorColumn(..., overrides)`), and `templates.routes.js` PUT/DELETE (`syncAgencyColorsForTemplateChange` re-runs the sync after a template save or delete). Callsign/email code already used `created_template`; this changes the stored attribute only.
+
+**Backfill** (`agencyIdentityBackfill.service.js`, worker, every 60 s until done, flag `AGENCY_ID_BACKFILL=1` in settings): reads agencies from Postgres (not the worker cache), stamps each admin group, and for users whose `agency` column equals the suffix sets `agency_id` and refreshes `agency_name` / `agency_abbreviation` / `agency_color` when they differ (200 users per tick, skips users with pending outbox rows, merged attributes). No username inference. Done when a tick changes nothing and no agency user has a pending outbox row.
 
 ## Create-user flow (`users.service.js createUser`)
 
@@ -33,7 +60,7 @@ Nothing in the modal saves on its own except the password panel (Reset Password,
 
 ## Renames
 
-Agency/group/county/state-code renames cascade and are separate services: `agencyAbbrevRename`, `agencyNameRename`, `agencyUsernameTokenRename`, `countyNameRename`, `stateCodeRename`, `groupRenamePropagate` (+ `groupRenameAlias.store`, keeps old names resolvable), `agencyDelete`. They rewrite usernames/groups through the outbox. Touching naming rules means checking these.
+Agency/group/county/state-code renames cascade and are separate services (all keep the agency `id`; admin group lookup goes through `findAgencyAdminGroup`): `agencyAbbrevRename`, `agencyNameRename`, `agencyUsernameTokenRename`, `countyNameRename`, `stateCodeRename`, `groupRenamePropagate` (+ `groupRenameAlias.store`, keeps old names resolvable), `agencyDelete`. They rewrite usernames/groups through the outbox. Touching naming rules means checking these.
 
 ## Access requests (`userRequests.service.js`, `routes/userRequests.routes.js`, views `request-access*.ejs`)
 
@@ -55,7 +82,10 @@ The `/request-access/...` URL prefix is deliberate: Caddy's public bypass matche
 | Request approval hangs | outbox row for `create_user` stuck | [directory-sync.md](directory-sync.md) |
 | Agency admin can't edit a user | user's agency inferred wrong | `resolveAgencySuffixFromUser`, enable shadow compare |
 | Deleted user still in CloudTAK | no token or `CLOUDTAK_USER_SYNC` off | `cloudtakUserSync.service.js` logs |
+| Second `authentik-…-AgencyAdmin` group after the admin group was renamed in Authentik | before #230 lookup was by name only | groups stamped with `agency_id` are now found by id and renamed back; an unstamped one is stamped by the `[agency-id-backfill]` job or the next agency Save |
+| User's `agency_color` stale after an agency colour change | before #230 the colour route never touched users | colour route now updates users; existing drift is fixed by the backfill job (`[agency-id-backfill] updated N users`) |
+| Backfill never logs `complete` | users of an agency keep pending outbox rows | check `[outbox]` warnings; it finishes once the outbox drains |
 
 ## Where the code lives
 
-`services/users.service.js`, `groups.service.js`, `agencies.service.js`, `access.service.js`, `templates.service.js`, `regions.service.js`, `agencyTypes.service.js`, `userRequests.service.js` (+ `.store.js`), `autoCreate*.service.js`, `routes/users.routes.js`, `agencies.routes.js`, `groups.routes.js`, `templates.routes.js`, `regions.routes.js`, `userRequests.routes.js`, `passwordPolicy.service.js`, `preferencePackage.service.js` (ATAK pref/QR), tests `users.*`, `agency*`, `userRequests*`.
+`services/users.service.js`, `groups.service.js`, `agencies.service.js`, `agencyAdminGroup.service.js`, `agencyColorPropagate.service.js`, `agencyIdentityBackfill.service.js`, `access.service.js`, `templates.service.js`, `regions.service.js`, `agencyTypes.service.js`, `userRequests.service.js` (+ `.store.js`), `autoCreate*.service.js`, `routes/users.routes.js`, `agencies.routes.js`, `groups.routes.js`, `templates.routes.js`, `regions.routes.js`, `userRequests.routes.js`, `passwordPolicy.service.js`, `preferencePackage.service.js` (ATAK pref/QR), tests `users.*`, `agency*` (`agencyIdentity.test.js` for the id/stamp/colour/backfill), `userRequests*`.

@@ -30,6 +30,7 @@ function extractUserColumns(attributes, user = {}) {
           ""
       ).trim() || null,
     agency_color: str(a.agency_color || "").trim() || null,
+    agency_id: str(a.agency_id || "").trim().toLowerCase() || null,
     badge_number: str(a.badge_number || "").trim() || null,
     role: str(a.role || "").trim() || null,
     radio_callsign: str(a.radio_callsign || "").trim() || null,

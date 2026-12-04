@@ -160,9 +160,13 @@ function getGroupAttributes(group) {
 
 /** True when group attrs mark ownership by this agency's full name. */
 function isAgencyOwnedGroup(group, agency) {
+  const attrs = getGroupAttributes(group);
+  // Permanent agency id wins when both sides have one.
+  const groupAgencyId = String(attrs.agency_id || "").trim().toLowerCase();
+  const agencyId = String(agency?.id || "").trim().toLowerCase();
+  if (groupAgencyId && agencyId) return groupAgencyId === agencyId;
   const name = String(agency?.name || "").trim();
   if (!name) return false;
-  const attrs = getGroupAttributes(group);
   const createdType = String(attrs.created_type || "").trim().toLowerCase();
   if (createdType !== "agency") return false;
   const detail = String(attrs.created_type_detail || "").trim();
@@ -176,6 +180,8 @@ function isAgencyOwnedGroup(group, agency) {
 function findAgencyForGroup(group, agencies) {
   const list = Array.isArray(agencies) ? agencies : load();
   const attrs = getGroupAttributes(group);
+  const byId = findAgencyById(attrs.agency_id, list);
+  if (byId) return byId;
   const createdType = String(attrs.created_type || "").trim().toLowerCase();
   const detail = String(attrs.created_type_detail || "").trim();
 
@@ -270,6 +276,18 @@ function syncAutoApproveForMissingDomains(agency) {
   return true;
 }
 
+/** Permanent agency id (UUID). Assigned on create/import, kept across renames. */
+function ensureAgencyId(agency) {
+  return pgCache.ensureAgencyId(agency);
+}
+
+function findAgencyById(id, agencies) {
+  const want = String(id || "").trim().toLowerCase();
+  if (!want) return null;
+  const list = Array.isArray(agencies) ? agencies : load();
+  return list.find((a) => String(a?.id || "").trim().toLowerCase() === want) || null;
+}
+
 function save(data) {
   pgCache.replaceAgencies(Array.isArray(data) ? data : []);
   try {
@@ -295,6 +313,8 @@ module.exports = {
   isAgencyRequestAccessEligible,
   filterPublicEnrollmentAgencies,
   findAgencyBySuffix,
+  findAgencyById,
+  ensureAgencyId,
   assertAgencyActiveBySuffix,
   normalizeGroupPrefix,
   validateGroupPrefix,

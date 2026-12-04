@@ -498,11 +498,11 @@ async function upsertAuthentikUser(akUser, pending, groupUuidByPk) {
       radio_callsign, current_template, created_template, created_at_attr, created_method,
       created_by_username, created_by_display_name, mutual_aid, mutual_aid_type, mutual_aid_group,
       integration_type, integration_scope, integration_title, tak_integration_group, state, county,
-      tak_portal_hidden, last_login, groups_hash, sync_status, pending_delete, updated_at
+      tak_portal_hidden, last_login, groups_hash, agency_id, sync_status, pending_delete, updated_at
     ) VALUES (
       $1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,
       $10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,
-      $32, $33::timestamptz, $34,'ok', false, now()
+      $32, $33::timestamptz, $34, $35,'ok', false, now()
     )
     ON CONFLICT (username) DO UPDATE SET
       authentik_pk = EXCLUDED.authentik_pk,
@@ -518,6 +518,7 @@ async function upsertAuthentikUser(akUser, pending, groupUuidByPk) {
       agency_name = EXCLUDED.agency_name,
       agency_abbreviation = EXCLUDED.agency_abbreviation,
       agency_color = EXCLUDED.agency_color,
+      agency_id = EXCLUDED.agency_id,
       badge_number = EXCLUDED.badge_number,
       role = EXCLUDED.role,
       radio_callsign = EXCLUDED.radio_callsign,
@@ -550,6 +551,7 @@ async function upsertAuthentikUser(akUser, pending, groupUuidByPk) {
       !!cols.tak_portal_hidden,
       parseAuthentikLastLogin(akUser.last_login),
       hash || priorHash || null,
+      cols.agency_id,
     ]
   );
   if (!hasGroupsField) return;

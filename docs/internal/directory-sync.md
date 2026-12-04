@@ -24,7 +24,7 @@ Rules:
 1. Page through `/core/groups/` and `/core/users/` (`AUTHENTIK_USER_PAGE_SIZE`, default 500, `include_groups: true`).
 2. Upsert each group, then delete local groups Authentik no longer has. **Skipped when the group list is empty** so a failed response cannot wipe the directory. Rows with pending outbox work or updated after the snapshot started are protected.
 3. Upsert each user. Users/groups that have **pending outbox rows are skipped** (portal change wins until Authentik has it). Membership rewrite is skipped when `groups_hash` is unchanged.
-4. User attributes are flattened into columns by `userAttributes.util.js` (`extractUserColumns`, `extractGroupColumns`, `membershipHash`). Add a new attribute column = new migration + both helpers + the INSERT/ON CONFLICT lists in `upsertAuthentikUser`.
+4. User attributes are flattened into columns by `userAttributes.util.js` (`extractUserColumns`, `extractGroupColumns`, `membershipHash`). Add a new attribute column = new migration + both helpers + the INSERT/ON CONFLICT lists in `upsertAuthentikUser` + `directoryRepo` `insertLocalUser` / `updateLocalUser` / `applyUserColumnAttrs` + `USER_COLS` in `backup/import.js`. Latest: `agency_id` (migration 013, lower-cased).
 5. Hidden prefixes (`portalHidden.util.js`) are re-stamped so they cannot resurface.
 
 `pauseInboundSnapshot()` / `resumeInboundSnapshot()` (counter) stop **both** drain and snapshot; backup import uses them. Always pair them in `try/finally`.

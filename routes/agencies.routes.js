@@ -19,6 +19,7 @@ const userRequestsSvc = require("../services/userRequests.service");
 const autoCreateGroupsSvc = require("../services/autoCreateGroups.service");
 const autoCreateDataSyncSvc = require("../services/autoCreateDataSync.service");
 const agencyAdminGroupSvc = require("../services/agencyAdminGroup.service");
+const agencyColorPropagateSvc = require("../services/agencyColorPropagate.service");
 const upload = multer({ storage: multer.memoryStorage() });
 
 function getAgencyAdminGroupName(agency) {
@@ -482,6 +483,9 @@ async function createAgencyFromPayload(body, opts = {}) {
     throw e;
   }
 
+  // Permanent id first: the admin group is stamped with it on create.
+  store.ensureAgencyId(a);
+
   try {
     await ensureAgencyAdminGroupExists(a);
     autoCreateResult = await autoCreateGroupsSvc.ensureAutoCreateGroupsForAgency(
@@ -892,6 +896,7 @@ router.post("/import-csv", upload.single("file"), async (req, res) => {
         continue;
       }
 
+      store.ensureAgencyId(candidate);
       try {
         await ensureAgencyAdminGroupExists(candidate);
         // Groups must exist before Data Sync missions are created.
@@ -965,7 +970,7 @@ router.post("/import-csv", upload.single("file"), async (req, res) => {
   }
 });
 
-router.patch("/:index/color", (req, res) => {
+router.patch("/:index/color", async (req, res) => {
   const idx = Number(req.params.index);
   const agencies = store.load();
   if (!Number.isInteger(idx) || !agencies[idx]) {
@@ -990,16 +995,27 @@ router.patch("/:index/color", (req, res) => {
   agencies[idx] = { ...agency, color: raw };
   store.save(agencies);
 
+  // Users carry agency_color too; keep them in step (#230).
+  let usersUpdated = 0;
+  let usersError = null;
+  try {
+    const out = await agencyColorPropagateSvc.propagateAgencyColorToUsers(agency.suffix, raw);
+    usersUpdated = out.usersUpdated;
+  } catch (err) {
+    usersError = err?.message || String(err);
+    console.warn("[agencies] colour update for users failed:", usersError);
+  }
+
   auditSvc.logEvent({
     actor: req.authentikUser || null,
     request: { method: req.method, path: req.originalUrl || req.path, ip: req.ip },
     action: "UPDATE_AGENCY_COLOR",
     targetType: "agency",
     targetId: String(agency.suffix || ""),
-    details: { before, after: raw },
+    details: { before, after: raw, usersUpdated, ...(usersError ? { usersError } : {}) },
   });
 
-  res.json({ success: true, color: raw });
+  res.json({ success: true, color: raw, usersUpdated });
 });
 
 router.patch("/:index/type", (req, res) => {
@@ -1368,6 +1384,8 @@ router.put("/:index", async (req, res) => {
 
   const existing = agencies[idx];
   const a = normalizeAgency(req.body || {});
+  // normalizeAgency builds a fresh object; the permanent id never comes from the body.
+  if (existing.id) a.id = existing.id;
   // Preserve allowedAdminGroupIds if not sent in body (main edit form does not send them)
   if (!Array.isArray(req.body?.allowedAdminGroupIds)) {
     a.allowedAdminGroupIds = Array.isArray(existing.allowedAdminGroupIds) ? existing.allowedAdminGroupIds : [];
@@ -1522,26 +1540,27 @@ router.put("/:index/county-abbrev", async (req, res) => {
         candidates.push(`authentik-${gp}-AgencyAdmin`);
 
         let renamedThis = false;
-        for (const oldName of candidates) {
-          if (oldName === desiredName) continue;
-          const g = await getGroupByNameUnfiltered(oldName);
-          if (g && g.pk != null) {
-            try {
-              const detail = String(ag?.name || "").trim();
-              await groupsService.patchGroupNameAndCn(g.pk, desiredName, {
-                skipActionLock: true,
-                attributes: {
-                  created_type: "Agency",
-                  created_type_detail: detail || null,
-                  description: `Agency admin group for ${detail || gp}`,
-                },
-              });
-              renamedThis = true;
-              anyRenamed = true;
-              break;
-            } catch (e) {
-              // If rename fails, fall through to create/ensure below.
-            }
+        // By agency_id first (survives a rename made in Authentik), then old names.
+        const found = await agencyAdminGroupSvc.findAgencyAdminGroup(ag, {
+          names: candidates.filter((n) => n !== desiredName),
+        });
+        const g = found?.group;
+        if (g && g.pk != null) {
+          try {
+            const detail = String(ag?.name || "").trim();
+            await groupsService.patchGroupNameAndCn(g.pk, desiredName, {
+              skipActionLock: true,
+              attributes: {
+                created_type: "Agency",
+                created_type_detail: detail || null,
+                description: `Agency admin group for ${detail || gp}`,
+                ...agencyAdminGroupSvc.agencyAdminGroupAttributes(ag),
+              },
+            });
+            renamedThis = true;
+            anyRenamed = true;
+          } catch (e) {
+            // If rename fails, fall through to create/ensure below.
           }
         }
 

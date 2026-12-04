@@ -8,7 +8,6 @@ const { getString } = require("./env");
 const agenciesStore = require("./agencies.service");
 const userRequestsStore = require("./userRequests.store");
 const groupsService = require("./groups.service");
-const accessSvc = require("./access.service");
 const usersService = require("./users.service");
 const agencyAdminGroupSvc = require("./agencyAdminGroup.service");
 
@@ -31,12 +30,6 @@ function getTakGroupPrefix(groupName) {
   const spaceIdx = base.indexOf(" ");
   if (spaceIdx > 0) return base.slice(0, spaceIdx).trim().toUpperCase();
   return base.trim().toUpperCase();
-}
-
-async function getGroupByNameUnfiltered(groupName) {
-  const name = String(groupName || "").trim();
-  if (!name) return null;
-  return directoryRepo.getGroupById(name);
 }
 
 function validateNewAgencyName(raw, agencies, excludeIndex) {
@@ -77,15 +70,14 @@ async function updateUsersAgencyName(oldName, newName, agencySuffix) {
 
 async function updateAgencyAdminGroupMetadata(agency) {
   const fullName = String(agency?.name || "").trim();
-  const candidateNames = accessSvc.getAllAgencyAdminGroupNames(agency);
   let adminGroupUpdated = false;
   let adminGroupName = getAgencyAdminGroupName(agency);
 
-  for (const groupName of candidateNames) {
-    const g = await getGroupByNameUnfiltered(groupName);
-    if (!g || g.pk == null) continue;
-
-    adminGroupName = String(g.name || groupName).trim();
+  // By agency_id first, then the computed names. The name is unchanged here.
+  const found = await agencyAdminGroupSvc.findAgencyAdminGroup(agency);
+  const g = found?.group;
+  if (g && g.pk != null) {
+    adminGroupName = String(g.name || adminGroupName).trim();
     await groupsService.patchGroupNameAndCn(g.pk, adminGroupName, {
       skipActionLock: true,
       bulk: true,
@@ -93,10 +85,10 @@ async function updateAgencyAdminGroupMetadata(agency) {
         created_type: "Agency",
         created_type_detail: fullName || null,
         description: `Agency admin group for ${fullName}`,
+        ...agencyAdminGroupSvc.agencyAdminGroupAttributes(agency),
       },
     });
     adminGroupUpdated = true;
-    break;
   }
 
   if (!adminGroupUpdated) {
