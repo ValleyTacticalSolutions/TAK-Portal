@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.6 - IN PROGRESS
+⬆️ `Dependency Update` - Bump minimatch from 11.0.9 to 11.0.10<br>
 
 ### v2.1.5 - 12/5/26
 🎉 `New Feature` - Supported TAK Clients can be limited to selected agencies (#231)<br>
