@@ -38,6 +38,7 @@ Rules:
 | Symptom | Cause | Fix |
 |---|---|---|
 | Directory banner "Authentik could not apply create_user for X" | 20 failed attempts, local row was reverted | read `last_error` in the message; fix Authentik token/URL or the payload, recreate |
+| Worker heartbeat stale / portal "unavailable" during a big template change; `pg_stat_activity` shows 8 worker connections `idle in transaction` (some on `UPDATE users SET username = COALESCE($18…`, the rest on `BEGIN`) | before #244 `updateLocalUser` and other client-taking `directoryRepo` writes read through the pool inside the transaction, so 8+ concurrent transactions exhausted the worker pool of 8 and deadlocked | fixed: reads use the transaction client; `TEMPLATE_SYNC_CONCURRENCY` default 4. On older versions set `TEMPLATE_SYNC_CONCURRENCY=3` and restart the worker |
 | User created in portal but absent in Authentik | worker down or outbox backlog | check `worker_heartbeat`, `stack-down` page, `[outbox]` log lines |
 | Edits "snap back" after a few seconds | outbox row failed/was skipped and inbound overwrote it | look for `[outbox] <kind> id=… attempt n` warnings |
 | Deleted group reappears | Authentik still has it (delete never applied) | check `delete_group` outbox row |

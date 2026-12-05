@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🐛 `Bug Fix` - Agency State dropdown now has separate USA and FED values (#237)<br>
 🐛 `Bug Fix` - Marketplace "no CloudTAK checkout" error now names the host searched (#238)<br>
 🐛 `Bug Fix` - Fixes failed admin group rename dropping agency admins' access (#236)<br>
+🐛 `Bug Fix` - Fixes worker freezing when a template change updates many users (#244)<br>
 
 ### v2.1.4 - 12/3/26
 🐛 `Bug Fix` - Fixes tak.gov plugin downloads failing for linked accounts (#222)<br>

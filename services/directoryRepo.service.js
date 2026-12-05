@@ -218,10 +218,13 @@ function sortSql(sortKey, sortDir, params = []) {
   return `lower(username) ${dir}`;
 }
 
-async function attachGroups(users) {
+// Optional `client`: pass the transaction client when called inside
+// db.withTransaction, so the transaction never waits on a second pool
+// connection (#244: 8 such transactions froze the worker's pool of 8).
+async function attachGroups(users, client) {
   if (!users.length) return users;
   const ids = users.map((u) => u.id);
-  const r = await db.query(
+  const r = await (client || db).query(
     `SELECT gm.user_id, g.authentik_pk, g.id AS group_uuid
      FROM group_members gm
      JOIN groups g ON g.id = gm.group_id
@@ -311,42 +314,43 @@ async function getUsersByCallsignKeys(callsigns) {
   return byKey;
 }
 
-async function getUserById(id) {
+async function getUserById(id, client) {
   const raw = String(id || "").trim();
   if (!raw) return null;
+  const q = client || db;
   let r;
   if (isUuid(raw)) {
-    r = await db.query(
+    r = await q.query(
       `SELECT * FROM users WHERE id = $1::uuid OR authentik_pk = $2 LIMIT 1`,
       [raw, raw]
     );
   } else if (/^\d+$/.test(raw)) {
-    r = await db.query(`SELECT * FROM users WHERE authentik_pk = $1 LIMIT 1`, [raw]);
+    r = await q.query(`SELECT * FROM users WHERE authentik_pk = $1 LIMIT 1`, [raw]);
   } else {
-    r = await db.query(
+    r = await q.query(
       `SELECT * FROM users WHERE lower(username) = lower($1) LIMIT 1`,
       [raw]
     );
   }
   if (!r.rows[0]) return null;
   const user = rowToUser(r.rows[0]);
-  await attachGroups([user]);
+  await attachGroups([user], client);
   return user;
 }
 
-async function getUsersByIds(ids) {
+async function getUsersByIds(ids, client) {
   const list = (Array.isArray(ids) ? ids : []).map((x) => String(x).trim()).filter(Boolean);
   if (!list.length) return [];
   const uuids = list.filter(isUuid);
   const names = list.filter((x) => !isUuid(x) && !/^\d+$/.test(x)).map((x) => x.toLowerCase());
-  const r = await db.query(
+  const r = await (client || db).query(
     `SELECT * FROM users
      WHERE pending_delete = false
        AND (id = ANY($1::uuid[]) OR authentik_pk = ANY($2::text[]) OR lower(username) = ANY($3::text[]))`,
     [uuids, list, names]
   );
   const users = r.rows.map((row) => rowToUser(row));
-  await attachGroups(users);
+  await attachGroups(users, client);
   return users;
 }
 
@@ -465,11 +469,11 @@ async function listUserEmailRows({ includeHiddenPrefixes = false, agencySuffixes
   }));
 }
 
-async function getGroupsByPks(pks) {
+async function getGroupsByPks(pks, client) {
   const list = (Array.isArray(pks) ? pks : []).map((x) => String(x).trim()).filter(Boolean);
   if (!list.length) return [];
   const uuids = list.filter(isUuid);
-  const r = await db.query(
+  const r = await (client || db).query(
     `SELECT * FROM groups
      WHERE pending_delete = false
        AND (id = ANY($1::uuid[]) OR authentik_pk = ANY($2::text[]))`,
@@ -498,20 +502,21 @@ async function hasGroupNamesWithSeparators() {
   return !!(r.rows[0] && r.rows[0].found);
 }
 
-async function getGroupById(id) {
+async function getGroupById(id, client) {
   const raw = String(id || "").trim();
   if (!raw) return null;
+  const q = client || db;
   let r;
   if (isUuid(raw)) {
-    r = await db.query(
+    r = await q.query(
       `SELECT * FROM groups WHERE id = $1::uuid OR authentik_pk = $2 LIMIT 1`,
       [raw, raw]
     );
   } else if (/^\d+$/.test(raw)) {
-    r = await db.query(`SELECT * FROM groups WHERE authentik_pk = $1 LIMIT 1`, [raw]);
+    r = await q.query(`SELECT * FROM groups WHERE authentik_pk = $1 LIMIT 1`, [raw]);
   } else {
     // Prefer live synced rows when duplicates exist (no unique on name; see #141).
-    r = await db.query(
+    r = await q.query(
       `SELECT * FROM groups
        WHERE lower(name) = lower($1)
        ORDER BY pending_delete ASC,
@@ -955,7 +960,7 @@ async function insertLocalGroup({ name, attributes }, client) {
 
 async function setUserMemberships(userUuid, groupIds, client) {
   const q = client || db;
-  const groups = await getGroupsByPks(groupIds);
+  const groups = await getGroupsByPks(groupIds, client);
   await q.query("DELETE FROM group_members WHERE user_id = $1", [userUuid]);
   const pks = [];
   for (const g of groups) {
@@ -971,7 +976,7 @@ async function setUserMemberships(userUuid, groupIds, client) {
 }
 
 async function updateLocalGroup(id, patch, client) {
-  const existing = await getGroupById(id);
+  const existing = await getGroupById(id, client);
   if (!existing) return null;
   const q = client || db;
   const nextAttrs = patch.attributes ? patch.attributes : existing.attributes || {};
@@ -1043,9 +1048,9 @@ async function refreshUserGroupsHashes(userUuids, client) {
 }
 
 async function addLocalMembers(groupId, userIds, client) {
-  const g = await getGroupById(groupId);
+  const g = await getGroupById(groupId, client);
   if (!g) return [];
-  const users = await getUsersByIds(userIds);
+  const users = await getUsersByIds(userIds, client);
   const q = client || db;
   for (const u of users) {
     await q.query(
@@ -1061,9 +1066,9 @@ async function addLocalMembers(groupId, userIds, client) {
 }
 
 async function removeLocalMembers(groupId, userIds, client) {
-  const g = await getGroupById(groupId);
+  const g = await getGroupById(groupId, client);
   if (!g) return [];
-  const users = await getUsersByIds(userIds);
+  const users = await getUsersByIds(userIds, client);
   const q = client || db;
   const ids = users.map((u) => u.uuid || u.id);
   if (ids.length) {
@@ -1077,7 +1082,7 @@ async function removeLocalMembers(groupId, userIds, client) {
 }
 
 async function updateLocalUser(id, patch, client) {
-  const existing = await getUserById(id);
+  const existing = await getUserById(id, client);
   if (!existing) return null;
   const q = client || db;
   const attrs = { ...(existing.attributes || {}), ...(patch.attributes || {}) };
@@ -1128,7 +1133,7 @@ async function updateLocalUser(id, patch, client) {
     ]
   );
   const user = rowToUser(r.rows[0]);
-  await attachGroups([user]);
+  await attachGroups([user], client);
   return user;
 }
 
@@ -1199,14 +1204,14 @@ async function updateUsersAgencyColorColumn(agencySuffix, color, client, overrid
 }
 
 async function deleteLocalUser(id, client) {
-  const existing = await getUserById(id);
+  const existing = await getUserById(id, client);
   if (!existing) return;
   const q = client || db;
   await q.query("DELETE FROM users WHERE id = $1", [existing.uuid || existing.id]);
 }
 
 async function deleteLocalGroup(id, client) {
-  const existing = await getGroupById(id);
+  const existing = await getGroupById(id, client);
   if (!existing) return;
   const q = client || db;
   await q.query("DELETE FROM groups WHERE id = $1", [existing.uuid || existing.id]);

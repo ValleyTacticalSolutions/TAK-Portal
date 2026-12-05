@@ -2639,8 +2639,11 @@ function getAgencyActiveConcurrency() {
   return Number.isFinite(envVal) && envVal > 0 && envVal <= 25 ? envVal : defaultLimit;
 }
 
+// Each user update is one db.withTransaction (one pool connection). Keep the
+// default below the worker pool (8, services/db.js) so template sync leaves
+// connections for the heartbeat and the outbox drain (#244).
 function getTemplateSyncConcurrency() {
-  const defaultLimit = 10;
+  const defaultLimit = 4;
   const envVal = getInt("TEMPLATE_SYNC_CONCURRENCY", defaultLimit);
   return Number.isFinite(envVal) && envVal > 0 && envVal <= 25 ? envVal : defaultLimit;
 }
