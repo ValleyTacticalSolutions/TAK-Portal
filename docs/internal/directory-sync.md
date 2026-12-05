@@ -31,7 +31,7 @@ Rules:
 
 ## Caches in the web process
 
-`users.service.js` keeps short-lived caches (`getAllUsers`, `getAllGroups`); call `invalidateUsersCache()` / `invalidateGroupsCache()` after a mutation that bypasses the normal path. Dashboard stats are written by the worker (`writeDashboardStats`) and read from `dashboard_stats`.
+`users.service.js` keeps short-lived caches (`getAllUsers`, `getAllGroups`); call `invalidateUsersCache()` / `invalidateGroupsCache()` after a mutation that bypasses the normal path. Dashboard stats are written by the worker (`writeDashboardStats`) and read from `dashboard_stats`. Its user counts (total, by agency, by type) must use the same filters as the Users list: `hiddenUserClause` plus `userPathClause` (`AUTHENTIK_USER_PATH`). Missing the path filter made fresh installs count `akadmin`/`webadmin`/LDAP service accounts the Users page hides (#249).
 
 ## Troubleshooting
 

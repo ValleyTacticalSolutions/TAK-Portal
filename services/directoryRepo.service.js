@@ -1471,6 +1471,7 @@ module.exports = {
   hiddenUserPrefixes,
   hiddenGroupPrefixes,
   hiddenUserClause,
+  userPathClause,
   hiddenGroupClause,
   listUserPksByAgencySuffixes,
   listUserPksByGroupIds,
