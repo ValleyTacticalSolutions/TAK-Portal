@@ -129,7 +129,7 @@ All Marketplace changes run as jobs in one batch (`runChangeBatch()`). Uninstall
    - If SSH is unavailable, the job still succeeds and the log names the old folder to remove from the CloudTAK checkout by hand (then rebuild CloudTAK).
 5. Record `installMethod: "api"`, `bundleName` and `bundleVersion`.
 
-**Uninstall**: delete the plugin from CloudTAK by bundle name. If the `installed.json` row is missing, the catalog `bundle.name` is used. No SSH, unless the host scan still shows old files and no row exists.
+**Uninstall**: delete the plugin from CloudTAK by bundle name. If the `installed.json` row is missing, the catalog `bundle.name` is used. No SSH, unless the host scan still shows old files and no row exists. With no API connection, Uninstall of any plugin with a bundle (api or hybrid, except the migration's `keepBundle` cleanup) fails with "Set the API connection … Nothing was changed." and keeps the row (#247).
 
 **Update Available**: the version in CloudTAK's plugin list (`GET /api/plugin`) is compared with the newest release that has the named asset. Git SHAs are not used. The card also offers an update when the plugin is missing from CloudTAK (it was removed outside the Portal) or still recorded as an SSH install (migration). When `package.json` in the repo is newer than any release bundle, the card says the bundle is still pending and does not offer the update yet.
 
@@ -293,6 +293,7 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | `chown: unknown user/group <user>:<group>` | Old Docker fallback chowned by name inside the container. | Fixed: numeric uid:gid. |
 | `./cloudtak.sh update`: `cannot create directory at 'app/src/plugins/…': Permission denied` | A root-owned folder left by an old reclaim. | On the host: `sudo chown -R <user>:<user> ~/CloudTAK`, then update again. Reclaim no longer creates root-owned folders. |
 | Rebuild ran although every line says `Uninstall: not present` | Error-only row read as an SSH install, or uninstall ignored "nothing removed". | Fixed (error-only rows and `uninstallChangedHost()`). |
+| Uninstall says Complete with only "Refreshing plugin status...", but the bundle is still listed in CloudTAK | API connection was empty, so the bundle delete was skipped and the row dropped. | Fixed (#247): Uninstall now refuses with "Set the API connection … Nothing was changed." Set the connection, then uninstall. |
 | Plugin image (about 2 GB, `cloudtak-cloudtak-<plugin>`) or `*-run-*` Created containers left after uninstall | Removal by image ID failed: other containers or tags still referenced it. | Fixed (#217): leftovers and the image name are removed too. Older Portal: remove the image on the host by hand. |
 | `Found orphan containers (cloudtak-print)` | A plugin container outlived its overlay file. | Uninstall now removes declared service containers; if the plugin is already gone, run `docker rm -f <name>` on the host. |
 | `No phone bundle exists for the latest version yet` | No release at or above `bundle.minVersion` has the exact asset. | Cut the release; check the asset name. |

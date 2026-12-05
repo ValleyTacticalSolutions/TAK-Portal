@@ -6471,7 +6471,14 @@ async function performUninstall(job, dest, plugin, opts = {}) {
   const before = rowId && isMarketplaceInstalledRecord(rows[rowId]) ? rows[rowId] : null;
   const apiOnly = !!plugin && cloudtakBundle.installPath(plugin) === "api";
   const bundleName = (before && before.bundleName) || (apiOnly && plugin.bundle.name) || "";
-  if (!opts.keepBundle && bundleName && cloudtakApi.isConfigured()) {
+  // Without the API the bundle can't be deleted: refuse before anything changes, like Install.
+  if (!opts.keepBundle && bundleName && !cloudtakApi.isConfigured()) {
+    const name = (plugin && (plugin.name || plugin.id)) || (before && before.name) || bundleName;
+    throw new Error(
+      `${name} is published in CloudTAK over the API. Set the API connection in Settings → CloudTAK Plugin Marketplace first. Nothing was changed.`
+    );
+  }
+  if (!opts.keepBundle && bundleName) {
     try {
       await cloudtakBundle.unpublishPlugin(bundleName);
       appendJobLog(job.id, `Removed ${bundleName} from CloudTAK over the API.`);

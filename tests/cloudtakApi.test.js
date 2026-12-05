@@ -427,6 +427,18 @@ function installFakeFetch() {
       const savedToken = settings.CLOUDTAK_API_TOKEN;
       settings = { ...settings, CLOUDTAK_API_TOKEN: "" };
       await assert.rejects(() => marketplace.performInstall({ id: "job-api5", kind: "install" }, plugin), /installs over the CloudTAK API.*Nothing was changed/);
+      // #247: Uninstall with no API connection refuses too: bundle stays listed, row kept, no SSH.
+      installed = { plugins: { demo: { sha: "abc1234567", dest: "demo", installedAt: "2026-01-01", installMethod: "api", bundleName: "demo" } } };
+      plugins = [{ id: "id-demo", name: "demo", version: "1.2.0", enabled: true }];
+      await assert.rejects(() => marketplace.performUninstall({ id: "job-api5u" }, "demo", plugin), /Set the API connection.*Nothing was changed/);
+      assert.strictEqual(installed.plugins.demo.bundleName, "demo", "installed row kept");
+      assert.strictEqual(plugins.length, 1, "bundle still published");
+      // Same for a plugin no longer in the catalog (found by its row).
+      await assert.rejects(() => marketplace.performUninstall({ id: "job-api5v", pluginId: "demo" }, "demo", null), /Nothing was changed/);
+      assert.ok(installed.plugins.demo, "row kept");
+      assert.strictEqual(sshCalls.length, 0, "no SSH when the uninstall is refused");
+      installed = { plugins: {} };
+      plugins = [];
       // CloudTAK older than 14.2: same.
       settings = { ...settings, CLOUDTAK_API_TOKEN: savedToken };
       serverVersion = "14.1.1";
