@@ -12,6 +12,8 @@ Start here. Describes the processes, the request pipeline, where state lives, an
 
 Both app processes share the `tak_portal_data` volume (`data/`), including `data/settings.json`. `services/db.js` sizes the pool by role (web 10, worker 8) and sets a 15 s `statement_timeout` for web only.
 
+**One transaction, one connection (#244).** Inside `db.withTransaction(async (c) => …)` every query must go through `c`. `directoryRepo` functions that take a client (`updateLocalUser`, `updateLocalGroup`, `add/removeLocalMembers`, `setUserMemberships`, `deleteLocal*`) pass it on to their reads (`getUserById`, `getUsersByIds`, `getGroupById`, `getGroupsByPks`, `attachGroups` all take an optional client). A pool read inside a transaction needs a second connection while holding the first; with as many concurrent transactions as pool connections, they all wait on each other forever (`idle in transaction`, worker heartbeat stale). Keep bulk concurrency (`TEMPLATE_SYNC_CONCURRENCY`, default 4) below the worker pool.
+
 Because web and worker are separate processes, **in-memory state is not shared**. Anything the worker computes for the web UI goes through Postgres (`tak_dashboard_stats`, `app_update_meta`, `worker_heartbeat`, `portal_jobs`, `authentik_outbox`, `directory_sync`).
 
 ### Worker loops (`worker.js`, `every(ms, fn)`)
