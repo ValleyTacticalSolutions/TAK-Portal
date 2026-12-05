@@ -620,7 +620,10 @@ async function upsertAuthentikGroup(akGroup, pending) {
 async function writeDashboardStats() {
   const agencies = agenciesStore.load() || [];
   const visParams = [];
-  const visHide = repo.hiddenUserClause(visParams, false, "u");
+  // Same filters as the Users list: hidden accounts plus AUTHENTIK_USER_PATH (#249).
+  const visHide =
+    repo.hiddenUserClause(visParams, false, "u") +
+    repo.userPathClause(visParams).replace(/\bpath\b/g, "u.path");
   const vis = await db.query(
     `SELECT COUNT(*)::int AS n FROM users u WHERE pending_delete = false ${visHide}`,
     visParams
@@ -633,7 +636,8 @@ async function writeDashboardStats() {
   // Match Groups page visibility: tak_ only, excluding portal-hidden / prefix groups.
   const totalGroups = await repo.countGroupsMatching({ prefix: "tak_" });
   const byAgencyParams = [];
-  const byAgencyHide = repo.hiddenUserClause(byAgencyParams, false);
+  const byAgencyHide =
+    repo.hiddenUserClause(byAgencyParams, false) + repo.userPathClause(byAgencyParams);
   const byAgency = await db.query(
     `SELECT COALESCE(NULLIF(agency_name,''), '(unknown)') AS k, COUNT(*)::int AS n
      FROM users WHERE pending_delete = false ${byAgencyHide}
@@ -641,7 +645,9 @@ async function writeDashboardStats() {
     byAgencyParams
   );
   const byTypeParams = [];
-  const byTypeHide = repo.hiddenUserClause(byTypeParams, false, "u");
+  const byTypeHide =
+    repo.hiddenUserClause(byTypeParams, false, "u") +
+    repo.userPathClause(byTypeParams).replace(/\bpath\b/g, "u.path");
   const byType = await db.query(
     `SELECT COALESCE(NULLIF(a.type,''), 'Unknown') AS k, COUNT(*)::int AS n
      FROM users u
