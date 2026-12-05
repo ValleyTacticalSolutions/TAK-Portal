@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
+### v2.1.6 - IN PROGRESS
+
 ### v2.1.5 - 12/5/26
 🎉 `New Feature` - Supported TAK Clients can be limited to selected agencies (#231)<br>
 ✨ `Enhancement` - Agencies get a permanent ID stamped on users and admin groups (#230)<br>
