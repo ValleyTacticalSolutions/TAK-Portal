@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
-### v2.1.6 - IN PROGRESS
+### v2.1.6 - 12/6/26
 🐛 `Bug Fix` - Marketplace Uninstall refuses without the CloudTAK API connection (#247)<br>
 🐛 `Bug Fix` - Dashboard user counts now match the Users list (#249)<br>
 ⬆️ `Dependency Update` - Bump minimatch from 11.0.9 to 11.0.10<br>
