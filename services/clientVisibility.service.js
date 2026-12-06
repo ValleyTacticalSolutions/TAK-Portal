@@ -167,6 +167,26 @@ function visibleClientsFor(settings, viewer) {
 }
 
 /**
+ * Enroll QR formats an admin can show for a user (Users page Enroll QR picker).
+ * "standard" (the tak:// enroll URL that ATAK and TAK Aware scan) is always offered;
+ * its label names only the clients this viewer may see. "itak" is offered when iTAK is.
+ * The first entry is the default: iTAK leads only when neither ATAK nor TAK Aware is visible.
+ * @returns {{ id: "standard" | "itak", label: string }[]}
+ */
+function enrollQrFormatsFor(settings, viewer) {
+  const atak = isClientVisibleTo(settings, "atak", viewer);
+  const takAware = isClientVisibleTo(settings, "tak_aware", viewer);
+  const itak = isClientVisibleTo(settings, "itak", viewer);
+  let label = "ATAK / TAK Aware";
+  if (atak && !takAware) label = "ATAK";
+  else if (takAware && !atak) label = "TAK Aware";
+  const standard = { id: "standard", label };
+  if (!itak) return [standard];
+  const itakFmt = { id: "itak", label: "iTAK" };
+  return atak || takAware ? [standard, itakFmt] : [itakFmt, standard];
+}
+
+/**
  * Viewer for a signed-in request. Home agency comes from the local user row
  * (Authentik attributes) or the username tail; global admins are flagged.
  */
@@ -261,6 +281,7 @@ module.exports = {
   agencyListFor,
   isClientVisibleTo,
   visibleClientsFor,
+  enrollQrFormatsFor,
   viewerFor,
   renameAgencyInLists,
   removeAgencyFromLists,

@@ -1712,6 +1712,29 @@ router.post("/enroll-qr", async (req, res) => {
     const enrollUrl = qrSvc.buildEnrollUrl({ username: canonicalUsername, token: key });
     const qrCode = await qrSvc.generateDisplayQrDataUrl(enrollUrl);
 
+    // Picker formats: what the target user's agency may use (Supported TAK Clients).
+    const clientVisibility = require("../services/clientVisibility.service");
+    const settingsSvc = require("../services/settings.service");
+    const viewer = {
+      agencySuffix: accessSvc.resolveAgencySuffixFromUser(targetUser) || "",
+      isGlobalAdmin: false,
+    };
+    const formats = [];
+    for (const fmt of clientVisibility.enrollQrFormatsFor(settingsSvc.getSettings() || {}, viewer)) {
+      if (fmt.id === "standard") {
+        formats.push({ ...fmt, enrollUrl, qrCode });
+        continue;
+      }
+      const itakPayload = qrSvc.buildItakEnrollPayload({
+        host: qrSvc.getTakHost(),
+        username: canonicalUsername,
+        token: key,
+        registrationId: require("crypto").randomUUID(),
+      });
+      if (!itakPayload) continue;
+      formats.push({ ...fmt, enrollUrl: "", qrCode: await qrSvc.generateDisplayQrDataUrl(itakPayload) });
+    }
+
     // Audit (never store token/key)
     auditSvc.logEvent({
       actor: authUser,
@@ -1719,7 +1742,12 @@ router.post("/enroll-qr", async (req, res) => {
       action: "GENERATE_ENROLLMENT_QR",
       targetType: "user",
       targetId: String(userId),
-      details: { username: canonicalUsername, tokenIdentifier: identifier, expiresAt },
+      details: {
+        username: canonicalUsername,
+        tokenIdentifier: identifier,
+        expiresAt,
+        formats: formats.map((f) => f.id),
+      },
     });
 
     return res.json({
@@ -1730,6 +1758,7 @@ router.post("/enroll-qr", async (req, res) => {
       expiresAt,
       enrollUrl,
       qrCode,
+      formats,
     });
   } catch (err) {
     console.error("[users] Failed to create enrollment QR:", err?.message || err);
