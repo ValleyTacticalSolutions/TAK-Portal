@@ -5543,19 +5543,38 @@ tr.row-disabled td {
   display: none !important;
 }
 
-/* Enroll QR format picker (ATAK / TAK Aware vs iTAK): one full-width row of equal buttons. */
+/* Enroll QR format picker: connected toggle like Settings > Off / Selected / All, one short row. */
 .userQrFormatPicker {
   flex-wrap: nowrap;
-  gap: 6px;
-  margin: 0 auto 14px;
-  max-width: 280px;
+  gap: 0;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .userQrFormatPicker .segBtn {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 40px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.85rem;
+  line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+.userQrFormatPicker .segBtn + .segBtn {
+  border-left: 1px solid var(--line);
+}
+
+.userQrFormatPicker .segBtn:focus-visible {
+  outline: 2px solid var(--btn);
+  outline-offset: -2px;
 }
 
 .userQrPairCountdown {

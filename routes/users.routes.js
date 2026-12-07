@@ -1720,19 +1720,37 @@ router.post("/enroll-qr", async (req, res) => {
       isGlobalAdmin: false,
     };
     const formats = [];
+    const takHost = qrSvc.getTakHost();
+    let itakQr = null; // one iTAK QR (one registration id) shared by every iTAK entry
     for (const fmt of clientVisibility.enrollQrFormatsFor(settingsSvc.getSettings() || {}, viewer)) {
-      if (fmt.id === "standard") {
-        formats.push({ ...fmt, enrollUrl, qrCode });
-        continue;
+      const out = { id: fmt.id, label: fmt.label, enrollUrl: "", qrCode: "" };
+      if (fmt.qr === "itak") {
+        if (!itakQr) {
+          const itakPayload = qrSvc.buildItakEnrollPayload({
+            host: takHost,
+            username: canonicalUsername,
+            token: key,
+            registrationId: require("crypto").randomUUID(),
+          });
+          if (!itakPayload) continue;
+          itakQr = await qrSvc.generateDisplayQrDataUrl(itakPayload);
+        }
+        out.qrCode = itakQr;
+      } else {
+        out.enrollUrl = enrollUrl;
+        out.qrCode = qrCode;
       }
-      const itakPayload = qrSvc.buildItakEnrollPayload({
-        host: qrSvc.getTakHost(),
-        username: canonicalUsername,
-        token: key,
-        registrationId: require("crypto").randomUUID(),
-      });
-      if (!itakPayload) continue;
-      formats.push({ ...fmt, enrollUrl: "", qrCode: await qrSvc.generateDisplayQrDataUrl(itakPayload) });
+      if (fmt.urlScheme) {
+        // Custom client with its own Open In App link: Open / Copy use that link.
+        out.enrollUrl = require("../services/customTakClients.service").buildOpenInAppUrl(fmt.urlScheme, {
+          host: takHost || "",
+          username: canonicalUsername,
+          token: key,
+        });
+      } else if (fmt.qr === "itak") {
+        out.enrollUrl = ""; // iTAK has no URL to open or copy
+      }
+      formats.push(out);
     }
 
     // Audit (never store token/key)

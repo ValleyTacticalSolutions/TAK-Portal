@@ -168,22 +168,37 @@ function visibleClientsFor(settings, viewer) {
 
 /**
  * Enroll QR formats an admin can show for a user (Users page Enroll QR picker).
- * "standard" (the tak:// enroll URL that ATAK and TAK Aware scan) is always offered;
- * its label names only the clients this viewer may see. "itak" is offered when iTAK is.
- * The first entry is the default: iTAK leads only when neither ATAK nor TAK Aware is visible.
- * @returns {{ id: "standard" | "itak", label: string }[]}
+ * One entry per distinct QR / link, naming every client the user's agency may see that uses it:
+ *   "standard" - the tak:// enroll URL: TAK Aware, ATAK, and custom clients set to the standard QR
+ *   "itak"     - the iTAK QR: iTAK, and custom clients set to the iTAK QR
+ *   "scheme:N" - a custom client with its own Open In App link (urlScheme), one per distinct link
+ * Custom clients with no enrollment QR are left out. The first entry is the default.
+ * @returns {{ id: string, label: string, qr: "standard" | "itak", urlScheme?: string }[]}
  */
 function enrollQrFormatsFor(settings, viewer) {
-  const atak = isClientVisibleTo(settings, "atak", viewer);
-  const takAware = isClientVisibleTo(settings, "tak_aware", viewer);
-  const itak = isClientVisibleTo(settings, "itak", viewer);
-  let label = "ATAK / TAK Aware";
-  if (atak && !takAware) label = "ATAK";
-  else if (takAware && !atak) label = "TAK Aware";
-  const standard = { id: "standard", label };
-  if (!itak) return [standard];
-  const itakFmt = { id: "itak", label: "iTAK" };
-  return atak || takAware ? [standard, itakFmt] : [itakFmt, standard];
+  const names = { standard: [], itak: [] };
+  if (isClientVisibleTo(settings, "tak_aware", viewer)) names.standard.push("TAK Aware");
+  if (isClientVisibleTo(settings, "atak", viewer)) names.standard.push("ATAK");
+  if (isClientVisibleTo(settings, "itak", viewer)) names.itak.push("iTAK");
+  const schemes = [];
+  for (const c of customClientsOf(settings)) {
+    if (c.enrollQr === "none") continue;
+    if (!isClientVisibleTo(settings, "custom:" + c.id, viewer)) continue;
+    if (c.urlScheme) {
+      let g = schemes.find((x) => x.urlScheme === c.urlScheme && x.qr === c.enrollQr);
+      if (!g) schemes.push((g = { urlScheme: c.urlScheme, qr: c.enrollQr, names: [] }));
+      g.names.push(c.name);
+    } else {
+      names[c.enrollQr === "itak" ? "itak" : "standard"].push(c.name);
+    }
+  }
+  const out = [];
+  if (names.standard.length) out.push({ id: "standard", label: names.standard.join(" / "), qr: "standard" });
+  if (names.itak.length) out.push({ id: "itak", label: names.itak.join(" / "), qr: "itak" });
+  schemes.forEach((g, i) =>
+    out.push({ id: "scheme:" + i, label: g.names.join(" / "), qr: g.qr, urlScheme: g.urlScheme })
+  );
+  return out;
 }
 
 /**
