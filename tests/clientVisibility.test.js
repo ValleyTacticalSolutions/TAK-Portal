@@ -286,4 +286,145 @@ assert.ok(read("services", "backup", "catalog.js").includes('"ALLOWED_CLIENT_AGE
   assert.ok(/openId === "allowed-client-devices"[\s\S]{0,120}resetEmptySelectedClients\(\)/.test(closeFn.slice(0, 700)), "close runs the reset before hiding");
 }
 
-console.log("clientVisibility tests passed");
+// Users page Enroll QR format picker (#252): TAK Aware / ATAK first, iTAK and custom clients by agency visibility.
+{
+  const ids = (s, v) => vis.enrollQrFormatsFor(s, v).map((f) => f.id + ":" + f.label).join(",");
+  assert.strictEqual(ids({}, user("abc")), "standard:TAK Aware / ATAK", "defaults: TAK Aware listed before ATAK");
+  assert.strictEqual(ids({ ALLOWED_CLIENT_TAK_AWARE: "false" }, user("abc")), "standard:ATAK", "TAK Aware off → ATAK only");
+  assert.strictEqual(ids({ ALLOWED_CLIENT_ATAK: "false" }, user("abc")), "standard:TAK Aware", "ATAK off → TAK Aware only");
+  assert.strictEqual(ids({ SHOW_ITAK_LINKS: "true" }, user("abc")), "standard:TAK Aware / ATAK,itak:iTAK", "iTAK on for all");
+  const sel = { SHOW_ITAK_LINKS: "selected", ALLOWED_CLIENT_AGENCIES: JSON.stringify({ itak: ["abc"] }) };
+  assert.strictEqual(ids(sel, user("abc")), "standard:TAK Aware / ATAK,itak:iTAK", "iTAK selected for this agency");
+  assert.strictEqual(ids(sel, user("xyz")), "standard:TAK Aware / ATAK", "iTAK selected for another agency");
+  assert.strictEqual(ids(sel, user("")), "standard:TAK Aware / ATAK", "no agency fails closed");
+  assert.strictEqual(
+    ids({ SHOW_ITAK_LINKS: "true", ALLOWED_CLIENT_ATAK: "false", ALLOWED_CLIENT_TAK_AWARE: "false" }, user("abc")),
+    "itak:iTAK",
+    "only iTAK when neither TAK Aware nor ATAK is offered"
+  );
+
+  // Custom clients: join the QR they read, own Open In App link gets its own entry, "none" and Off are left out.
+  const custom = (list, extra) => Object.assign({ CUSTOM_TAK_CLIENTS: JSON.stringify(list) }, extra || {});
+  const c = (o) => Object.assign({ platform: "android", enrollQr: "standard", enabled: true }, o);
+  assert.strictEqual(ids(custom([c({ id: "a1", name: "MyTAK" })]), user("abc")), "standard:TAK Aware / ATAK / MyTAK", "standard custom joins the standard entry");
+  assert.strictEqual(
+    ids(custom([c({ id: "a1", name: "MyTAK", enrollQr: "itak" })], { SHOW_ITAK_LINKS: "true" }), user("abc")),
+    "standard:TAK Aware / ATAK,itak:iTAK / MyTAK",
+    "iTAK custom joins the iTAK entry"
+  );
+  assert.strictEqual(
+    ids(custom([c({ id: "a1", name: "MyTAK", enrollQr: "itak" })]), user("abc")),
+    "standard:TAK Aware / ATAK,itak:MyTAK",
+    "iTAK custom alone makes an iTAK entry"
+  );
+  assert.strictEqual(
+    ids(custom([c({ id: "a1", name: "Linked", urlScheme: "link://go?u={username}" }), c({ id: "a2", name: "Linked2", urlScheme: "link://go?u={username}" })]), user("abc")),
+    "standard:TAK Aware / ATAK,scheme:0:Linked / Linked2",
+    "same link shares one entry"
+  );
+  assert.strictEqual(ids(custom([c({ id: "a1", name: "NoQr", enrollQr: "none" })]), user("abc")), "standard:TAK Aware / ATAK", "enrollQr none left out");
+  assert.strictEqual(ids(custom([c({ id: "a1", name: "Off", enabled: false })]), user("abc")), "standard:TAK Aware / ATAK", "Off custom left out");
+  const selC = custom([c({ id: "a1", name: "Sel", enabled: "selected" })], { ALLOWED_CLIENT_AGENCIES: JSON.stringify({ "custom:a1": ["abc"] }) });
+  assert.strictEqual(ids(selC, user("abc")), "standard:TAK Aware / ATAK / Sel", "Selected custom for this agency");
+  assert.strictEqual(ids(selC, user("xyz")), "standard:TAK Aware / ATAK", "Selected custom for another agency");
+}
+
+// Users enroll-qr route returns the formats for the target user's agency, with an iTAK QR.
+(async () => {
+  const router = require("../routes/users.routes");
+  const usersSvc = require("../services/users.service");
+  const accessSvc = require("../services/access.service");
+  const qrSvc = require("../services/qr.service");
+  const tokensSvc = require("../services/authentikTokens.service");
+  const auditSvc = require("../services/auditLog.service");
+  const settingsSvc = require("../services/settings.service");
+  const saved = {
+    getUserById: usersSvc.getUserById,
+    getAgencyAccess: accessSvc.getAgencyAccess,
+    resolve: accessSvc.resolveAgencySuffixFromUser,
+    getTakUrl: qrSvc.getTakUrl,
+    getTakHost: qrSvc.getTakHost,
+    enrollUrl: qrSvc.buildEnrollUrl,
+    display: qrSvc.generateDisplayQrDataUrl,
+    appPw: tokensSvc.getOrCreateEnrollmentAppPassword,
+    log: auditSvc.logEvent,
+    getSettings: settingsSvc.getSettings,
+  };
+  usersSvc.getUserById = async () => ({ pk: "7", username: "hpotterhog" });
+  accessSvc.getAgencyAccess = () => ({ isGlobalAdmin: true, isAgencyAdmin: false });
+  let agency = "hog";
+  accessSvc.resolveAgencySuffixFromUser = () => agency;
+  qrSvc.getTakUrl = () => "https://tak.example:8443";
+  qrSvc.getTakHost = () => "tak.example";
+  qrSvc.buildEnrollUrl = ({ username, token }) => `tak://enroll?u=${username}&t=${token}`;
+  qrSvc.generateDisplayQrDataUrl = async (content) => "qr:" + content;
+  tokensSvc.getOrCreateEnrollmentAppPassword = async () => ({ identifier: "id", key: "secret", expiresAt: null });
+  auditSvc.logEvent = () => {};
+  settingsSvc.getSettings = () => ({
+    ALLOWED_CLIENT_TAK_AWARE: "false",
+    SHOW_ITAK_LINKS: "selected",
+    ALLOWED_CLIENT_AGENCIES: JSON.stringify({ itak: ["hog"] }),
+    CUSTOM_TAK_CLIENTS: JSON.stringify([
+      { id: "lnk", name: "Linked", platform: "android", enrollQr: "standard", enabled: true, urlScheme: "link://go?h={host}&u={username}&t={token}" },
+    ]),
+  });
+  try {
+    const layer = router.stack.find((l) => l.route && l.route.path === "/enroll-qr" && l.route.methods.post);
+    assert.ok(layer, "users enroll-qr route");
+    const call = async () => {
+      const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+      await layer.route.stack[0].handle({ authentikUser: { username: "admin" }, body: { userId: "7", username: "hpotterhog" }, method: "POST", path: "/enroll-qr" }, res);
+      return res;
+    };
+    const inside = await call();
+    assert.strictEqual(inside.statusCode, 200, JSON.stringify(inside.body));
+    assert.deepStrictEqual(inside.body.formats.map((f) => f.id + ":" + f.label), ["standard:ATAK", "itak:iTAK", "scheme:0:Linked"]);
+    const std = inside.body.formats[0];
+    assert.ok(std.enrollUrl && std.qrCode === inside.body.qrCode, "standard keeps the tak:// URL and QR");
+    const itak = inside.body.formats[1];
+    const payload = JSON.parse(itak.qrCode.slice(3));
+    assert.strictEqual(itak.enrollUrl, itak.qrCode.slice(3), "iTAK Copy URL is the iTAK link (its QR payload), not the tak:// link");
+    assert.notStrictEqual(itak.enrollUrl, std.enrollUrl);
+    assert.strictEqual(itak.canOpen, false, "iTAK has no Open In App link");
+    assert.strictEqual(payload.serverCredentials.connectionString, "tak.example:8089:ssl");
+    assert.strictEqual(payload.userCredentials.username, "hpotterhog");
+    assert.strictEqual(payload.userCredentials.password, "secret", "same enrollment token as the standard QR");
+
+    const linked = inside.body.formats[2];
+    assert.strictEqual(linked.enrollUrl, "link://go?h=tak.example&u=hpotterhog&t=secret", "custom client Open In App / Copy URL use its own link");
+    assert.strictEqual(linked.qrCode, std.qrCode, "custom client on the standard QR shows the standard QR");
+
+    agency = "mom";
+    const outside = await call();
+    assert.deepStrictEqual(outside.body.formats.map((f) => f.id), ["standard", "scheme:0"], "no iTAK for an agency it is not selected for");
+  } finally {
+    usersSvc.getUserById = saved.getUserById;
+    accessSvc.getAgencyAccess = saved.getAgencyAccess;
+    accessSvc.resolveAgencySuffixFromUser = saved.resolve;
+    qrSvc.getTakUrl = saved.getTakUrl;
+    qrSvc.getTakHost = saved.getTakHost;
+    qrSvc.buildEnrollUrl = saved.enrollUrl;
+    qrSvc.generateDisplayQrDataUrl = saved.display;
+    tokensSvc.getOrCreateEnrollmentAppPassword = saved.appPw;
+    auditSvc.logEvent = saved.log;
+    settingsSvc.getSettings = saved.getSettings;
+  }
+
+  // Modal: picker markup, rendered from the API formats; Open In App / Copy URL stay visible for every entry, mobile-friendly.
+  const usersView = read("views", "users.ejs");
+  assert.ok(/id="userQrFormatPicker" role="radiogroup" aria-label="QR Format" hidden/.test(usersView), "picker starts hidden");
+  assert.ok(/userQrFormatPicker\.hidden = formats\.length < 2/.test(usersView), "picker only shows with two formats");
+  assert.ok(/data-format="\$\{escapeHtml\(f\.id\)\}">\$\{escapeHtml\(f\.label\)\}/.test(usersView), "labels come from the server, escaped");
+  assert.ok(!/userQrOpenBtn\.hidden\s*=\s*(?!false)/.test(usersView) && !/userQrCopyBtn\.hidden\s*=\s*(?!false)/.test(usersView), "Open In App / Copy URL never hide (iTAK and custom entries keep both)");
+  assert.ok(!/\.userQrPairActions \.btn\[hidden\]/.test(usersView), "no rule hides the URL buttons");
+  assert.ok(/formats: Array\.isArray\(data\.formats\)/.test(usersView), "client reads formats");
+  assert.ok(/\.userQrFormatPicker \.segBtn\s*\{[^}]*flex: 1 1 0;[^}]*min-height: 34px/.test(usersView), "equal-width compact picker buttons");
+  assert.ok(/\.userQrFormatPicker\s*\{[^}]*gap: 0;[^}]*border: 1px solid var\(--line\);[^}]*overflow: hidden/.test(usersView), "connected toggle like Settings Off / Selected / All");
+  assert.ok(/\.userQrFormatPicker \.segBtn\.active\s*\{[^}]*background: var\(--primary\)/.test(usersView), "selected picker button shows color (beats the transparent base rule)");
+  assert.ok(/userQrOpenBtn\.disabled = !canOpen/.test(usersView) && /userQrCopyBtn\.disabled = !hasUrl/.test(usersView), "Open In App / Copy URL enabled for the selected entry's link");
+
+  console.log("clientVisibility tests passed");
+})().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

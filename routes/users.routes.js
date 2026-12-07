@@ -1712,6 +1712,51 @@ router.post("/enroll-qr", async (req, res) => {
     const enrollUrl = qrSvc.buildEnrollUrl({ username: canonicalUsername, token: key });
     const qrCode = await qrSvc.generateDisplayQrDataUrl(enrollUrl);
 
+    // Picker formats: what the target user's agency may use (Supported TAK Clients).
+    const clientVisibility = require("../services/clientVisibility.service");
+    const settingsSvc = require("../services/settings.service");
+    const viewer = {
+      agencySuffix: accessSvc.resolveAgencySuffixFromUser(targetUser) || "",
+      isGlobalAdmin: false,
+    };
+    const formats = [];
+    const takHost = qrSvc.getTakHost();
+    let itakQr = null; // one iTAK QR (one registration id) shared by every iTAK entry
+    let itakPayload = null; // its iTAK link (the JSON the QR holds)
+    for (const fmt of clientVisibility.enrollQrFormatsFor(settingsSvc.getSettings() || {}, viewer)) {
+      const out = { id: fmt.id, label: fmt.label, enrollUrl: "", qrCode: "" };
+      if (fmt.qr === "itak") {
+        if (!itakQr) {
+          itakPayload = qrSvc.buildItakEnrollPayload({
+            host: takHost,
+            username: canonicalUsername,
+            token: key,
+            registrationId: require("crypto").randomUUID(),
+          });
+          if (!itakPayload) continue;
+          itakQr = await qrSvc.generateDisplayQrDataUrl(itakPayload);
+        }
+        out.qrCode = itakQr;
+      } else {
+        out.enrollUrl = enrollUrl;
+        out.qrCode = qrCode;
+      }
+      if (fmt.urlScheme) {
+        // Custom client with its own Open In App link: Open / Copy use that link.
+        out.enrollUrl = require("../services/customTakClients.service").buildOpenInAppUrl(fmt.urlScheme, {
+          host: takHost || "",
+          username: canonicalUsername,
+          token: key,
+        });
+      } else if (fmt.qr === "itak") {
+        // iTAK's own link (the registration payload its QR holds), not the tak:// enroll link.
+        // Copy URL copies it; iTAK has no open-in-app URL scheme, so Open In App shows disabled.
+        out.enrollUrl = itakPayload;
+        out.canOpen = false;
+      }
+      formats.push(out);
+    }
+
     // Audit (never store token/key)
     auditSvc.logEvent({
       actor: authUser,
@@ -1719,7 +1764,12 @@ router.post("/enroll-qr", async (req, res) => {
       action: "GENERATE_ENROLLMENT_QR",
       targetType: "user",
       targetId: String(userId),
-      details: { username: canonicalUsername, tokenIdentifier: identifier, expiresAt },
+      details: {
+        username: canonicalUsername,
+        tokenIdentifier: identifier,
+        expiresAt,
+        formats: formats.map((f) => f.id),
+      },
     });
 
     return res.json({
@@ -1730,6 +1780,7 @@ router.post("/enroll-qr", async (req, res) => {
       expiresAt,
       enrollUrl,
       qrCode,
+      formats,
     });
   } catch (err) {
     console.error("[users] Failed to create enrollment QR:", err?.message || err);

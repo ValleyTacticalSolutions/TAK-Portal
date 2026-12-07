@@ -510,6 +510,7 @@
     </div>
     <div class="modalBody">
       <div class="userQrSingleCol">
+        <div class="segmented userQrFormatPicker" id="userQrFormatPicker" role="radiogroup" aria-label="QR Format" hidden></div>
         <img id="userQrImg" alt="Enrollment QR Code" class="userQrPairImg" />
         <div class="row userQrPairActions">
           <button class="btn success btnOpenInApp" type="button" id="userQrOpenBtn" disabled>Open In App</button>
@@ -1816,6 +1817,7 @@ const userQrCountdown = document.getElementById("userQrCountdown");
 const userEnrollQrMsg = document.getElementById("userEnrollQrMsg");
 const userPrefQrMsg = document.getElementById("userPrefQrMsg");
 const userEnrollQrTitle = document.getElementById("userEnrollQrTitle");
+const userQrFormatPicker = document.getElementById("userQrFormatPicker");
 const userPrefQrTitle = document.getElementById("userPrefQrTitle");
 
 let userQrCountdownTimer = null;
@@ -1943,6 +1945,10 @@ function resetUserEnrollQrModal() {
   if (userQrCopyBtn) userQrCopyBtn.disabled = true;
   if (userQrDataPackageBtn) userQrDataPackageBtn.disabled = true;
   if (userQrCountdown) userQrCountdown.textContent = "";
+  if (userQrFormatPicker) {
+    userQrFormatPicker.innerHTML = "";
+    userQrFormatPicker.hidden = true;
+  }
   userEnrollQrCurrent = null;
   setUserEnrollQrModalTitle("", "");
 }
@@ -1956,10 +1962,46 @@ function resetUserPrefQrModal() {
   setUserPrefQrModalTitle("", "");
 }
 
+// Show one enroll QR format (standard tak:// URL, iTAK or a custom client). Open In App / Copy URL stay visible for every entry and use its own link.
+// iTAK: Copy URL copies the iTAK link (its QR payload); iTAK has no open-in-app URL scheme, so Open In App shows disabled (like Setup My Device).
+function selectUserEnrollQrFormat(formatId) {
+  const obj = userEnrollQrCurrent;
+  if (!obj) return;
+  const fmt = (obj.formats || []).find((f) => f.id === formatId) || (obj.formats || [])[0] || null;
+  obj.enrollUrl = fmt ? fmt.enrollUrl || "" : obj.enrollUrl;
+  if (userQrImg) {
+    userQrImg.src = fmt ? fmt.qrCode || "" : obj.qrCode || "";
+    userQrImg.alt = fmt ? fmt.label + " Enrollment QR Code" : "Enrollment QR Code";
+  }
+  if (userQrFormatPicker) {
+    userQrFormatPicker.querySelectorAll(".segBtn").forEach((btn) => {
+      const on = !!fmt && btn.dataset.format === fmt.id;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  }
+  const hasUrl = !!obj.enrollUrl;
+  const canOpen = hasUrl && !(fmt && fmt.canOpen === false);
+  obj.canOpen = canOpen;
+  if (userQrOpenBtn) {
+    userQrOpenBtn.disabled = !canOpen;
+    userQrOpenBtn.title = fmt && fmt.canOpen === false ? fmt.label + " Has No Open In App Link: Scan The QR" : "";
+  }
+  if (userQrCopyBtn) userQrCopyBtn.disabled = !hasUrl;
+}
+
 function renderUserEnrollQr(obj) {
   userEnrollQrCurrent = obj;
 
   if (userQrImg) userQrImg.src = obj.qrCode || "";
+
+  const formats = Array.isArray(obj.formats) ? obj.formats : [];
+  if (userQrFormatPicker) {
+    userQrFormatPicker.innerHTML = formats
+      .map((f) => `<button type="button" class="segBtn" role="radio" aria-checked="false" data-format="${escapeHtml(f.id)}">${escapeHtml(f.label)}</button>`)
+      .join("");
+    userQrFormatPicker.hidden = formats.length < 2;
+  }
 
   const chips = [];
   if (obj.username) chips.push(`<span class="chip">User: ${escapeHtml(obj.username)}</span>`);
@@ -1969,6 +2011,8 @@ function renderUserEnrollQr(obj) {
   if (userQrOpenBtn) userQrOpenBtn.disabled = !obj.enrollUrl;
   if (userQrCopyBtn) userQrCopyBtn.disabled = !obj.enrollUrl;
   if (userQrDataPackageBtn) userQrDataPackageBtn.disabled = !(DATA_PACKAGE_AVAILABLE && obj.userId);
+
+  if (formats.length) selectUserEnrollQrFormat(formats[0].id);
 
   setMsgEl(userEnrollQrMsg, "Enrollment QR ready.", true);
   startUserQrCountdown(obj.expiresAt);
@@ -2019,6 +2063,7 @@ async function fetchUserEnrollQrData(userId, username) {
     expiresAt: data.expiresAt,
     enrollUrl: data.enrollUrl,
     qrCode: data.qrCode,
+    formats: Array.isArray(data.formats) ? data.formats : [],
   };
 }
 
@@ -2084,6 +2129,10 @@ tbody.addEventListener("click", async (e) => {
 });
 
 if (userEnrollQrCloseBtn) userEnrollQrCloseBtn.addEventListener("click", closeUserEnrollQrModal);
+if (userQrFormatPicker) userQrFormatPicker.addEventListener("click", (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest(".segBtn[data-format]") : null;
+  if (btn) selectUserEnrollQrFormat(btn.dataset.format);
+});
 if (userEnrollQrOverlay) userEnrollQrOverlay.addEventListener("click", (e) => { if (e.target === userEnrollQrOverlay) closeUserEnrollQrModal(); });
 if (userPrefQrCloseBtn) userPrefQrCloseBtn.addEventListener("click", closeUserPrefQrModal);
 if (userPrefQrOverlay) userPrefQrOverlay.addEventListener("click", (e) => { if (e.target === userPrefQrOverlay) closeUserPrefQrModal(); });
@@ -2094,7 +2143,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 if (userQrOpenBtn) userQrOpenBtn.addEventListener("click", () => {
-  if (userEnrollQrCurrent && userEnrollQrCurrent.enrollUrl) openUrlInApp(userEnrollQrCurrent.enrollUrl);
+  if (userEnrollQrCurrent && userEnrollQrCurrent.canOpen !== false && userEnrollQrCurrent.enrollUrl) openUrlInApp(userEnrollQrCurrent.enrollUrl);
 });
 
 if (userQrCopyBtn) userQrCopyBtn.addEventListener("click", () => {
@@ -5491,6 +5540,50 @@ tr.row-disabled td {
 
 .userQrPairActions .btn#userQrDataPackageBtn {
   flex: 1 1 100%;
+}
+
+.userQrFormatPicker[hidden] {
+  display: none !important;
+}
+
+/* Enroll QR format picker: connected toggle like Settings > Off / Selected / All, one short row. */
+.userQrFormatPicker {
+  flex-wrap: nowrap;
+  gap: 0;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.userQrFormatPicker .segBtn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.userQrFormatPicker .segBtn + .segBtn {
+  border-left: 1px solid var(--line);
+}
+
+.userQrFormatPicker .segBtn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.userQrFormatPicker .segBtn:focus-visible {
+  outline: 2px solid var(--btn);
+  outline-offset: -2px;
 }
 
 .userQrPairCountdown {
