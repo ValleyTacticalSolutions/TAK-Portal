@@ -364,13 +364,34 @@ async function replaceUserRequests(list) {
   return persistCatch("user-requests", () => persistUserRequestsSql(caches.userRequests));
 }
 
+// Separate from json-import (738201) and channel patches (738202).
+const MUTUAL_AID_ADVISORY_LOCK = 738203;
+
+/** One row per id, later entries win. A repeated id failed mutual_aid_pkey. */
+function dedupeMutualAid(list) {
+  const byId = new Map();
+  for (const item of Array.isArray(list) ? list : []) {
+    if (!item || typeof item !== "object") continue;
+    const id = String(item.id ?? "").trim();
+    if (!id) continue;
+    byId.set(id, item);
+  }
+  return Array.from(byId.values());
+}
+
+/**
+ * Replace the mutual_aid table. The advisory lock serializes this with the
+ * other process (web or worker) doing the same delete-all + insert: two
+ * READ COMMITTED replaces could both pass DELETE and then insert the same id
+ * (#255). ON CONFLICT covers any writer that does not take the lock.
+ */
 async function persistMutualAidSql(list) {
   const cryptoSecrets = require("./cryptoSecrets");
   await db.withTransaction(async (c) => {
+    await c.query("SELECT pg_advisory_xact_lock($1::bigint)", [MUTUAL_AID_ADVISORY_LOCK]);
     await c.query("DELETE FROM mutual_aid");
-    for (const item of list || []) {
-      const id = String(item.id || "").trim();
-      if (!id) continue;
+    for (const item of dedupeMutualAid(list)) {
+      const id = String(item.id).trim();
       const extra = { ...item };
       delete extra.password;
       const enc = item.password ? cryptoSecrets.encryptSecret(item.password) : "";
@@ -379,7 +400,15 @@ async function persistMutualAidSql(list) {
           id, type, title, group_id, group_name, group_mode, group_was_created,
           group_master_id, user_id, username, password_enc, expire_enabled, expire_at,
           logo_url, created_by, created_at, updated_at, extra
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb)`,
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb)
+        ON CONFLICT (id) DO UPDATE SET
+          type = EXCLUDED.type, title = EXCLUDED.title, group_id = EXCLUDED.group_id,
+          group_name = EXCLUDED.group_name, group_mode = EXCLUDED.group_mode,
+          group_was_created = EXCLUDED.group_was_created, group_master_id = EXCLUDED.group_master_id,
+          user_id = EXCLUDED.user_id, username = EXCLUDED.username, password_enc = EXCLUDED.password_enc,
+          expire_enabled = EXCLUDED.expire_enabled, expire_at = EXCLUDED.expire_at,
+          logo_url = EXCLUDED.logo_url, created_by = EXCLUDED.created_by,
+          created_at = EXCLUDED.created_at, updated_at = EXCLUDED.updated_at, extra = EXCLUDED.extra`,
         [
           id, item.type || null, item.title || null, item.groupId || null, item.groupName || null,
           item.groupMode || null, !!item.groupWasCreated, item.groupMasterId || null,
@@ -392,9 +421,25 @@ async function persistMutualAidSql(list) {
   });
 }
 
-async function replaceMutualAid(list) {
+// In-process saves run one at a time, each on its own snapshot.
+let mutualAidWriteTail = Promise.resolve();
+
+function enqueueMutualAidWrite(list) {
+  const job = mutualAidWriteTail.then(() => persistMutualAidSql(list));
+  mutualAidWriteTail = job.then(
+    () => {},
+    () => {}
+  );
+  return job;
+}
+
+function replaceMutualAid(list) {
   caches.mutualAid = clone(list || []);
-  return persistCatch("mutual-aid", () => persistMutualAidSql(caches.mutualAid));
+  const snapshot = clone(caches.mutualAid);
+  // Callers fire and forget. A rejection here was unhandled and exited the
+  // worker on every start (#255). persistCatch logs it; the cache is kept for
+  // the next save.
+  return persistCatch("mutual-aid", () => enqueueMutualAidWrite(snapshot)).catch(() => {});
 }
 
 async function persistPermissionsSql(obj) {
