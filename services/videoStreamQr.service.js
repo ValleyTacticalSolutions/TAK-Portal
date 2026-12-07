@@ -82,6 +82,9 @@ function isIpv6(address) {
 function validateAddress(address) {
   const a = String(address || "").trim();
   if (!a) throw new Error("Server Address is required.");
+  if (/[/@?#\s]/.test(a)) {
+    throw new Error("Server Address must be a hostname or IP address (no rtsp://, path or port).");
+  }
   const bare = a.startsWith("[") && a.endsWith("]") ? a.slice(1, -1) : a;
   if (isIpv6(bare)) {
     if (!IPV6_RE.test(bare)) throw new Error("Server Address must be a hostname or IP address.");

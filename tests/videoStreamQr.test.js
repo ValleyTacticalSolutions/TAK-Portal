@@ -109,7 +109,7 @@ async function call(method, p, req) {
   });
 
   await check("address and port validation", () => {
-    assert.throws(() => svc.validateAddress("rtsp://video.example.org"), /hostname/);
+    assert.throws(() => svc.validateAddress("rtsp://video.example.org"), /no rtsp:\/\//);
     assert.throws(() => svc.validateAddress("video.example.org/live"), /hostname/);
     assert.throws(() => svc.validateAddress("bad_host"), /hostname/);
     assert.throws(() => svc.validateAddress(""), /required/);
