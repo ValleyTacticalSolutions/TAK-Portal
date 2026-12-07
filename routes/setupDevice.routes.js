@@ -12,6 +12,7 @@ const settingsSvc = require("../services/settings.service");
 const clientVisibility = require("../services/clientVisibility.service");
 const videoStreamSvc = require("../services/videoStreamQr.service");
 const agenciesSvc = require("../services/agencies.service");
+const { getBool } = require("../services/env");
 
 const NOT_AVAILABLE_TO_AGENCY = "This client is not available to your agency.";
 
@@ -260,10 +261,14 @@ router.get("/data-package", async (req, res) => {
 // so it is only served to a signed-in, active user and never cached.
 router.get("/video-stream", async (req, res) => {
   try {
-    const user = await requireActiveLoggedIn(req, res);
+    // Portal login off: the bootstrap visitor is already a global admin with no
+    // directory account, so it gets the global stream (same as the page tile).
+    const authOff = !getBool("PORTAL_AUTH_ENABLED", false);
+    const user = authOff ? requireLoggedIn(req, res) : await requireActiveLoggedIn(req, res);
     if (!user) return;
     res.setHeader("Cache-Control", "no-store");
-    const stream = videoStreamSvc.resolveStreamFor(settingsSvc.getSettings() || {}, viewerOf(user));
+    const viewer = authOff ? { agencySuffix: "", isGlobalAdmin: true } : viewerOf(user);
+    const stream = videoStreamSvc.resolveStreamFor(settingsSvc.getSettings() || {}, viewer);
     if (!stream) {
       return res.status(404).json({ ok: false, error: "No video stream is set up for your agency." });
     }

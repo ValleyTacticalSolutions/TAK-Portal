@@ -42,9 +42,11 @@ async function check(name, fn) {
 let mem = {};
 const realGet = settingsSvc.getSettings;
 const realSave = settingsSvc.saveSettings;
+const realSettingGet = settingsSvc.get;
 function useMemorySettings(initial) {
   mem = JSON.parse(JSON.stringify(initial || {}));
   settingsSvc.getSettings = () => mem;
+  settingsSvc.get = (name, fallback) => (name in mem ? mem[name] : fallback);
   settingsSvc.saveSettings = (next) => {
     mem = JSON.parse(JSON.stringify(next));
   };
@@ -52,6 +54,7 @@ function useMemorySettings(initial) {
 function restoreSettings() {
   settingsSvc.getSettings = realGet;
   settingsSvc.saveSettings = realSave;
+  settingsSvc.get = realSettingGet;
 }
 
 function entry(over) {
@@ -204,7 +207,8 @@ async function call(method, p, req) {
       r = await call("put", "/video-stream/admin", { authentikUser: agencyAdmin, body: { scope: "agency:hog", enabled: true, address: "http://bad" } });
       assert.strictEqual(r.statusCode, 400);
 
-      // User side: hog user gets the hog stream; mom user gets nothing (no global).
+      // User side (portal login on): hog user gets the hog stream; mom user gets nothing (no global).
+      mem.PORTAL_AUTH_ENABLED = "true";
       let localUser = { username: "hpotterhog", is_active: true, attributes: { agency: "hog" } };
       usersSvc.getLocalUserForAuth = async () => localUser;
       r = await call("get", "/video-stream", { authentikUser: standard });
@@ -223,6 +227,17 @@ async function call(method, p, req) {
 
       r = await call("get", "/video-stream", { authentikUser: null });
       assert.strictEqual(r.statusCode, 401);
+
+      // Portal login off: the bootstrap visitor gets the global stream without a directory account.
+      mem.PORTAL_AUTH_ENABLED = "false";
+      usersSvc.getLocalUserForAuth = async () => null;
+      r = await call("get", "/video-stream", { authentikUser: { username: "bootstrap", isGlobalAdmin: true } });
+      assert.strictEqual(r.statusCode, 404, "no global stream yet");
+      mem[svc.SETTINGS_KEY].global = entry({ address: "global.example.org" });
+      r = await call("get", "/video-stream", { authentikUser: { username: "bootstrap", isGlobalAdmin: true } });
+      assert.strictEqual(r.statusCode, 200, JSON.stringify(r.body));
+      assert.strictEqual(r.body.url, "rtsp://global.example.org:8554");
+      mem[svc.SETTINGS_KEY].global = null;
 
       // Use Global removes the override; global can't be deleted.
       r = await call("delete", "/video-stream/admin", { authentikUser: agencyAdmin, body: { scope: "global" } });
