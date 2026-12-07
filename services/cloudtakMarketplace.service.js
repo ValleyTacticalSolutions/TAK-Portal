@@ -6151,11 +6151,12 @@ function apiErrorLooksLikeRestart(err) {
   return err.code === "auth" && /no auth present/i.test(String(err.message || ""));
 }
 
-async function getServerVersionWhileRestarting(job) {
+/** Run an API call, retrying (about 30s) while CloudTAK looks like it is restarting. */
+async function retryWhileRestarting(job, fn) {
   const delays = API_RESTART_RETRY_MS.delays;
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await cloudtakApi.getServerVersion();
+      return await fn();
     } catch (err) {
       if (attempt >= delays.length || !apiErrorLooksLikeRestart(err)) throw err;
       appendJobLog(
@@ -6165,6 +6166,10 @@ async function getServerVersionWhileRestarting(job) {
       await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
     }
   }
+}
+
+function getServerVersionWhileRestarting(job) {
+  return retryWhileRestarting(job, () => cloudtakApi.getServerVersion());
 }
 
 /**
@@ -6471,20 +6476,21 @@ async function performUninstall(job, dest, plugin, opts = {}) {
   const before = rowId && isMarketplaceInstalledRecord(rows[rowId]) ? rows[rowId] : null;
   const apiOnly = !!plugin && cloudtakBundle.installPath(plugin) === "api";
   const bundleName = (before && before.bundleName) || (apiOnly && plugin.bundle.name) || "";
+  const name = (plugin && (plugin.name || plugin.id)) || (before && before.name) || bundleName;
   // Without the API the bundle can't be deleted: refuse before anything changes, like Install.
   if (!opts.keepBundle && bundleName && !cloudtakApi.isConfigured()) {
-    const name = (plugin && (plugin.name || plugin.id)) || (before && before.name) || bundleName;
     throw new Error(
       `${name} is published in CloudTAK over the API. Set the API connection in Settings → CloudTAK Plugin Marketplace first. Nothing was changed.`
     );
   }
   if (!opts.keepBundle && bundleName) {
+    // A failed delete (e.g. 502 while CloudTAK restarts) must fail the job and keep the row (#259).
     try {
-      await cloudtakBundle.unpublishPlugin(bundleName);
-      appendJobLog(job.id, `Removed ${bundleName} from CloudTAK over the API.`);
+      await retryWhileRestarting(job, () => cloudtakBundle.unpublishPlugin(bundleName));
     } catch (err) {
-      appendJobLog(job.id, `Could not remove the phone bundle (${err.message}).`);
+      throw new Error(`Could not remove ${name} from CloudTAK (${oneLineApiReason(err)}). Nothing was changed.`);
     }
+    appendJobLog(job.id, `Removed ${bundleName} from CloudTAK over the API.`);
   }
   // API-only plugins with nothing on the host: no SSH and no rebuild.
   if ((before && before.installMethod === "api") || (apiOnly && !opts.keepBundle && !before && !scanShowsPlugin(plugin))) {
