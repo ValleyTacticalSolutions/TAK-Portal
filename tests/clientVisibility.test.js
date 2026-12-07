@@ -417,6 +417,8 @@ assert.ok(read("services", "backup", "catalog.js").includes('"ALLOWED_CLIENT_AGE
   assert.ok(/formats: Array\.isArray\(data\.formats\)/.test(usersView), "client reads formats");
   assert.ok(/\.userQrFormatPicker \.segBtn\s*\{[^}]*flex: 1 1 0;[^}]*min-height: 34px/.test(usersView), "equal-width compact picker buttons");
   assert.ok(/\.userQrFormatPicker\s*\{[^}]*gap: 0;[^}]*border: 1px solid var\(--line\);[^}]*overflow: hidden/.test(usersView), "connected toggle like Settings Off / Selected / All");
+  assert.ok(/\.userQrFormatPicker \.segBtn\.active\s*\{[^}]*background: var\(--primary\)/.test(usersView), "selected picker button shows color (beats the transparent base rule)");
+  assert.ok(/userQrOpenBtn\.disabled = !hasUrl/.test(usersView) && /userQrCopyBtn\.disabled = !hasUrl/.test(usersView), "Open In App / Copy URL enabled for the selected entry's link");
   assert.ok(/\.userQrPairActions \.btn\[hidden\]/.test(usersView), "hidden buttons really hide");
 
   console.log("clientVisibility tests passed");

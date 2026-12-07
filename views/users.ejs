@@ -1982,8 +1982,8 @@ function selectUserEnrollQrFormat(formatId) {
     });
   }
   const hasUrl = !!obj.enrollUrl;
-  if (userQrOpenBtn) userQrOpenBtn.hidden = !hasUrl;
-  if (userQrCopyBtn) userQrCopyBtn.hidden = !hasUrl;
+  if (userQrOpenBtn) { userQrOpenBtn.hidden = !hasUrl; userQrOpenBtn.disabled = !hasUrl; }
+  if (userQrCopyBtn) { userQrCopyBtn.hidden = !hasUrl; userQrCopyBtn.disabled = !hasUrl; }
 }
 
 function renderUserEnrollQr(obj) {
@@ -5570,6 +5570,12 @@ tr.row-disabled td {
 
 .userQrFormatPicker .segBtn + .segBtn {
   border-left: 1px solid var(--line);
+}
+
+.userQrFormatPicker .segBtn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
 }
 
 .userQrFormatPicker .segBtn:focus-visible {
