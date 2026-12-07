@@ -428,6 +428,7 @@ async function renameAgencyUsernameToken(agencyIndex, opts = {}) {
   agenciesStore.save(agencies);
   if (newSuffixRaw !== oldSuffix) {
     require("./clientVisibility.service").cascadeAgencyRename(oldSuffix, newSuffixRaw);
+    require("./videoStreamQr.service").cascadeAgencyRename(oldSuffix, newSuffixRaw);
   }
 
   // Admin group carries agency_suffix: keep it in step with the new token.

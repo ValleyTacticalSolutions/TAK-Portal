@@ -604,6 +604,7 @@ async function deleteAgency(agencyIndex) {
   agencies.splice(idx, 1);
   agenciesStore.save(agencies);
   require("./clientVisibility.service").cascadeAgencyDelete(plan.agencySuffix);
+  require("./videoStreamQr.service").cascadeAgencyDelete(plan.agencySuffix);
 
   groupsService.invalidateGroupsCache();
 

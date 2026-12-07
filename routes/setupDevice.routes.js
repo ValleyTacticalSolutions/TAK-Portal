@@ -10,6 +10,8 @@ const enrollmentPkg = require("../services/enrollmentPackage.service");
 const customClientsSvc = require("../services/customTakClients.service");
 const settingsSvc = require("../services/settings.service");
 const clientVisibility = require("../services/clientVisibility.service");
+const videoStreamSvc = require("../services/videoStreamQr.service");
+const agenciesSvc = require("../services/agencies.service");
 
 const NOT_AVAILABLE_TO_AGENCY = "This client is not available to your agency.";
 
@@ -250,6 +252,102 @@ router.get("/data-package", async (req, res) => {
       error: err?.message || "Failed to build data package",
     });
   }
+});
+
+// --- Video Stream QR for the ICU ATAK plugin (#251) ---
+
+// The user's stream QR: home agency's entry, else the global one. Holds the password,
+// so it is only served to a signed-in, active user and never cached.
+router.get("/video-stream", async (req, res) => {
+  try {
+    const user = await requireActiveLoggedIn(req, res);
+    if (!user) return;
+    res.setHeader("Cache-Control", "no-store");
+    const stream = videoStreamSvc.resolveStreamFor(settingsSvc.getSettings() || {}, viewerOf(user));
+    if (!stream) {
+      return res.status(404).json({ ok: false, error: "No video stream is set up for your agency." });
+    }
+    const qrCode = await qrSvc.generateDisplayQrDataUrl(stream.url);
+    auditSvc.auditFromRequest(req, {
+      action: "SELF_SERVICE_VIDEO_STREAM_QR",
+      targetType: "user",
+      targetId: String(user.username || "").trim().toLowerCase(),
+      details: { username: user.username, protocol: stream.protocol, address: stream.address },
+    });
+    return res.json({ ok: true, ...stream, qrCode });
+  } catch (err) {
+    console.error("[setup-device] video stream QR failed:", err?.message || err);
+    return res.status(500).json({ ok: false, error: "Failed to build the video stream QR code." });
+  }
+});
+
+function requireStreamAdmin(req, res) {
+  const user = requireLoggedIn(req, res);
+  if (!user) return null;
+  if (!user.isGlobalAdmin && !user.isAgencyAdmin) {
+    res.status(403).json({ ok: false, error: "Admins only." });
+    return null;
+  }
+  return user;
+}
+
+router.get("/video-stream/admin", (req, res) => {
+  const user = requireStreamAdmin(req, res);
+  if (!user) return;
+  res.setHeader("Cache-Control", "no-store");
+  return res.json({
+    ok: true,
+    ...videoStreamSvc.adminViewFor(settingsSvc.getSettings() || {}, user, agenciesSvc.load()),
+  });
+});
+
+router.put("/video-stream/admin", (req, res) => {
+  const user = requireStreamAdmin(req, res);
+  if (!user) return;
+  const body = req.body || {};
+  const scope = String(body.scope || "");
+  if (!videoStreamSvc.canEditScope(user, scope, agenciesSvc.load())) {
+    return res.status(403).json({ ok: false, error: "You can't edit that scope." });
+  }
+  let saved;
+  try {
+    saved = videoStreamSvc.saveScope(settingsSvc, scope, body);
+  } catch (err) {
+    return res.status(400).json({ ok: false, error: err?.message || "Invalid video stream settings." });
+  }
+  auditSvc.auditFromRequest(req, {
+    action: "UPDATE_VIDEO_STREAM_QR",
+    targetType: "settings",
+    targetId: scope,
+    details: {
+      scope,
+      enabled: saved.enabled,
+      protocol: saved.protocol,
+      address: saved.address,
+      port: saved.port,
+      hasPassword: saved.hasPassword,
+    },
+  });
+  return res.json({ ok: true, scope, config: saved });
+});
+
+router.delete("/video-stream/admin", (req, res) => {
+  const user = requireStreamAdmin(req, res);
+  if (!user) return;
+  const scope = String((req.body && req.body.scope) || req.query.scope || "");
+  if (scope === "global" || !videoStreamSvc.canEditScope(user, scope, agenciesSvc.load())) {
+    return res.status(403).json({ ok: false, error: "You can't edit that scope." });
+  }
+  const removed = videoStreamSvc.removeAgencyOverride(settingsSvc, scope);
+  if (removed) {
+    auditSvc.auditFromRequest(req, {
+      action: "DELETE_VIDEO_STREAM_QR",
+      targetType: "settings",
+      targetId: scope,
+      details: { scope },
+    });
+  }
+  return res.json({ ok: true, scope, removed });
 });
 
 router.requireActiveLoggedIn = requireActiveLoggedIn;

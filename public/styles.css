@@ -4403,3 +4403,120 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
         min-width: 0;
     }
 }
+
+/* Setup My Device: ICU video stream QR (#251) */
+#videoStreamStep .grid2 > .btn,
+#videoStreamStep > div > .btn {
+    min-width: 0;
+}
+
+.videoStreamQrModal {
+    width: min(720px, 96vw);
+}
+
+.videoStreamQrLayout {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.videoStreamQrCol {
+    flex: 0 0 280px;
+    max-width: 100%;
+    text-align: center;
+}
+
+.videoStreamQrCol .btn {
+    width: 100%;
+    margin-top: 14px;
+}
+
+.videoStreamQrImg {
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    height: auto;
+    border-radius: 14px;
+    margin: 0 auto;
+}
+
+.videoStreamQrInfo {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.videoStreamQrInfo h3 {
+    margin-top: 0;
+}
+
+.videoStreamQrInfo ol {
+    margin: 6px 0 10px;
+    padding-left: 1.25rem;
+}
+
+.videoStreamConfigModal {
+    width: min(620px, 96vw);
+}
+
+.videoStreamConfigForm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.videoStreamConfigForm input:not([type="checkbox"]),
+.videoStreamConfigForm select {
+    width: 100%;
+    min-width: 0;
+}
+
+.videoStreamConfigGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.videoStreamConfigGrid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.videoStreamToggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.videoStreamConfigFooter {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.videoStreamConfigFooter .msg {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+@media (max-width: 640px) {
+    .videoStreamQrLayout {
+        flex-wrap: wrap;
+    }
+
+    .videoStreamQrCol {
+        flex: 1 1 100%;
+    }
+
+    .videoStreamConfigGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .videoStreamConfigFooter .btn {
+        flex: 1 1 100%;
+    }
+}

@@ -11,7 +11,12 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
+<<<<<<< HEAD
 ### v2.1.8 - 12/9/26
+=======
+### v2.1.8 - IN PROGRESS
+🎉 `New Feature` - Admin-set video stream QR for the ICU ATAK plugin (#251)<br>
+>>>>>>> 11cd9525 (Add admin-set ICU video stream QR to Setup My Device (#251))
 🔒 `Security` - Agency admins can no longer change Global Admins or gain admin rights<br>
 🔒 `Security` - Docker image updated to Node.js 26.15.0 security release (#267)<br>
 
