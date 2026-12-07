@@ -1750,7 +1750,7 @@ router.post("/enroll-qr", async (req, res) => {
         });
       } else if (fmt.qr === "itak") {
         // iTAK's own link (the registration payload its QR holds), not the tak:// enroll link.
-        // Copy URL copies it; iTAK has no open-in-app link, so Open In App stays hidden.
+        // Copy URL copies it; iTAK has no open-in-app URL scheme, so Open In App shows disabled.
         out.enrollUrl = itakPayload;
         out.canOpen = false;
       }

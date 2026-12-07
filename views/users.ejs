@@ -1949,8 +1949,6 @@ function resetUserEnrollQrModal() {
     userQrFormatPicker.innerHTML = "";
     userQrFormatPicker.hidden = true;
   }
-  if (userQrOpenBtn) userQrOpenBtn.hidden = false;
-  if (userQrCopyBtn) userQrCopyBtn.hidden = false;
   userEnrollQrCurrent = null;
   setUserEnrollQrModalTitle("", "");
 }
@@ -1964,7 +1962,8 @@ function resetUserPrefQrModal() {
   setUserPrefQrModalTitle("", "");
 }
 
-// Show one enroll QR format (standard tak:// URL or iTAK). Open In App / Copy URL follow the selected entry's link (iTAK copies its own iTAK link and has no Open In App).
+// Show one enroll QR format (standard tak:// URL, iTAK or a custom client). Open In App / Copy URL stay visible for every entry and use its own link.
+// iTAK: Copy URL copies the iTAK link (its QR payload); iTAK has no open-in-app URL scheme, so Open In App shows disabled (like Setup My Device).
 function selectUserEnrollQrFormat(formatId) {
   const obj = userEnrollQrCurrent;
   if (!obj) return;
@@ -1984,8 +1983,11 @@ function selectUserEnrollQrFormat(formatId) {
   const hasUrl = !!obj.enrollUrl;
   const canOpen = hasUrl && !(fmt && fmt.canOpen === false);
   obj.canOpen = canOpen;
-  if (userQrOpenBtn) { userQrOpenBtn.hidden = !canOpen; userQrOpenBtn.disabled = !canOpen; }
-  if (userQrCopyBtn) { userQrCopyBtn.hidden = !hasUrl; userQrCopyBtn.disabled = !hasUrl; }
+  if (userQrOpenBtn) {
+    userQrOpenBtn.disabled = !canOpen;
+    userQrOpenBtn.title = fmt && fmt.canOpen === false ? fmt.label + " Has No Open In App Link: Scan The QR" : "";
+  }
+  if (userQrCopyBtn) userQrCopyBtn.disabled = !hasUrl;
 }
 
 function renderUserEnrollQr(obj) {
@@ -5540,7 +5542,6 @@ tr.row-disabled td {
   flex: 1 1 100%;
 }
 
-.userQrPairActions .btn[hidden],
 .userQrFormatPicker[hidden] {
   display: none !important;
 }

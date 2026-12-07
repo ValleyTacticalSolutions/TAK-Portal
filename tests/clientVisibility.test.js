@@ -410,18 +410,18 @@ assert.ok(read("services", "backup", "catalog.js").includes('"ALLOWED_CLIENT_AGE
     settingsSvc.getSettings = saved.getSettings;
   }
 
-  // Modal: picker markup, rendered from the API formats, hides URL buttons for iTAK, mobile-friendly.
+  // Modal: picker markup, rendered from the API formats; Open In App / Copy URL stay visible for every entry, mobile-friendly.
   const usersView = read("views", "users.ejs");
   assert.ok(/id="userQrFormatPicker" role="radiogroup" aria-label="QR Format" hidden/.test(usersView), "picker starts hidden");
   assert.ok(/userQrFormatPicker\.hidden = formats\.length < 2/.test(usersView), "picker only shows with two formats");
   assert.ok(/data-format="\$\{escapeHtml\(f\.id\)\}">\$\{escapeHtml\(f\.label\)\}/.test(usersView), "labels come from the server, escaped");
-  assert.ok(/userQrOpenBtn\.hidden = !canOpen/.test(usersView) && /userQrCopyBtn\.hidden = !hasUrl/.test(usersView), "Open In App / Copy URL follow the selected entry");
+  assert.ok(!/userQrOpenBtn\.hidden\s*=\s*(?!false)/.test(usersView) && !/userQrCopyBtn\.hidden\s*=\s*(?!false)/.test(usersView), "Open In App / Copy URL never hide (iTAK and custom entries keep both)");
+  assert.ok(!/\.userQrPairActions \.btn\[hidden\]/.test(usersView), "no rule hides the URL buttons");
   assert.ok(/formats: Array\.isArray\(data\.formats\)/.test(usersView), "client reads formats");
   assert.ok(/\.userQrFormatPicker \.segBtn\s*\{[^}]*flex: 1 1 0;[^}]*min-height: 34px/.test(usersView), "equal-width compact picker buttons");
   assert.ok(/\.userQrFormatPicker\s*\{[^}]*gap: 0;[^}]*border: 1px solid var\(--line\);[^}]*overflow: hidden/.test(usersView), "connected toggle like Settings Off / Selected / All");
   assert.ok(/\.userQrFormatPicker \.segBtn\.active\s*\{[^}]*background: var\(--primary\)/.test(usersView), "selected picker button shows color (beats the transparent base rule)");
   assert.ok(/userQrOpenBtn\.disabled = !canOpen/.test(usersView) && /userQrCopyBtn\.disabled = !hasUrl/.test(usersView), "Open In App / Copy URL enabled for the selected entry's link");
-  assert.ok(/\.userQrPairActions \.btn\[hidden\]/.test(usersView), "hidden buttons really hide");
 
   console.log("clientVisibility tests passed");
 })().catch((err) => {
