@@ -14,6 +14,10 @@ All notable changes to this project will be documented in this file.  Minor qual
 ### v2.1.7 - IN PROGRESS
 ✨ `Enhancement` - Users Enroll QR can switch between TAK Aware / ATAK, iTAK and custom clients (#252)<br>
 🐛 `Bug Fix` - Worker no longer crash-loops on a duplicate mutual-aid save (#255)<br>
+⬆️ `Dependency Update` - Bump nodemailer from 10.6.1 to 10.6.3<br>
+⬆️ `Dependency Update` - Bump sharp from 0.35.5 to 0.35.6<br>
+⬆️ `Dependency Update` - Bump marked from 18.3.0 to 18.4.0<br>
+⬆️ `Dependency Update` - Bump milsymbol from 3.0.5 to 3.0.6<br>
 
 ### v2.1.6 - 12/6/26
 🐛 `Bug Fix` - Marketplace Uninstall refuses without the CloudTAK API connection (#247)<br>
