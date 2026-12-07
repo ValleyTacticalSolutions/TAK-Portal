@@ -55,7 +55,7 @@
     "jimp": "1.6.1",
     "maplibre-gl": "6.19.0",
     "marked": "^18.4.0",
-    "milsymbol": "^3.0.5",
+    "milsymbol": "^3.0.6",
     "multer": "^2.5.0",
     "node-forge": "^1.4.4",
     "nodemailer": "^10.6.3",
