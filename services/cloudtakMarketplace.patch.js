@@ -443,13 +443,13 @@ function wireCotsReplayFlag(ctRoot) {
   return notes;
 }
 
-/** Replay is installed when its own files are in the checkout (web folder or server recorder). */
+/**
+ * Replay v1 is installed when its server recorder is in the checkout. Replay v2 only adds
+ * `app/plugins/replay` / `plugin/` files and changes no core file, so the folder alone must
+ * not trigger the v1 cots.ts / hub wiring (it breaks CloudTAK lint on 14.4+, #257).
+ */
 function replayPluginPresent(ctRoot) {
-  return (
-    fs.existsSync(path.join(ctRoot, "api/stateful/lib/replay-recorder.ts")) ||
-    fs.existsSync(path.join(ctRoot, "app/plugins/replay")) ||
-    fs.existsSync(path.join(ctRoot, "api/web/plugins/replay"))
-  );
+  return fs.existsSync(path.join(ctRoot, "api/stateful/lib/replay-recorder.ts"));
 }
 
 

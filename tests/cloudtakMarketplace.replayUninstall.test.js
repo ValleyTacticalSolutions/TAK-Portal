@@ -93,7 +93,7 @@ for (const [label, mod] of [["align", align], ["patch", patch]]) {
 // 2. Replay still installed: the healers keep wiring it (unchanged behavior).
 for (const [label, mod] of [["align", align], ["patch", patch]]) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "replay-installed-"));
-  write(root, "app/plugins/replay/index.ts", "export {};\n");
+  write(root, "api/stateful/lib/replay-recorder.ts", "export {};\n");
   write(root, "api/common/hub/index.ts", HUB_CLEAN);
   write(root, "api/stateful/routes/cots.ts", COTS_CLEAN);
   write(root, "api/stateful/lib/hub/local.ts", LOCAL_CLEAN);
@@ -103,6 +103,21 @@ for (const [label, mod] of [["align", align], ["patch", patch]]) {
   assert.match(read(root, "api/stateful/routes/cots.ts"), /replay: Type\.Optional/, `${label}: cots body field added`);
   assert.match(read(root, "api/stateful/routes/cots.ts"), /replay: req\.body\.replay/, `${label}: cots submit field added`);
   assert.strictEqual(read(root, "api/stateful/lib/hub/local.ts"), LOCAL, `${label}: local wired`);
+}
+
+// 2b. Replay v2 (web folder only, no recorder file): not "present", cots.ts is left unchanged (#257).
+for (const [label, mod] of [["align", align], ["patch", patch]]) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "replay-v2-"));
+  write(root, "app/plugins/replay/index.ts", "export {};\n");
+  write(root, "api/web/plugins/replay/index.ts", "export {};\n");
+  write(root, "api/common/hub/index.ts", HUB_CLEAN);
+  write(root, "api/stateful/routes/cots.ts", COTS_CLEAN);
+  write(root, "api/stateful/lib/hub/local.ts", LOCAL_CLEAN);
+  write(root, "api/stateful/lib/connection-pool.ts", POOL);
+  assert.strictEqual(mod.replayPluginPresent(root), false, `${label}: v2 folder is not Replay v1`);
+  mod.wireCotsReplayFlag(root);
+  assert.strictEqual(read(root, "api/stateful/routes/cots.ts"), COTS_CLEAN, `${label}: v2 leaves cots.ts unchanged`);
+  assert.strictEqual(read(root, "api/common/hub/index.ts"), HUB_CLEAN, `${label}: v2 leaves hub unchanged`);
 }
 
 // 3. The rebuild runner uses the same healers (no hand-kept copy that can drift).

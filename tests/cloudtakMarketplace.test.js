@@ -482,7 +482,8 @@ assert.doesNotMatch(
 {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hub-orphan-"));
   fs.mkdirSync(path.join(tmp, "api/common/hub"), { recursive: true });
-  fs.mkdirSync(path.join(tmp, "app/plugins/replay"), { recursive: true });
+  fs.mkdirSync(path.join(tmp, "api/stateful/lib"), { recursive: true });
+  fs.writeFileSync(path.join(tmp, "api/stateful/lib/replay-recorder.ts"), "export {};\n");
   fs.writeFileSync(
     path.join(tmp, "api/common/hub/index.ts"),
     [
