@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.7 - IN PROGRESS
 ✨ `Enhancement` - Users Enroll QR can switch between TAK Aware / ATAK, iTAK and custom clients (#252)<br>
+🐛 `Bug Fix` - Worker no longer crash-loops on a duplicate mutual-aid save (#255)<br>
 
 ### v2.1.6 - 12/6/26
 🐛 `Bug Fix` - Marketplace Uninstall refuses without the CloudTAK API connection (#247)<br>
