@@ -1964,7 +1964,7 @@ function resetUserPrefQrModal() {
   setUserPrefQrModalTitle("", "");
 }
 
-// Show one enroll QR format (standard tak:// URL or iTAK). iTAK has no URL to open or copy.
+// Show one enroll QR format (standard tak:// URL or iTAK). Open In App / Copy URL follow the selected entry's link (iTAK uses the tak:// enroll link).
 function selectUserEnrollQrFormat(formatId) {
   const obj = userEnrollQrCurrent;
   if (!obj) return;

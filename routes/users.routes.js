@@ -1748,7 +1748,8 @@ router.post("/enroll-qr", async (req, res) => {
           token: key,
         });
       } else if (fmt.qr === "itak") {
-        out.enrollUrl = ""; // iTAK has no URL to open or copy
+        // iTAK also handles the tak:// enroll link, so Open In App / Copy URL stay available.
+        out.enrollUrl = enrollUrl;
       }
       formats.push(out);
     }
