@@ -129,7 +129,7 @@ All Marketplace changes run as jobs in one batch (`runChangeBatch()`). Uninstall
    - If SSH is unavailable, the job still succeeds and the log names the old folder to remove from the CloudTAK checkout by hand (then rebuild CloudTAK).
 5. Record `installMethod: "api"`, `bundleName` and `bundleVersion`.
 
-**Uninstall**: delete the plugin from CloudTAK by bundle name. If the `installed.json` row is missing, the catalog `bundle.name` is used. No SSH, unless the host scan still shows old files and no row exists. With no API connection, Uninstall of any plugin with a bundle (api or hybrid, except the migration's `keepBundle` cleanup) fails with "Set the API connection … Nothing was changed." and keeps the row (#247).
+**Uninstall**: delete the plugin from CloudTAK by bundle name. If the `installed.json` row is missing, the catalog `bundle.name` is used. No SSH, unless the host scan still shows old files and no row exists. With no API connection, Uninstall of any plugin with a bundle (api or hybrid, except the migration's `keepBundle` cleanup) fails with "Set the API connection … Nothing was changed." and keeps the row (#247). If the delete itself fails (502 or another 5xx, unreachable, a rejected token), the job fails with "Could not remove <name> from CloudTAK (<reason>). Nothing was changed." and keeps the row; a restart-looking error is retried for about 30s first (`retryWhileRestarting()`, #259).
 
 **Update Available**: the version in CloudTAK's plugin list (`GET /api/plugin`) is compared with the newest release that has the named asset. Git SHAs are not used. The card also offers an update when the plugin is missing from CloudTAK (it was removed outside the Portal) or still recorded as an SSH install (migration). When `package.json` in the repo is newer than any release bundle, the card says the bundle is still pending and does not offer the update yet.
 
@@ -304,6 +304,7 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | Rebuild fails in `api/stateless/routes/plugin-livewx.ts` (`'token' does not exist in type '{ admin?: boolean }'`) on CloudTAK 14.6+ | Route file left from a pre-v4 LiveWX SSH install. LiveWX v4 is API-only and has no routes. | Fixed: the scan finds it and Update removes it (`staleHostRoutes()`). By hand: delete that file and rebuild. Don't patch it. |
 | `elevate: note: on infra-TAK the marketplace helper is installed by infra-TAK …` | infra-TAK has not granted the helper (or pins an older one). | Expected. The fallback is used. |
 | `). Nothing was changed.` as the whole job error, API-path install during a CloudTAK restart | CloudTAK's proxy answered with a multi-line page; `summarizeCommandError()` keeps the last line only. | Fixed (#225): `oneLineApiReason()` flattens the reason, and `getServerVersionWhileRestarting()` retries (about 30s: unreachable, 5xx, `No Auth Present`) before failing. A real token rejection is not retried. |
+| Uninstall says Complete and the plugin leaves the list, but its bundle is still in CloudTAK's plugin list; log has `Could not remove the phone bundle (… 502 Bad Gateway …)` | CloudTAK's API was restarting (e.g. a Deploy right after a Deploy); the delete error was logged and ignored. | Fixed (#259): the delete is retried while CloudTAK restarts, then the job fails with "Could not remove <name> from CloudTAK (…). Nothing was changed." and the row stays. Uninstall again once CloudTAK is up. |
 | Card still shows Update after "Complete" | (Old) jobs completed before the rescan. | Fixed: see "When a job finishes". |
 
 ## Where the code lives
@@ -325,7 +326,7 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | CloudTAK API and infra-TAK token | `services/cloudtakApi.service.js`, `importInfratakApiConnection()`, `parseInfratakApiConnection()` |
 | Helper | `host-helpers/marketplace-helper` (`cmd_reclaim`, `cmd_cloudtak_api`, …) |
 | Page | `views/cloudtak-marketplace.ejs` (`loadAll()`, `renderCards()`); SSH settings in `views/settings.ejs` (`formatCloudtakSshResult()`) |
-| Tests | `tests/cloudtakApi.test.js` (API, bundles, install paths, removed plugins, root access, reclaim), `tests/cloudtakMarketplace.minVersion.test.js` (catalog and paths), `tests/cloudtakMarketplace.test.js` (containers, staging), `tests/cloudtakMarketplace.replayUninstall.test.js` (Replay leftovers, core-file restore, stale routes), `tests/cloudtakMarketplace.issue178.test.js` (helper refresh), `tests/marketplaceHelper.*.test.js` (helper) |
+| Tests | `tests/cloudtakApi.test.js` (API, bundles, install paths, removed plugins, root access, reclaim), `tests/cloudtakMarketplace.minVersion.test.js` (catalog and paths), `tests/cloudtakMarketplace.test.js` (containers, staging), `tests/cloudtakMarketplace.replayUninstall.test.js` (Replay leftovers, core-file restore, stale routes), `tests/cloudtakMarketplace.issue178.test.js` (helper refresh), `tests/cloudtakMarketplace.issue225.test.js` and `tests/cloudtakMarketplace.issue259.test.js` (API restart retries, failed uninstall delete), `tests/marketplaceHelper.*.test.js` (helper) |
 
 ## Adding a plugin: checklist
 
