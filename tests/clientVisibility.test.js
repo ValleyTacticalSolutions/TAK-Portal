@@ -382,8 +382,10 @@ assert.ok(read("services", "backup", "catalog.js").includes('"ALLOWED_CLIENT_AGE
     const std = inside.body.formats[0];
     assert.ok(std.enrollUrl && std.qrCode === inside.body.qrCode, "standard keeps the tak:// URL and QR");
     const itak = inside.body.formats[1];
-    assert.strictEqual(itak.enrollUrl, std.enrollUrl, "iTAK keeps Open In App / Copy URL (tak:// enroll link)");
     const payload = JSON.parse(itak.qrCode.slice(3));
+    assert.strictEqual(itak.enrollUrl, itak.qrCode.slice(3), "iTAK Copy URL is the iTAK link (its QR payload), not the tak:// link");
+    assert.notStrictEqual(itak.enrollUrl, std.enrollUrl);
+    assert.strictEqual(itak.canOpen, false, "iTAK has no Open In App link");
     assert.strictEqual(payload.serverCredentials.connectionString, "tak.example:8089:ssl");
     assert.strictEqual(payload.userCredentials.username, "hpotterhog");
     assert.strictEqual(payload.userCredentials.password, "secret", "same enrollment token as the standard QR");
@@ -413,12 +415,12 @@ assert.ok(read("services", "backup", "catalog.js").includes('"ALLOWED_CLIENT_AGE
   assert.ok(/id="userQrFormatPicker" role="radiogroup" aria-label="QR Format" hidden/.test(usersView), "picker starts hidden");
   assert.ok(/userQrFormatPicker\.hidden = formats\.length < 2/.test(usersView), "picker only shows with two formats");
   assert.ok(/data-format="\$\{escapeHtml\(f\.id\)\}">\$\{escapeHtml\(f\.label\)\}/.test(usersView), "labels come from the server, escaped");
-  assert.ok(/userQrOpenBtn\.hidden = !hasUrl/.test(usersView) && /userQrCopyBtn\.hidden = !hasUrl/.test(usersView), "Open In App / Copy URL follow the selected entry");
+  assert.ok(/userQrOpenBtn\.hidden = !canOpen/.test(usersView) && /userQrCopyBtn\.hidden = !hasUrl/.test(usersView), "Open In App / Copy URL follow the selected entry");
   assert.ok(/formats: Array\.isArray\(data\.formats\)/.test(usersView), "client reads formats");
   assert.ok(/\.userQrFormatPicker \.segBtn\s*\{[^}]*flex: 1 1 0;[^}]*min-height: 34px/.test(usersView), "equal-width compact picker buttons");
   assert.ok(/\.userQrFormatPicker\s*\{[^}]*gap: 0;[^}]*border: 1px solid var\(--line\);[^}]*overflow: hidden/.test(usersView), "connected toggle like Settings Off / Selected / All");
   assert.ok(/\.userQrFormatPicker \.segBtn\.active\s*\{[^}]*background: var\(--primary\)/.test(usersView), "selected picker button shows color (beats the transparent base rule)");
-  assert.ok(/userQrOpenBtn\.disabled = !hasUrl/.test(usersView) && /userQrCopyBtn\.disabled = !hasUrl/.test(usersView), "Open In App / Copy URL enabled for the selected entry's link");
+  assert.ok(/userQrOpenBtn\.disabled = !canOpen/.test(usersView) && /userQrCopyBtn\.disabled = !hasUrl/.test(usersView), "Open In App / Copy URL enabled for the selected entry's link");
   assert.ok(/\.userQrPairActions \.btn\[hidden\]/.test(usersView), "hidden buttons really hide");
 
   console.log("clientVisibility tests passed");

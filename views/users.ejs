@@ -1964,7 +1964,7 @@ function resetUserPrefQrModal() {
   setUserPrefQrModalTitle("", "");
 }
 
-// Show one enroll QR format (standard tak:// URL or iTAK). Open In App / Copy URL follow the selected entry's link (iTAK uses the tak:// enroll link).
+// Show one enroll QR format (standard tak:// URL or iTAK). Open In App / Copy URL follow the selected entry's link (iTAK copies its own iTAK link and has no Open In App).
 function selectUserEnrollQrFormat(formatId) {
   const obj = userEnrollQrCurrent;
   if (!obj) return;
@@ -1982,7 +1982,9 @@ function selectUserEnrollQrFormat(formatId) {
     });
   }
   const hasUrl = !!obj.enrollUrl;
-  if (userQrOpenBtn) { userQrOpenBtn.hidden = !hasUrl; userQrOpenBtn.disabled = !hasUrl; }
+  const canOpen = hasUrl && !(fmt && fmt.canOpen === false);
+  obj.canOpen = canOpen;
+  if (userQrOpenBtn) { userQrOpenBtn.hidden = !canOpen; userQrOpenBtn.disabled = !canOpen; }
   if (userQrCopyBtn) { userQrCopyBtn.hidden = !hasUrl; userQrCopyBtn.disabled = !hasUrl; }
 }
 
@@ -2139,7 +2141,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 if (userQrOpenBtn) userQrOpenBtn.addEventListener("click", () => {
-  if (userEnrollQrCurrent && userEnrollQrCurrent.enrollUrl) openUrlInApp(userEnrollQrCurrent.enrollUrl);
+  if (userEnrollQrCurrent && userEnrollQrCurrent.canOpen !== false && userEnrollQrCurrent.enrollUrl) openUrlInApp(userEnrollQrCurrent.enrollUrl);
 });
 
 if (userQrCopyBtn) userQrCopyBtn.addEventListener("click", () => {

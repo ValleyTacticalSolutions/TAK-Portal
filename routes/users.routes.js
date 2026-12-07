@@ -1722,11 +1722,12 @@ router.post("/enroll-qr", async (req, res) => {
     const formats = [];
     const takHost = qrSvc.getTakHost();
     let itakQr = null; // one iTAK QR (one registration id) shared by every iTAK entry
+    let itakPayload = null; // its iTAK link (the JSON the QR holds)
     for (const fmt of clientVisibility.enrollQrFormatsFor(settingsSvc.getSettings() || {}, viewer)) {
       const out = { id: fmt.id, label: fmt.label, enrollUrl: "", qrCode: "" };
       if (fmt.qr === "itak") {
         if (!itakQr) {
-          const itakPayload = qrSvc.buildItakEnrollPayload({
+          itakPayload = qrSvc.buildItakEnrollPayload({
             host: takHost,
             username: canonicalUsername,
             token: key,
@@ -1748,8 +1749,10 @@ router.post("/enroll-qr", async (req, res) => {
           token: key,
         });
       } else if (fmt.qr === "itak") {
-        // iTAK also handles the tak:// enroll link, so Open In App / Copy URL stay available.
-        out.enrollUrl = enrollUrl;
+        // iTAK's own link (the registration payload its QR holds), not the tak:// enroll link.
+        // Copy URL copies it; iTAK has no open-in-app link, so Open In App stays hidden.
+        out.enrollUrl = itakPayload;
+        out.canOpen = false;
       }
       formats.push(out);
     }
