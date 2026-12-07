@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ### v2.1.7 - IN PROGRESS
 ✨ `Enhancement` - Users Enroll QR can switch between TAK Aware / ATAK, iTAK and custom clients (#252)<br>
 🐛 `Bug Fix` - Worker no longer crash-loops on a duplicate mutual-aid save (#255)<br>
+🐛 `Bug Fix` - Replay v2 Marketplace install no longer fails CloudTAK lint on 14.4+ (#257)<br>
 ⬆️ `Dependency Update` - Bump nodemailer from 10.6.1 to 10.6.3<br>
 ⬆️ `Dependency Update` - Bump sharp from 0.35.5 to 0.35.6<br>
 ⬆️ `Dependency Update` - Bump marked from 18.3.0 to 18.4.0<br>

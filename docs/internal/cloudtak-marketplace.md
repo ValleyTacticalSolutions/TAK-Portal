@@ -224,7 +224,7 @@ The SSH uninstall (`performUninstall()` → `uninstallRemoteScript()`) removes t
 Replay (legacy path) patches CloudTAK core files: `api/common/hub/index.ts` (`replay?: boolean` in `SubmitCotsRequest`), `api/stateful/routes/cots.ts` (body field and submit field), `api/stateful/lib/hub/local.ts` (`{ replay: req.replay === true }`) and more. Old Portal versions sometimes left those hunks in the wrong place, so a repair runs before every rebuild and in the align script.
 
 - One implementation: `repairReplayDriftArtifacts()` / `wireCotsReplayFlag()` in `cloudtakMarketplace.patch.js`. `cloudtakMarketplace.align.js` keeps an inlined copy (it is staged alone on the host; keep the two identical). The rebuild runner (`hubReplayRepairRunnerBash()`) embeds the patch.js functions' source (`replayHealersSource()`), so it cannot drift.
-- **Replay installed** means only its own files are present (`replayPluginPresent()`: `api/stateful/lib/replay-recorder.ts`, `app/plugins/replay` or `api/web/plugins/replay`). Then misplaced hunks are moved and missing wiring is added.
+- **Replay installed** means only Replay v1's recorder file is present (`replayPluginPresent()`: `api/stateful/lib/replay-recorder.ts`; the `app/plugins/replay` folder alone is Replay v2, which changes no core file, so it must not get v1 wiring, #257). Then misplaced hunks are moved and missing wiring is added.
 - **Replay gone:** leftover wiring in hub, cots and local is stripped, never added back. Leftover `replay` lines must never be read as "Replay installed": that re-added the hub field after an uninstall and broke the rebuild (TS2339 on cots.ts).
 
 ## CloudTAK's own plugin folders
