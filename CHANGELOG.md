@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
+### v2.1.8 - IN PROGRESS
+
 ### v2.1.7 - 12/8/26
 🎉 `New Feature` - Plugin Manager moves all plugins to a new ATAK version<br>
 ✨ `Enhancement` - Plugin Manager redesigned: plugins grouped by ATAK build, with Update all<br>
