@@ -5,7 +5,6 @@
   <div class="pm-head">
     <div class="pm-head-text">
       <h1>ATAK Plugin Manager</h1>
-      <p class="muted pm-lede">Plugins stored here are published to your TAK Server's update page, so ATAK devices can install and update them.</p>
     </div>
     <div id="takServerSyncStatus" class="plugin-sync-status pm-sync" aria-live="polite">
       <span id="takServerSyncLabel" class="muted">Checking TAK Server sync…</span>
@@ -16,7 +15,7 @@
   <!-- What the server holds: one card per plugin, one row per ATAK build -->
   <section class="card" id="serverCard">
     <div class="pm-card-head">
-      <h2>On this server</h2>
+      <h2>Installed Plugins</h2>
       <button class="btn" type="button" id="openUpgradeBtn">Move to another ATAK version</button>
     </div>
 
@@ -38,11 +37,11 @@
 
   <!-- Where plugins come from -->
   <section class="card" id="addCard">
-    <h2 class="pm-add-title">Add plugins</h2>
+    <h2 class="pm-add-title">Download Plugins</h2>
     <div class="segmented pm-tabs" role="tablist" aria-label="Plugin source">
       <button class="segBtn active" type="button" role="tab" data-tab="takwerx" aria-selected="true" aria-controls="tab-takwerx">TAKwerx Community</button>
       <button class="segBtn" type="button" role="tab" data-tab="takgov" aria-selected="false" aria-controls="tab-takgov">TAK.gov</button>
-      <button class="segBtn" type="button" role="tab" data-tab="upload" aria-selected="false" aria-controls="tab-upload">Upload</button>
+      <button class="segBtn" type="button" role="tab" data-tab="upload" aria-selected="false" aria-controls="tab-upload">Upload Your Own</button>
     </div>
 
     <!-- TAKwerx (public GitHub Releases; no account needed) -->
