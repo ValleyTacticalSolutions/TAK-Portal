@@ -15,11 +15,13 @@ All notable changes to this project will be documented in this file.  Minor qual
 🎉 `New Feature` - Plugin Manager moves all plugins to a new ATAK version<br>
 ✨ `Enhancement` - Plugin Manager redesigned: plugins grouped by ATAK build, with Update all<br>
 ✨ `Enhancement` - Users Enroll QR can switch between TAK Aware / ATAK, iTAK and custom clients (#252)<br>
+✨ `Enhancement` - Edit User shows a live preview of a template's channels<br>
 🐛 `Bug Fix` - Plugin Manager TAK.gov and TAKwerx lists now default to latest ATAK<br>
 🐛 `Bug Fix` - Adding a plugin's new ATAK build no longer deletes other builds<br>
 🐛 `Bug Fix` - Worker no longer crash-loops on a duplicate mutual-aid save (#255)<br>
 🐛 `Bug Fix` - Replay v2 Marketplace install no longer fails CloudTAK lint on 14.4+ (#257)<br>
 🐛 `Bug Fix` - Marketplace uninstall fails instead of leaving the CloudTAK bundle (#259)<br>
+🐛 `Bug Fix` - Changing a user's template now saves the template name to Authentik<br>
 ⬆️ `Dependency Update` - Bump jimp from 1.6.1 to 2.3.0<br>
 ⬆️ `Dependency Update` - Bump nodemailer from 10.6.1 to 10.6.3<br>
 ⬆️ `Dependency Update` - Bump sharp from 0.35.5 to 0.35.6<br>

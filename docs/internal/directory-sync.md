@@ -15,6 +15,7 @@ Rules:
 - Handlers must be **idempotent**; a retry may follow a partial success. `create_user` saves `authentik_pk` to the local row immediately after the Authentik create so a retry does not POST again, and treats a 400 "already exists" as "adopt the existing user".
 - Secrets in payloads (`password`, `token`, `key`, `secret`, `app_password`) are encrypted at rest (`v1:` prefix) by `encryptPayload`/`decryptPayload`. Never log a decrypted payload.
 - `remove_members` ignores 400/404 from Authentik (already gone).
+- `set_groups` sends `payload.patch.attributes` (from `setUserGroups`: `current_template`, `agency_color`) in the same Authentik PATCH as `groups`. Before this fix it sent only `groups`, so a template change never reached Authentik and the next inbound snapshot reverted the local template.
 - Onboarding email is sent fire-and-forget (`void sendOnboardingEmail`) so SMTP never blocks outbox completion; the pending access-request UI waits on the outbox row (`waitForOutbox`).
 
 ## Read path (Authentik → portal)

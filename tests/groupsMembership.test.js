@@ -133,4 +133,54 @@ assert.ok(
   "members Remove must reload the Postgres member list after a successful unassign"
 );
 
-console.log("groupsMembership tests passed");
+// Worker: set_groups must send the attribute patch (current_template) to Authentik too,
+// or the template name never reaches Authentik and inbound sync reverts it.
+(async () => {
+  const api = require("../services/authentik");
+  const db = require("../services/db");
+  const repo = require("../services/directoryRepo.service");
+  const { handleOutboxRow } = require("../services/directorySync.service");
+  const orig = { patch: api.patch, query: db.query, byPks: repo.getGroupsByPks };
+  const patches = [];
+  api.patch = async (url, body) => {
+    patches.push({ url, body });
+    return { data: {} };
+  };
+  db.query = async () => ({ rows: [] });
+  repo.getGroupsByPks = async () => [{ id: "g1", authentik_pk: "ak-g1" }];
+  try {
+    await handleOutboxRow({
+      kind: "set_groups",
+      entity_id: "u1",
+      authentik_pk: 7,
+      payload: {
+        authentikPk: 7,
+        groupPks: ["ak-g1"],
+        patch: { attributes: { current_template: "Patrol", agency: "abc" } },
+      },
+    });
+    assert.deepStrictEqual(patches, [
+      {
+        url: "/core/users/7/",
+        body: { groups: ["ak-g1"], attributes: { current_template: "Patrol", agency: "abc" } },
+      },
+    ]);
+
+    patches.length = 0;
+    await handleOutboxRow({
+      kind: "set_groups",
+      entity_id: "u1",
+      authentik_pk: 7,
+      payload: { authentikPk: 7, groupPks: ["ak-g1"] },
+    });
+    assert.deepStrictEqual(patches[0].body, { groups: ["ak-g1"] }, "no patch: groups only");
+  } finally {
+    api.patch = orig.patch;
+    db.query = orig.query;
+    repo.getGroupsByPks = orig.byPks;
+  }
+  console.log("groupsMembership tests passed");
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

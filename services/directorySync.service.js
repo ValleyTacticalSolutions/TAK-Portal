@@ -313,7 +313,13 @@ async function handleOutboxRow(row) {
         "No synced Authentik group pks for set_groups (groups may still be pending create_group)"
       );
     }
-    await api.patch(`/core/users/${pk}/`, { groups: groupPks });
+    // setUserGroups puts the user's new attributes (current_template, agency_color) in
+    // payload.patch. Send them in the same PATCH, or Authentik keeps the old template and
+    // the next inbound snapshot reverts the local row.
+    const attrs = payload.patch && payload.patch.attributes;
+    const body = { groups: groupPks };
+    if (attrs && typeof attrs === "object") body.attributes = attrs;
+    await api.patch(`/core/users/${pk}/`, body);
     if (row.entity_id) {
       await db.query(`UPDATE users SET sync_status = 'ok', updated_at = now() WHERE id = $1`, [row.entity_id]);
     }

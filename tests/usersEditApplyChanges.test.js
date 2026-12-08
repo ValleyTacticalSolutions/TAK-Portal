@@ -207,6 +207,100 @@ function sandbox(overrides) {
     assert.strictEqual(ctx.applyChangesBtn.disabled, false, "can retry");
   }
 
+  {
+    // Switching to Manual Group Selection with the same groups still saves the template name.
+    const { ctx, calls } = applySandbox();
+    ctx.templateApplySelect.value = "manual";
+    await ctx.applyEditChanges();
+    assert.deepStrictEqual(calls, ["groups"]);
+    assert.deepStrictEqual(ctx.changedEditKeys(), []);
+  }
+
+  // Template dropdown: live preview of the template's channels; nothing saves.
+  function previewSandbox() {
+    const ctx = sandbox({
+      selectedUser: { pk: 1, groups: ["10", "11", "99"] },
+      pickedGroupIds: new Set(["10", "11", "99"]),
+      lastConfirmedGroupIds: ["10", "11", "99"],
+      // 99 is a hidden group: kept, never in the picker.
+      visibleGroupIds: new Set(["10", "11", "12", "13"]),
+      mutualAidGroupIds: new Set(),
+      groupIndex: new Map([["10", "Alpha"], ["11", "Bravo"], ["12", "Charlie"], ["13", "Delta"]]),
+      agencyTemplatesCache: [
+        { key: "manual", name: "Manual Group Selection", groups: [] },
+        { key: "tpl-a", name: "A", groups: ["Alpha", "Bravo"] },
+        { key: "tpl-b", name: "B", groups: ["Charlie", "delta"] },
+      ],
+      searchPortalGroups: async () => {},
+      roleForUser: () => "Team Member",
+      renderGroupChips() {},
+      renderGroupsBox() {},
+      fetchCalls: 0,
+      fetch: async () => {
+        ctx.fetchCalls += 1;
+        return {};
+      },
+    });
+    vm.runInContext(
+      [
+        "templateGroupIdsFor",
+        "showPreviewGroups",
+        "previewTemplateSelection",
+        "mergeTemplateApplyGroupIds",
+        "buildManualGroupIdsForSave",
+        "paintLocalGroupSelection",
+        "syncPickedGroupsToUi",
+      ]
+        .map(fnSource)
+        .join("\n"),
+      ctx
+    );
+    ctx.setEditBaseline();
+    return ctx;
+  }
+  {
+    const ctx = previewSandbox();
+    ctx.templateApplySelect.value = "tpl-b";
+    await ctx.previewTemplateSelection();
+    assert.deepStrictEqual(
+      Array.from(ctx.pickedGroupIds).sort(),
+      ["12", "13", "99"],
+      "preview shows the template's channels and keeps hidden groups"
+    );
+    assert.deepStrictEqual(ctx.selectedUser.groups.slice().sort(), ["12", "13", "99"]);
+    assert.deepStrictEqual(ctx.changedEditKeys().sort(), ["groups", "template"]);
+    assert.strictEqual(ctx.fetchCalls, 0, "preview does not save");
+
+    // Picking another channel after the preview moves to Manual Group Selection.
+    ctx.pickedGroupIds.add("10");
+    ctx.syncPickedGroupsToUi();
+    assert.strictEqual(ctx.templateApplySelect.value, "manual");
+
+    // Back to the saved template: saved channels again, nothing pending.
+    ctx.templateApplySelect.value = "tpl-a";
+    await ctx.previewTemplateSelection();
+    assert.deepStrictEqual(Array.from(ctx.pickedGroupIds).sort(), ["10", "11", "99"]);
+    assert.deepStrictEqual(ctx.changedEditKeys(), []);
+  }
+  {
+    // Manual keeps the current picks.
+    const ctx = previewSandbox();
+    ctx.templateApplySelect.value = "manual";
+    await ctx.previewTemplateSelection();
+    assert.deepStrictEqual(Array.from(ctx.pickedGroupIds).sort(), ["10", "11", "99"]);
+    assert.deepStrictEqual(ctx.changedEditKeys(), ["template"]);
+  }
+
+  // Saving a template records its name on the user, so the table and the next open show it.
+  {
+    const applyTpl = fnSource("applyTemplateSelection");
+    assert.match(applyTpl, /setSelectedUserTemplateName\(/);
+    assert.match(applyTpl, /current_template: selectedUser\.current_template/);
+    assert.match(applyTpl, /mergeTemplateApplyGroupIds\(lastConfirmedGroupIds/, "template save starts from the saved groups, not the preview");
+    assert.match(fnSource("applyGroupsSelection"), /setSelectedUserTemplateName\("Manual Group Selection"\)/);
+    assert.match(src, /templateApplySelect\.addEventListener\("change", \(\) => \{[\s\S]{0,400}previewTemplateSelection\(\);/);
+  }
+
   console.log("usersEditApplyChanges tests passed");
 })().catch((err) => {
   console.error(err);

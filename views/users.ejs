@@ -2589,6 +2589,14 @@ async function applyUserDetailsSelection(changed) {
   return { ok: true };
 }
 
+/** After a save: the user's template name, as the table and the next modal open read it. */
+function setSelectedUserTemplateName(name) {
+  if (!selectedUser) return;
+  const tmpl = String(name || "").trim() || "Manual Group Selection";
+  selectedUser.current_template = tmpl;
+  selectedUser.attributes = { ...(selectedUser.attributes || {}), current_template: tmpl };
+}
+
 // ---------- Groups (manual selection) ----------
 async function applyGroupsSelection() {
   if (!selectedUser) return { ok: false };
@@ -2606,6 +2614,7 @@ async function applyGroupsSelection() {
     }
     const applied = Array.isArray(out.groups) ? out.groups.map(String) : finalGroupIds;
     lastConfirmedGroupIds = applied.slice();
+    setSelectedUserTemplateName("Manual Group Selection");
     paintLocalGroupSelection(applied, { updateLists: true });
     return { ok: true };
   } catch {
@@ -2638,7 +2647,10 @@ async function applyEditChanges() {
       templateApplied = !r.skipped;
       setEditBaseline(["template", "groups"]);
     }
-    if (!templateApplied && changed.has("groups")) {
+    // Manual groups, or a switch to Manual Group Selection with the same groups (that
+    // still has to save the template name).
+    const manualPicked = templateApplySelect && templateApplySelect.value === "manual";
+    if (!templateApplied && (changed.has("groups") || (changed.has("template") && manualPicked))) {
       const r = await applyGroupsSelection();
       if (!r?.ok) return;
     }
@@ -2780,7 +2792,62 @@ if (templateApplySelect) {
     const selectedKey = String(templateApplySelect.value || "");
     const tpl = (agencyTemplatesCache || []).find(t => String(t.key) === selectedKey);
     if (tpl) renderRoleOptions(roleSelect, tpl.role || "Team Member");
+    previewTemplateSelection();
   });
+}
+
+/** Group ids (picker ids) for a template's group names. Empty when none match. */
+async function templateGroupIdsFor(template) {
+  const names = Array.isArray(template?.groups) ? template.groups : [];
+  if (!names.length) return [];
+  await searchPortalGroups();
+  const nameToId = {};
+  for (const [id, name] of groupIndex.entries()) {
+    const n = String(name || "").trim().toLowerCase();
+    if (n) nameToId[n] = id;
+  }
+  return names
+    .map((gName) => nameToId[String(gName || "").trim().toLowerCase()] || null)
+    .filter(Boolean)
+    .map(String);
+}
+
+/** Show these group ids as the user's channels (chips + checkboxes). Local only. */
+function showPreviewGroups(ids) {
+  if (!selectedUser) return;
+  pickedGroupIds = new Set((ids || []).map(String));
+  selectedUser.groups = Array.from(pickedGroupIds);
+  selectedUser.__role = roleForUser(selectedUser);
+  renderGroupChips(selectedUser);
+  renderGroupsBox();
+  refreshApplyChangesState();
+}
+
+/**
+ * Template dropdown: live preview of the channels the template would give. Nothing saves
+ * until Apply Changes. Picking a group afterwards switches to Manual (syncPickedGroupsToUi).
+ * Back to the saved template shows the saved groups again, so nothing stays pending.
+ */
+async function previewTemplateSelection() {
+  if (!selectedUser || !templateApplySelect) return;
+  const key = String(templateApplySelect.value || "");
+  if (editBaseline && editBaseline.template !== undefined && key === editBaseline.template) {
+    showPreviewGroups(String(editBaseline.groups || "").split("|").filter(Boolean));
+    return;
+  }
+  // Manual Group Selection keeps the current picks.
+  if (!key || key === "manual") return;
+  const tpl = (agencyTemplatesCache || []).find((t) => String(t.key) === key);
+  if (!tpl) return;
+  const ids = await templateGroupIdsFor(tpl);
+  // The pick changed again while groups were loading.
+  if (String(templateApplySelect.value || "") !== key) return;
+  if (!ids.length) {
+    setMsgEl(actionMsg, "Template groups could not be matched to available groups.", false);
+    return;
+  }
+  setMsgEl(actionMsg, "");
+  showPreviewGroups(mergeTemplateApplyGroupIds(lastConfirmedGroupIds, ids));
 }
 
 // Groups list
@@ -3150,9 +3217,20 @@ function sameGroupIdSet(a, b) {
 let lastConfirmedGroupIds = [];
 
 function patchUserGroupsInLists(userPk, groups, role) {
+  const same = selectedUser && String(selectedUser.pk) === String(userPk);
   const patch = (u) =>
     String(u.pk) === String(userPk)
-      ? { ...u, groups, __role: role }
+      ? {
+          ...u,
+          groups,
+          __role: role,
+          ...(same
+            ? {
+                current_template: selectedUser.current_template ?? u.current_template,
+                attributes: selectedUser.attributes || u.attributes,
+              }
+            : {}),
+        }
       : u;
 
   allUsers = (allUsers || []).map(patch);
@@ -4117,23 +4195,7 @@ async function applyTemplateSelection({ silentSuccess = false } = {}) {
     return { ok: false };
   }
 
-  for (const gName of templateGroupNames) {
-    await searchPortalGroups(gName);
-  }
-
-  const nameToId = {};
-  for (const [id, name] of groupIndex.entries()) {
-    const n = String(name || "").trim().toLowerCase();
-    if (!n) continue;
-    nameToId[n] = id;
-  }
-
-  const newGroupIds = templateGroupNames
-    .map(gName => {
-      const key = String(gName || "").trim().toLowerCase();
-      return nameToId[key] || null;
-    })
-    .filter(Boolean);
+  const newGroupIds = await templateGroupIdsFor(template);
 
   if (!newGroupIds.length) {
     setMsgEl(actionMsg, "Template groups could not be matched to available groups.", false);
@@ -4141,8 +4203,8 @@ async function applyTemplateSelection({ silentSuccess = false } = {}) {
   }
 
   // Preserve internal/hidden groups and mutual aid channels; templates only replace portal-visible agency groups.
-  const currentIds = Array.isArray(selectedUser.groups) ? selectedUser.groups.map(x => String(x)) : [];
-  const finalGroupIds = mergeTemplateApplyGroupIds(currentIds, newGroupIds);
+  // Start from the saved groups (selectedUser.groups may hold the live preview).
+  const finalGroupIds = mergeTemplateApplyGroupIds(lastConfirmedGroupIds.map(String), newGroupIds);
 
   if (!silentSuccess) setMsgEl(actionMsg, "Applying template...", true);
 
@@ -4175,12 +4237,19 @@ async function applyTemplateSelection({ silentSuccess = false } = {}) {
   lastConfirmedGroupIds = Array.from(pickedGroupIds);
 
   selectedUser.__role = roleForUser(selectedUser);
+  setSelectedUserTemplateName(selectedTemplateName || "Manual Group Selection");
   renderGroupChips(selectedUser);
   renderGroupsBox();
 
   const patch = (u) =>
     String(u.pk) === String(selectedUser.pk)
-      ? { ...u, groups: selectedUser.groups, __role: selectedUser.__role }
+      ? {
+          ...u,
+          groups: selectedUser.groups,
+          __role: selectedUser.__role,
+          current_template: selectedUser.current_template ?? u.current_template,
+          attributes: selectedUser.attributes || u.attributes,
+        }
       : u;
 
   allUsers = (allUsers || []).map(patch);
