@@ -150,7 +150,8 @@ async function enrichPluginMetadata(plugin) {
     !plugin.package_name ||
     !plugin.version ||
     plugin.revision_code == null ||
-    !plugin.apk_hash;
+    !plugin.apk_hash ||
+    !pluginsSvc.getAtakVersionValue(plugin);
 
   let meta = null;
   try {
@@ -173,6 +174,10 @@ async function enrichPluginMetadata(plugin) {
     if (!plugin.description && meta.description) updates.description = meta.description;
     if (!plugin.os_requirement && meta.minSdk) updates.os_requirement = meta.minSdk;
     if (!plugin.tak_prereq && meta.pluginApi) updates.tak_prereq = meta.pluginApi;
+    if (!pluginsSvc.getAtakVersionValue(plugin)) {
+      const atakVersion = pluginsSvc.atakVersionFromPluginApi(meta.pluginApi);
+      if (atakVersion) updates.atakVersion = atakVersion;
+    }
     if (meta.sha256) updates.apk_hash = meta.sha256;
     if (meta.label && (!plugin.name || plugin.name === path.basename(plugin.filename || "", ".apk"))) {
       updates.name = meta.label;

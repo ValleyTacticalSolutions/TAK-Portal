@@ -9,6 +9,7 @@ const fs = require("fs");
 const pluginsSvc = require("../services/plugins.service");
 const takwerxPluginsSvc = require("../services/takwerxPlugins.service");
 const pluginUpdateSyncSvc = require("../services/pluginUpdateSync.service");
+const pluginVersionPlanSvc = require("../services/pluginVersionPlan.service");
 const auditSvc = require("../services/auditLog.service");
 const multer = require("multer");
 const { resolveInside } = require("../services/safePath");
@@ -61,13 +62,43 @@ router.get("/state", async (req, res) => {
 
 /**
  * GET /api/plugins/update-status
- * Returns which plugin ids have an update available (TAK.gov + TAKwerx).
- * { updateStatus: { "plugin-1": true, ... } }
+ * Returns which plugin ids have an update available (TAK.gov + TAKwerx), and the version each goes to.
+ * { updateStatus: { "plugin-1": true, ... }, latestVersions: { "plugin-1": "1.4" } }
  */
 router.get("/update-status", async (req, res) => {
   try {
-    const updateStatus = await pluginsSvc.getUpdateStatus();
-    res.json({ updateStatus });
+    const details = await pluginsSvc.getUpdateDetails();
+    res.json({ updateStatus: details.status, latestVersions: details.latest });
+  } catch (err) {
+    res.status(500).json({ error: toErrorPayload(err) });
+  }
+});
+
+/**
+ * GET /api/plugins/atak-versions
+ * ATAK versions TAKwerx and TAK.gov offer (newest first) plus the overall latest.
+ */
+router.get("/atak-versions", async (req, res) => {
+  try {
+    const result = await pluginVersionPlanSvc.listSourceVersions();
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(500).json({ error: toErrorPayload(err) });
+  }
+});
+
+/**
+ * GET /api/plugins/upgrade-plan?to=5.8.0&from=5.7
+ * Read-only plan for moving the server's plugins to another ATAK version. The page runs it
+ * item by item through /takwerx/download and /takgov/download.
+ */
+router.get("/upgrade-plan", async (req, res) => {
+  try {
+    const to = String(req.query.to || "").trim();
+    const from = String(req.query.from || "").trim();
+    const plan = await pluginVersionPlanSvc.buildUpgradePlan({ to: to || undefined, from: from || undefined });
+    if (!plan.success) return res.status(400).json(plan);
+    res.json(plan);
   } catch (err) {
     res.status(500).json({ error: toErrorPayload(err) });
   }

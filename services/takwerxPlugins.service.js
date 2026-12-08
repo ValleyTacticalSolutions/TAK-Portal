@@ -656,9 +656,10 @@ async function downloadTakwerxPlugin(pluginItem) {
 /**
  * Map installed TAKwerx plugin ids -> whether a newer GitHub release exists for their ATAK version.
  * @param {object[]} installed
+ * @param {Record<string, string>} [latestOut] - filled with plugin id → release version for each update
  * @returns {Promise<Record<string, boolean>>}
  */
-async function getUpdateStatusForInstalled(installed) {
+async function getUpdateStatusForInstalled(installed, latestOut) {
   const loaded = await loadCatalogEntries();
   if (!loaded.success) return {};
   const out = {};
@@ -680,6 +681,7 @@ async function getUpdateStatusForInstalled(installed) {
       continue;
     }
     out[p.id] = pluginsSvc.isNewerVersion(p, { version: entry.version });
+    if (out[p.id] && latestOut && entry.version) latestOut[p.id] = String(entry.version);
   }
   return out;
 }

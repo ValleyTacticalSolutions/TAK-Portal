@@ -1,601 +1,433 @@
 <%- include("partials/header") %>
 <%- include("partials/sidebar") %>
 
-<main class="main">
-  <h1>ATAK Plugin Manager</h1>
-
-  <!-- Link TAK.gov Account (OAuth 2.0 device flow – same as OpenTAKServer). Hidden entirely when linked. -->
-  <div class="card" id="takGovLinkCard">
-    <h2>Link TAK.gov Account</h2>
-    <div id="linkSetupBlock">
-      <div class="grid2">
-        <button class="btn tile" type="button" id="getLinkCodeBtn">
-          <span class="title">Step 1: Get link code and open TAK.gov</span>
-          <span class="desc">Request a code from TAK.gov and open the page in a new tab.</span>
-        </button>
-        <button class="btn tile" type="button" id="linkAccountBtn">
-          <span class="title">Step 2: Link account</span>
-          <span class="desc">After entering the code and authorizing on TAK.gov, click here to complete linking.</span>
-        </button>
-      </div>
-      <div id="linkCodeArea" style="display: none; margin-top: 16px; padding: 12px; background: var(--card); border-radius: 8px; border: 1px solid var(--line);">
-        <div class="row" style="align-items: center; gap: 8px; flex-wrap: wrap;">
-          <code id="linkCodeDisplay" style="font-size: 1.4rem; padding: 10px 14px; background: var(--bg); border-radius: 6px; letter-spacing: 0.05em;"></code>
-          <span id="linkCodeExpiry" class="muted"></span>
-        </div>
-      </div>
-      <a id="verificationUriLink" href="https://tak.gov/register-device" target="_blank" rel="noopener noreferrer" style="display: none;" aria-hidden="true"></a>
+<main class="main pm-page">
+  <div class="pm-head">
+    <div class="pm-head-text">
+      <h1>ATAK Plugin Manager</h1>
+      <p class="muted pm-lede">Plugins stored here are published to your TAK Server's update page, so ATAK devices can install and update them.</p>
     </div>
-    <div id="linkStatus" class="msg"></div>
+    <div id="takServerSyncStatus" class="plugin-sync-status pm-sync" aria-live="polite">
+      <span id="takServerSyncLabel" class="muted">Checking TAK Server sync…</span>
+      <button class="btn pm-btn-sm" type="button" id="syncRetryBtn" hidden>Retry sync</button>
+    </div>
   </div>
 
-  <!-- Downloaded plugins: cards (above Plugin Browser) -->
-  <div class="card">
-    <h2 style="margin-top: 0;">Downloaded Plugins</h2>
-    <div id="takServerSyncStatus" class="plugin-sync-status" aria-live="polite">
-      <span id="takServerSyncLabel" class="muted">Checking…</span>
+  <!-- What the server holds: one card per plugin, one row per ATAK build -->
+  <section class="card" id="serverCard">
+    <div class="pm-card-head">
+      <h2>On this server</h2>
+      <button class="btn" type="button" id="openUpgradeBtn">Move to another ATAK version</button>
     </div>
-    <div class="row" style="flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 12px;">
-      <label>Filter by ATAK version
-        <select id="downloadedVersionFilter" style="min-width: 160px;">
-          <option value="" selected>All versions</option>
-        </select>
-      </label>
+
+    <div id="pmBanners" class="pm-banners" aria-live="polite"></div>
+
+    <div class="pm-toolbar">
+      <div class="segmented pm-version-chips" id="versionChips" role="group" aria-label="Filter by ATAK version"></div>
+      <input type="search" id="serverSearch" class="pm-search" placeholder="Search plugins on this server…" aria-label="Search plugins on this server" />
     </div>
+    <div id="versionTools" class="pm-version-tools" hidden>
+      <button class="btn danger pm-btn-sm" type="button" id="removeVersionBtn"></button>
+    </div>
+
     <div id="pluginsMsg" class="msg"></div>
-    <div id="pluginsLoading" class="muted" style="margin-top: 16px;">Loading Plugins...</div>
-    <div id="pluginCards" class="plugin-cards" style="display: none; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 16px;">
-      <!-- Filled by JS -->
-    </div>
-    <div id="pluginsEmpty" style="display: none; margin-top: 16px; color: var(--muted);">
-      No plugins yet. Add plugins from TAKwerx Plugins or the Plugin Browser below, or use Manual Plugin Upload at the bottom.
-    </div>
-  </div>
+    <div id="pluginsLoading" class="muted pm-empty">Loading plugins…</div>
+    <div id="pluginGroups" class="pm-groups"></div>
+    <div id="pluginsEmpty" class="pm-empty" hidden></div>
+  </section>
 
-  <!-- TAKwerx Plugins (public GitHub Releases; no TAK.gov link required) -->
-  <div class="card" id="takwerxCard">
-    <h2 style="margin-top: 0;">TAKwerx Community Plugins</h2>
-    <div class="row" style="flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 12px;">
-      <label>ATAK version
-        <select id="takwerxVersion" style="min-width: 120px;">
-          <option value="" selected>Loading…</option>
-        </select>
-      </label>
-      <label style="flex: 1; min-width: 200px;">Search
-        <input type="text" id="takwerxSearch" placeholder="Search plugins…" style="width: 100%;" />
-      </label>
+  <!-- Where plugins come from -->
+  <section class="card" id="addCard">
+    <h2 class="pm-add-title">Add plugins</h2>
+    <div class="segmented pm-tabs" role="tablist" aria-label="Plugin source">
+      <button class="segBtn active" type="button" role="tab" data-tab="takwerx" aria-selected="true" aria-controls="tab-takwerx">TAKwerx Community</button>
+      <button class="segBtn" type="button" role="tab" data-tab="takgov" aria-selected="false" aria-controls="tab-takgov">TAK.gov</button>
+      <button class="segBtn" type="button" role="tab" data-tab="upload" aria-selected="false" aria-controls="tab-upload">Upload</button>
     </div>
-    <div id="takwerxMsg" class="msg" style="margin-top: 8px;"></div>
-    <div id="takwerxGrid" class="plugin-cards marketplace-grid" style="display: none; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 16px;">
-      <!-- TAKwerx plugin cards -->
-    </div>
-    <div id="takwerxEmpty" style="display: none; margin-top: 16px; color: var(--muted);">
-      No TAKwerx plugins available for this ATAK version.
-    </div>
-  </div>
 
-  <!-- TAK.gov Plugin Browser (browse UI visible when linked) -->
-  <div class="card" id="marketplaceCard">
-    <div class="plugin-browser-header" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 0;">
-      <h2 style="margin: 0;">TAK Plugins</h2>
-      <button class="btn" type="button" id="unlinkBtnBadge" style="display: none; margin-left: auto;">Unlink Account</button>
-    </div>
-    <div id="marketplaceBrowse" style="display: none;">
-      <div class="row" style="flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 12px;">
+    <!-- TAKwerx (public GitHub Releases; no account needed) -->
+    <div class="pm-tabpanel" id="tab-takwerx" role="tabpanel">
+      <p class="muted pm-tab-lede">Free community plugins published on GitHub. No account needed.</p>
+      <div class="pm-browse-controls">
         <label>ATAK version
-          <select id="takgovVersion" style="min-width: 120px;">
-            <option value="5.7.0" selected>5.7.0</option>
+          <select id="takwerxVersion">
+            <option value="" selected>Loading…</option>
           </select>
         </label>
-        <label style="flex: 1; min-width: 200px;">Search
-          <input type="text" id="takgovSearch" placeholder="Search plugins…" style="width: 100%;" />
+        <label class="pm-browse-search">Search
+          <input type="search" id="takwerxSearch" placeholder="Search TAKwerx plugins…" />
         </label>
       </div>
-      <div id="marketplaceMsg" class="msg" style="margin-top: 8px;"></div>
-      <div id="marketplaceGrid" class="plugin-cards marketplace-grid" style="display: none; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 16px;">
-        <!-- TAK.gov plugin cards -->
+      <div id="takwerxMsg" class="msg"></div>
+      <div id="takwerxGrid" class="plugin-cards pm-browse-grid"></div>
+      <div id="takwerxEmpty" class="pm-empty" hidden></div>
+    </div>
+
+    <!-- TAK.gov (needs a linked account) -->
+    <div class="pm-tabpanel" id="tab-takgov" role="tabpanel" hidden>
+      <div id="takGovLinkCard" class="pm-link">
+        <p class="muted pm-tab-lede">Link your TAK.gov account once to browse and download official plugins.</p>
+        <div id="linkSetupBlock">
+          <div class="grid2">
+            <button class="btn tile" type="button" id="getLinkCodeBtn">
+              <span class="title">Step 1: Get link code and open TAK.gov</span>
+              <span class="desc">Request a code from TAK.gov and open the page in a new tab.</span>
+            </button>
+            <button class="btn tile" type="button" id="linkAccountBtn">
+              <span class="title">Step 2: Link account</span>
+              <span class="desc">After entering the code and authorizing on TAK.gov, click here to finish.</span>
+            </button>
+          </div>
+          <div id="linkCodeArea" class="pm-link-code" hidden>
+            <code id="linkCodeDisplay"></code>
+            <span id="linkCodeExpiry" class="muted"></span>
+          </div>
+          <a id="verificationUriLink" href="https://tak.gov/register-device" target="_blank" rel="noopener noreferrer" hidden aria-hidden="true"></a>
+        </div>
+        <div id="linkStatus" class="msg"></div>
       </div>
-      <div id="marketplaceEmpty" style="display: none; margin-top: 16px; color: var(--muted);">
-        No plugins returned. Try a different ATAK version.
+
+      <div id="marketplaceBrowse" hidden>
+        <div class="pm-browse-controls">
+          <label>ATAK version
+            <select id="takgovVersion">
+              <option value="" selected>Loading…</option>
+            </select>
+          </label>
+          <label class="pm-browse-search">Search
+            <input type="search" id="takgovSearch" placeholder="Search TAK.gov plugins…" />
+          </label>
+          <button class="btn" type="button" id="unlinkBtnBadge">Unlink TAK.gov</button>
+        </div>
+        <div id="marketplaceMsg" class="msg"></div>
+        <div id="marketplaceGrid" class="plugin-cards pm-browse-grid"></div>
+        <div id="marketplaceEmpty" class="pm-empty" hidden></div>
       </div>
     </div>
-  </div>
 
-  <!-- Manual Plugin Upload (collapsed) -->
-  <details class="card settings-section" style="margin-top: 24px;">
-    <summary class="settings-summary" style="cursor: pointer; padding: 4px 0;">Manual Plugin Upload</summary>
-    <div class="settings-body" style="margin-top: 12px;">
-      <p class="muted" style="margin-top: 4px;">Upload an APK from your computer or download from a URL (e.g. after linking TAK.gov you can use plugin URLs from TAK.gov).</p>
-      <div class="row" style="flex-wrap: wrap; gap: 16px;">
-        <div style="flex: 1; min-width: 280px;">
-          <label>Upload plugin file (APK)
+    <!-- Manual upload -->
+    <div class="pm-tabpanel" id="tab-upload" role="tabpanel" hidden>
+      <p class="muted pm-tab-lede">The plugin's package and ATAK version are read from the APK. Uploading a newer build of a plugin replaces that plugin's build for the same ATAK version.</p>
+      <div class="pm-upload-grid">
+        <div class="pm-upload-col">
+          <label>Plugin file (APK)
             <input type="file" id="pluginFile" accept=".apk,.zip,.jar" />
           </label>
-          <label style="margin-top: 8px;">Display name (optional)
-            <input type="text" id="uploadName" placeholder="e.g. Mission Package Tools" style="width: 100%;" />
+          <label>Display name (optional)
+            <input type="text" id="uploadName" placeholder="e.g. Mission Package Tools" />
           </label>
-          <button class="btn" type="button" id="uploadPluginBtn" style="margin-top: 8px;">Upload Plugin</button>
+          <button class="btn" type="button" id="uploadPluginBtn">Upload plugin</button>
         </div>
-        <div style="flex: 1; min-width: 280px;">
-          <label>Or download from URL
-            <input type="url" id="pluginUrl" placeholder="https://..." style="width: 100%;" />
+        <div class="pm-upload-col">
+          <label>Or download from a URL
+            <input type="url" id="pluginUrl" placeholder="https://..." />
           </label>
-          <label style="margin-top: 8px;">Display name (optional)
-            <input type="text" id="downloadName" placeholder="e.g. Mission Package Tools" style="width: 100%;" />
+          <label>Display name (optional)
+            <input type="text" id="downloadName" placeholder="e.g. Mission Package Tools" />
           </label>
-          <button class="btn" type="button" id="downloadPluginBtn" style="margin-top: 8px;">Download Plugin</button>
+          <button class="btn" type="button" id="downloadPluginBtn">Download plugin</button>
         </div>
       </div>
       <div id="addPluginMsg" class="msg"></div>
     </div>
-  </details>
+  </section>
+
+  <!-- Move plugins from one ATAK version to another -->
+  <div class="modalOverlay" id="upgradeOverlay" style="display:none;">
+    <div class="modal pm-upgrade-modal" role="dialog" aria-modal="true" aria-labelledby="upgradeTitle">
+      <div class="modalHeader">
+        <h2 id="upgradeTitle" style="margin:0;">Move plugins to another ATAK version</h2>
+        <button class="btn" type="button" id="upgradeCloseBtn">Close</button>
+      </div>
+      <div class="modalBody">
+        <p class="muted pm-upgrade-lede">Adds the new ATAK version's build of each plugin. The old builds stay until you remove them, so devices that haven't upgraded ATAK yet keep working.</p>
+        <div class="pm-upgrade-pick">
+          <label>From
+            <select id="upgradeFrom"></select>
+          </label>
+          <span class="pm-upgrade-arrow" aria-hidden="true">→</span>
+          <label>To
+            <select id="upgradeTo"></select>
+          </label>
+        </div>
+        <div id="upgradeMsg" class="msg"></div>
+        <ul id="upgradeList" class="pm-upgrade-list"></ul>
+        <label class="pm-check">
+          <input type="checkbox" id="upgradeRemoveOld" />
+          <span>Remove each plugin's old build once it has the new one
+            <span class="muted pm-check-note">Devices still on the old ATAK version will stop getting these plugins from TAK Server.</span>
+          </span>
+        </label>
+        <div class="modalStickyFooter pm-upgrade-footer">
+          <span id="upgradeSummary" class="muted"></span>
+          <button class="btn success" type="button" id="upgradeRunBtn" disabled>Add plugins</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </main>
 
 <style>
-  .plugin-cards .plugin-card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    height: 100%;
+  .pm-page [hidden] { display: none !important; }
+
+  .pm-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; margin-bottom: 4px; }
+  .pm-head-text { min-width: 0; flex: 1 1 320px; }
+  .pm-head h1 { margin-bottom: 4px; }
+  .pm-lede { margin: 0 0 8px; }
+  .pm-sync { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
+
+  .pm-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .pm-card-head h2, .pm-add-title { margin: 0; }
+  .pm-btn-sm { padding: 6px 10px; font-size: 0.85rem; min-height: 34px; }
+
+  .pm-banners { display: grid; gap: 8px; margin-top: 12px; }
+  .pm-banners:empty { display: none; }
+  .pm-banner {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+    padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+    border-left-width: 4px;
   }
-  .plugin-cards .plugin-card .plugin-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 8px;
+  .pm-banner.is-update { border-left-color: var(--success); }
+  .pm-banner.is-upgrade { border-left-color: var(--primary); }
+  .pm-banner.is-busy { border-left-color: var(--muted); }
+  .pm-banner-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 240px; overflow-wrap: anywhere; }
+
+  .pm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }
+  .pm-version-chips:empty { display: none; }
+  .pm-version-chips .segBtn { padding: 6px 10px; }
+  .pm-search { flex: 1 1 220px; min-width: 0; }
+  .pm-version-tools { margin-top: 8px; }
+
+  .pm-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; margin-top: 14px; }
+  .pm-group { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .pm-group-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 6px 10px; }
+  .pm-group-title { min-width: 0; flex: 1 1 180px; }
+  .pm-group-name { font-weight: 600; overflow-wrap: anywhere; }
+  .pm-group-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .pm-group-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pm-group-desc { font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .pm-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--muted); white-space: nowrap; }
+  .pm-badge.is-ok { color: var(--success); }
+  .pm-badge.is-rec { background: #e6c200; color: #000; }
+  .pm-badge.is-update { background: var(--success); color: #fff; }
+  .pm-badge.is-bad { color: var(--danger); }
+
+  .pm-builds { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .pm-build {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 10px;
+    padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
   }
-  .plugin-cards .plugin-card .plugin-name { font-weight: 600; flex: 1; min-width: 0; }
-  .plugin-cards .plugin-card .plugin-version-pill {
-    flex-shrink: 0;
-    font-size: 0.75rem;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--line);
-    color: var(--muted);
+  .pm-build-atak { font-weight: 600; white-space: nowrap; }
+  .pm-build-info { min-width: 0; font-size: 0.85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; overflow-wrap: anywhere; }
+  .pm-build-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+
+  .pm-empty { margin-top: 14px; color: var(--muted); }
+
+  .pm-tabs { margin-top: 12px; }
+  .pm-tabpanel { margin-top: 12px; }
+  .pm-tab-lede { margin: 0 0 10px; }
+  .pm-browse-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+  .pm-browse-controls select { min-width: 130px; }
+  .pm-browse-search { flex: 1 1 220px; min-width: 0; }
+  .pm-browse-search input { width: 100%; box-sizing: border-box; }
+  .pm-browse-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top: 12px; }
+  .pm-browse-grid:empty { display: none; }
+  .plugin-cards .plugin-card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .plugin-cards .plugin-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .plugin-cards .plugin-name { font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .plugin-cards .plugin-version-pill { flex-shrink: 0; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--muted); }
+  .plugin-cards .plugin-desc { font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .plugin-cards .plugin-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; align-items: center; }
+
+  .pm-link-code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+  .pm-link-code code { font-size: 1.4rem; padding: 10px 14px; background: var(--bg); border-radius: 6px; letter-spacing: 0.05em; }
+
+  .pm-upload-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+  .pm-upload-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .pm-upload-col input[type="text"], .pm-upload-col input[type="url"] { width: 100%; box-sizing: border-box; }
+  .pm-upload-col .btn { align-self: flex-start; }
+
+  .pm-upgrade-modal { width: min(760px, 96vw); }
+  .pm-upgrade-lede { margin-top: 0; }
+  .pm-upgrade-pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+  .pm-upgrade-pick select { min-width: 140px; }
+  .pm-upgrade-arrow { padding-bottom: 8px; color: var(--muted); }
+  .pm-upgrade-list { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 6px; }
+  .pm-up-row {
+    display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px;
+    padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); cursor: default;
   }
-  .plugin-cards .plugin-card .plugin-desc { font-size: 0.85rem; color: var(--muted); max-height: 2.6em; overflow: hidden; text-overflow: ellipsis; }
-  .plugin-cards .plugin-card .plugin-desc-empty { font-style: italic; }
-  .plugin-cards .plugin-card .plugin-meta { font-size: 0.9rem; color: var(--muted); }
-  .plugin-cards .plugin-card .plugin-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; align-items: center; }
-  .btn.favorite { background: #e6c200; color: #000; border-color: #e6c200; }
-  .btn.favorite:hover { filter: brightness(1.08); }
-  .btn.favorite.is-favorite { background: #f0d000; color: #000; }
-  .marketplace-grid .plugin-card .plugin-desc { font-size: 0.85rem; color: var(--muted); max-height: 2.6em; overflow: hidden; text-overflow: ellipsis; }
-  .plugin-sync-status {
-    margin: 4px 0 0;
-    padding: 0;
-    border: none;
-    background: transparent;
-    font-size: 0.9rem;
-  }
-  .plugin-sync-status.is-error #takServerSyncLabel { color: #c44; }
-  .plugin-sync-status.is-success #takServerSyncLabel { color: #2a7; }
-  .plugin-sync-status.is-blocked #takServerSyncLabel { color: #c80; }
+  label.pm-up-row { cursor: pointer; }
+  .pm-up-row.is-muted { opacity: 0.8; }
+  .pm-up-icon { text-align: center; color: var(--muted); }
+  .pm-up-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+  .pm-up-name { font-weight: 600; }
+  .pm-up-detail { font-size: 0.85rem; color: var(--muted); }
+  .pm-up-state { font-size: 0.85rem; white-space: nowrap; }
+  .pm-up-state.is-ok { color: var(--success); }
+  .pm-up-state.is-bad { color: var(--danger); white-space: normal; }
+  .pm-check { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 12px; }
+  .pm-check input { margin-top: 3px; flex-shrink: 0; }
+  .pm-check-note { display: block; font-size: 0.85rem; }
+  .pm-upgrade-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+
+  .plugin-sync-status { font-size: 0.9rem; }
+  .plugin-sync-status.is-error #takServerSyncLabel { color: var(--danger); }
+  .plugin-sync-status.is-success #takServerSyncLabel { color: var(--success); }
+  .plugin-sync-status.is-blocked #takServerSyncLabel { color: var(--warning); }
   .plugin-sync-status.is-syncing #takServerSyncLabel { color: var(--muted); }
 
   @media (max-width: 990px) {
-    .plugin-cards {
-      grid-template-columns: minmax(0, 1fr) !important;
-    }
-    .plugin-cards .plugin-card .plugin-actions {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-    .plugin-cards .plugin-card .plugin-actions .btn {
-      width: 100%;
-      margin: 0;
-      box-sizing: border-box;
-      text-align: center;
-    }
-    .main .row {
-      flex-direction: column;
-      align-items: stretch !important;
-    }
-    .main .row > label,
-    .main .row > div {
-      flex: 1 1 100% !important;
-      min-width: 0 !important;
-      width: 100%;
-    }
-    .main select,
-    .main input[type="text"],
-    .main input[type="search"] {
-      width: 100%;
-      min-width: 0 !important;
-      max-width: 100%;
-      box-sizing: border-box;
-    }
+    .pm-groups { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (max-width: 640px) {
+    .pm-card-head > .btn,
+    .pm-banner .btn,
+    .pm-version-tools .btn,
+    .pm-upload-col .btn,
+    .pm-upgrade-footer .btn { width: 100%; }
+    .pm-search, .pm-browse-controls > label, .pm-browse-controls select, .pm-browse-controls .btn { flex: 1 1 100%; width: 100%; min-width: 0; box-sizing: border-box; }
+    .pm-build { grid-template-columns: auto minmax(0, 1fr); }
+    .pm-build-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+    .pm-build-actions .btn, .pm-group-actions .btn, .plugin-cards .plugin-actions .btn { min-height: 40px; text-align: center; box-sizing: border-box; }
+    .pm-group-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+    .plugin-cards .plugin-actions .btn { width: 100%; }
+    .pm-upgrade-pick > label { flex: 1 1 100%; }
+    .pm-upgrade-pick select { width: 100%; }
+    .pm-upgrade-arrow { display: none; }
+    .pm-up-row { grid-template-columns: 24px minmax(0, 1fr); }
+    .pm-up-state { grid-column: 2; white-space: normal; }
   }
 </style>
 
 <script>
 (function () {
-  const getLinkCodeBtn = document.getElementById("getLinkCodeBtn");
-  const linkAccountBtn = document.getElementById("linkAccountBtn");
-  const unlinkBtn = document.getElementById("unlinkBtnBadge");
-  const linkCodeDisplay = document.getElementById("linkCodeDisplay");
-  const linkCodeExpiry = document.getElementById("linkCodeExpiry");
-  const linkCodeArea = document.getElementById("linkCodeArea");
-  const verificationUriLink = document.getElementById("verificationUriLink");
-  const linkStatus = document.getElementById("linkStatus");
-  const takGovLinkCard = document.getElementById("takGovLinkCard");
-  const pluginFile = document.getElementById("pluginFile");
-  const uploadName = document.getElementById("uploadName");
-  const uploadPluginBtn = document.getElementById("uploadPluginBtn");
-  const pluginUrl = document.getElementById("pluginUrl");
-  const downloadName = document.getElementById("downloadName");
-  const downloadPluginBtn = document.getElementById("downloadPluginBtn");
-  const addPluginMsg = document.getElementById("addPluginMsg");
-  const pluginsLoading = document.getElementById("pluginsLoading");
-  const pluginCards = document.getElementById("pluginCards");
-  const pluginsEmpty = document.getElementById("pluginsEmpty");
-  const pluginsMsg = document.getElementById("pluginsMsg");
-  const downloadedVersionFilter = document.getElementById("downloadedVersionFilter");
-  const marketplaceIntro = document.getElementById("marketplaceIntro");
-  const marketplaceBrowse = document.getElementById("marketplaceBrowse");
-  const takgovVersion = document.getElementById("takgovVersion");
-  const takgovSearch = document.getElementById("takgovSearch");
-  const marketplaceMsg = document.getElementById("marketplaceMsg");
-  const marketplaceGrid = document.getElementById("marketplaceGrid");
-  const marketplaceEmpty = document.getElementById("marketplaceEmpty");
-  const takwerxVersion = document.getElementById("takwerxVersion");
-  const takwerxSearch = document.getElementById("takwerxSearch");
-  const takwerxMsg = document.getElementById("takwerxMsg");
-  const takwerxGrid = document.getElementById("takwerxGrid");
-  const takwerxEmpty = document.getElementById("takwerxEmpty");
+  function $(id) { return document.getElementById(id); }
 
-  let takgovPluginsCache = [];
-  let takgovSearchText = "";
-  let downloadedPluginsCache = [];
-  let updateStatusCache = {};
-  let downloadedVersionFilterValue = "";
-  let takgovVersionsLoaded = false;
-  let takwerxPluginsCache = [];
-  let takwerxSearchText = "";
-  let takwerxVersionsLoaded = false;
+  const els = {
+    pluginsMsg: $("pluginsMsg"), pluginsLoading: $("pluginsLoading"), pluginGroups: $("pluginGroups"),
+    pluginsEmpty: $("pluginsEmpty"), banners: $("pmBanners"), versionChips: $("versionChips"),
+    serverSearch: $("serverSearch"), versionTools: $("versionTools"), removeVersionBtn: $("removeVersionBtn"),
+    openUpgradeBtn: $("openUpgradeBtn"),
+    takwerxVersion: $("takwerxVersion"), takwerxSearch: $("takwerxSearch"), takwerxMsg: $("takwerxMsg"),
+    takwerxGrid: $("takwerxGrid"), takwerxEmpty: $("takwerxEmpty"),
+    takGovLinkCard: $("takGovLinkCard"), linkSetupBlock: $("linkSetupBlock"), getLinkCodeBtn: $("getLinkCodeBtn"),
+    linkAccountBtn: $("linkAccountBtn"), linkCodeArea: $("linkCodeArea"), linkCodeDisplay: $("linkCodeDisplay"),
+    linkCodeExpiry: $("linkCodeExpiry"), verificationUriLink: $("verificationUriLink"), linkStatus: $("linkStatus"),
+    marketplaceBrowse: $("marketplaceBrowse"), takgovVersion: $("takgovVersion"), takgovSearch: $("takgovSearch"),
+    unlinkBtn: $("unlinkBtnBadge"), marketplaceMsg: $("marketplaceMsg"), marketplaceGrid: $("marketplaceGrid"),
+    marketplaceEmpty: $("marketplaceEmpty"),
+    pluginFile: $("pluginFile"), uploadName: $("uploadName"), uploadPluginBtn: $("uploadPluginBtn"),
+    pluginUrl: $("pluginUrl"), downloadName: $("downloadName"), downloadPluginBtn: $("downloadPluginBtn"),
+    addPluginMsg: $("addPluginMsg"),
+    upgradeOverlay: $("upgradeOverlay"), upgradeCloseBtn: $("upgradeCloseBtn"), upgradeFrom: $("upgradeFrom"),
+    upgradeTo: $("upgradeTo"), upgradeMsg: $("upgradeMsg"), upgradeList: $("upgradeList"),
+    upgradeRemoveOld: $("upgradeRemoveOld"), upgradeSummary: $("upgradeSummary"), upgradeRunBtn: $("upgradeRunBtn"),
+    syncStatus: $("takServerSyncStatus"), syncLabel: $("takServerSyncLabel"), syncRetryBtn: $("syncRetryBtn"),
+  };
 
+  const state = {
+    plugins: [],
+    link: { linked: false },
+    lastLinked: null,
+    updates: {},
+    latest: {},
+    versionFilter: "",
+    search: "",
+    sourceVersions: null,
+    busyText: "",
+    activeTab: "takwerx",
+    takwerxCache: [],
+    takwerxLoaded: false,
+    takwerxUserVersion: "",
+    takgovCache: [],
+    takgovLoaded: false,
+    takgovVersionsLoaded: false,
+    takgovUserVersion: "",
+  };
+
+  // ---------- helpers ----------
   function esc(s) {
-    if (s == null || s === undefined) return "";
-    const div = document.createElement("div");
-    div.textContent = s;
-    return div.innerHTML;
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
-
-  function setLinkStatus(text, ok) {
-    linkStatus.textContent = text || "";
-    linkStatus.style.color = ok === false ? "var(--danger)" : "";
+  function setMsg(el, text, ok) {
+    if (!el) return;
+    el.textContent = text || "";
+    el.style.color = ok === false ? "var(--danger)" : "";
   }
-
-  function setAddPluginMsg(text, ok) {
-    addPluginMsg.textContent = text || "";
-    addPluginMsg.style.color = ok === false ? "var(--danger)" : "";
-  }
-
-  function setPluginsMsg(text, ok) {
-    pluginsMsg.textContent = text || "";
-    pluginsMsg.style.color = ok === false ? "var(--danger)" : "";
-  }
-
+  function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
   function formatSize(bytes) {
-    if (bytes == null) return "—";
+    if (bytes == null) return "";
     if (bytes < 1024) return bytes + " B";
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   }
-
-  function formatDate(iso) {
-    if (!iso) return "—";
-    try {
-      const d = new Date(iso);
-      return isNaN(d.getTime()) ? iso : d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    } catch (_) { return iso; }
-  }
-
-  function getAtakVersionValue(p) {
+  /** ATAK version a plugin targets: explicit field, else the "[5.8.0]" tag in TAK.gov version text. */
+  function atakVersionOf(p) {
     if (!p) return "";
-    const direct = p.atakVersion || p.atak_version || "";
-    const directValue = String(direct || "").trim();
-    if (directValue) return directValue;
-    const versionText = typeof p.version === "string" ? p.version : "";
-    const bracket = versionText.match(/\[(\d+\.\d+(?:\.\d+)?)\]/);
-    return bracket && bracket[1] ? bracket[1] : "";
+    const direct = String(p.atakVersion || p.atak_version || "").trim();
+    if (direct) return direct;
+    const m = (typeof p.version === "string" ? p.version : "").match(/\[(\d+\.\d+(?:\.\d+)?)\]/);
+    return m ? m[1] : "";
   }
-
-  function getAtakVersionKey(p) {
-    const s = getAtakVersionValue(p);
-    const m = s.match(/^(\d+)\.(\d+)/);
-    return m ? (m[1] + "." + m[2]) : s;
+  /** "5.8.0" → "5.8" (builds are compatible within an ATAK major.minor). */
+  function keyOf(v) {
+    const m = String(v || "").match(/^(\d+)\.(\d+)/);
+    return m ? m[1] + "." + m[2] : "";
   }
-
-  function refreshDownloadedVersionFilterOptions(plugins) {
-    if (!downloadedVersionFilter) return;
-    const current = downloadedVersionFilterValue || "";
-    const versions = Array.from(new Set(
-      (Array.isArray(plugins) ? plugins : [])
-        .map(function (p) { return getAtakVersionKey(p); })
-        .filter(Boolean)
-    )).sort(function (a, b) {
-      const ap = a.split(".").map(function (n) { return parseInt(n, 10) || 0; });
-      const bp = b.split(".").map(function (n) { return parseInt(n, 10) || 0; });
-      if ((bp[0] || 0) !== (ap[0] || 0)) return (bp[0] || 0) - (ap[0] || 0);
-      return (bp[1] || 0) - (ap[1] || 0);
-    });
-    const allowed = new Set([""]);
-    versions.forEach(function (v) { allowed.add(v); });
-    downloadedVersionFilterValue = allowed.has(current) ? current : "";
-    downloadedVersionFilter.innerHTML =
-      "<option value=\"\">All versions</option>" +
-      versions.map(function (v) {
-        return "<option value=\"" + esc(v) + "\"" + (downloadedVersionFilterValue === v ? " selected" : "") + ">" + esc(v) + ".x</option>";
-      }).join("");
-  }
-
-  function renderPluginCards(plugins) {
-    if (pluginsLoading) pluginsLoading.style.display = "none";
-    refreshDownloadedVersionFilterOptions(plugins);
-    const filtered = (Array.isArray(plugins) ? plugins : []).filter(function (p) {
-      if (!downloadedVersionFilterValue) return true;
-      return getAtakVersionKey(p) === downloadedVersionFilterValue;
-    });
-    const list = filtered.slice().sort(function (a, b) {
-      const na = (a.name || a.filename || a.id || "").toLowerCase();
-      const nb = (b.name || b.filename || b.id || "").toLowerCase();
-      return na.localeCompare(nb);
-    });
-    if (list.length === 0) {
-      pluginCards.innerHTML = "";
-      pluginCards.style.display = "none";
-      if (pluginsEmpty) pluginsEmpty.style.display = "block";
-      return;
+  function cmpVer(a, b) {
+    const ap = String(a || "").split(".").map(function (n) { return parseInt(n, 10) || 0; });
+    const bp = String(b || "").split(".").map(function (n) { return parseInt(n, 10) || 0; });
+    for (let i = 0; i < Math.max(ap.length, bp.length); i++) {
+      const d = (ap[i] || 0) - (bp[i] || 0);
+      if (d) return d;
     }
-    if (pluginsEmpty) pluginsEmpty.style.display = "none";
-    pluginCards.style.display = "grid";
-    pluginCards.innerHTML = list.map(function (p) {
-      const name = esc(p.name || p.filename || p.id);
-      const desc = (p.description || "").trim();
-      const descShort = desc.slice(0, 120);
-      const exists = p.exists !== false;
-      const downloadUrl = "/api/plugins/" + esc(p.id) + "/download";
-      const isFavorite = p.favorite === true;
-      const updateAvailable = !!p.package_name && updateStatusCache[p.id] === true;
-      const versionPill = p.version ? "<span class=\"plugin-version-pill\">v" + esc(p.version) + "</span>" : "";
-      return "<div class=\"plugin-card\" data-id=\"" + esc(p.id) + "\">" +
-        "<div class=\"plugin-card-header\">" +
-        "<div class=\"plugin-name\">" + name + "</div>" +
-        (versionPill || "") +
-        "</div>" +
-        (desc ? "<div class=\"plugin-desc\">" + esc(descShort) + (desc.length > 120 ? "…" : "") + "</div>" : "<div class=\"plugin-desc plugin-desc-empty\">No description</div>") +
-        (exists ? "" : "<div class=\"plugin-meta\" style=\"color: var(--danger);\">File missing on disk</div>") +
-        "<div class=\"plugin-actions\">" +
-        "<button class=\"btn favorite " + (isFavorite ? "is-favorite" : "") + "\" type=\"button\" data-favorite=\"" + esc(p.id) + "\" title=\"" + (isFavorite ? "Unfavorite" : "Favorite") + "\">" + (isFavorite ? "★ Unfavorite" : "☆ Favorite") + "</button>" +
-        "<button class=\"btn\" type=\"button\" data-edit-desc=\"" + esc(p.id) + "\" title=\"Edit description\">Edit description</button>" +
-        (exists ? "<a href=\"" + downloadUrl + "\" class=\"btn\" download>Download</a>" : "") +
-        (updateAvailable ? "<button class=\"btn success\" type=\"button\" data-update=\"" + esc(p.id) + "\">Update To Latest</button>" : "") +
-        "<button class=\"btn danger\" type=\"button\" data-delete=\"" + esc(p.id) + "\">Delete</button>" +
-        "</div></div>";
-    }).join("");
-    pluginCards.querySelectorAll("[data-delete]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const id = btn.getAttribute("data-delete");
-        if (!id) return;
-        if (!confirm("Remove this plugin and delete its file from the server? This cannot be undone.")) return;
-        deletePlugin(id);
-      });
-    });
-    pluginCards.querySelectorAll("[data-favorite]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const id = btn.getAttribute("data-favorite");
-        if (!id) return;
-        const isFavorite = btn.classList.contains("is-favorite");
-        toggleFavorite(id, !isFavorite, btn);
-      });
-    });
-    pluginCards.querySelectorAll("[data-update]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const id = btn.getAttribute("data-update");
-        if (!id) return;
-        updateInstalledPlugin(id, btn);
-      });
-    });
-    pluginCards.querySelectorAll("[data-edit-desc]").forEach(function (btn) {
-      btn.addEventListener("click", async function () {
-        const id = btn.getAttribute("data-edit-desc");
-        if (!id) return;
-        const p = list.find(function (x) { return x.id === id; });
-        const current = (p && p.description) ? String(p.description) : "";
-        const value = window.prompt("Edit plugin description:", current);
-        if (value === null) return;
-        try {
-          const res = await fetch("/api/plugins/" + encodeURIComponent(id), {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ description: value.trim() }),
-          });
-          const data = await res.json();
-          if (!res.ok) {
-            setPluginsMsg(data.error || "Failed to update description", false);
-            return;
-          }
-          setPluginsMsg("Description updated.", true);
-          await loadState();
-          window.setTimeout(function () { setPluginsMsg("", true); }, 10000);
-        } catch (err) {
-          setPluginsMsg(err.message || "Failed to update description", false);
-        }
-      });
-    });
+    return 0;
   }
-
-  function toggleFavorite(id, favorite, btnEl) {
-    fetch("/api/plugins/" + encodeURIComponent(id), {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ favorite: favorite }),
-    })
-      .then(function (res) { return res.json().then(function (data) { return { res, data }; }); })
-      .then(function (_ref) {
-        const res = _ref.res;
-        const data = _ref.data;
-        if (!res.ok) {
-          setPluginsMsg(data.error || "Failed to update favorite", false);
-          return;
-        }
-        if (btnEl) {
-          btnEl.classList.toggle("is-favorite", favorite);
-          btnEl.textContent = favorite ? "★ Unfavorite" : "☆ Favorite";
-          btnEl.title = favorite ? "Unfavorite" : "Favorite";
-        }
-        loadState();
-      })
-      .catch(function (err) {
-        setPluginsMsg(err.message || "Failed to update favorite", false);
-      });
-  }
-
   function versionCore(v) {
     const s = String(v || "").trim().replace(/^v/i, "");
     const m = s.match(/^(\d+(?:\.\d+)*)/);
     return m ? m[1] : s;
   }
-
   function isRemoteNewer(installed, remote) {
     const cv = versionCore(installed && installed.version);
     const rv = versionCore(remote && remote.version);
     if (!rv) return false;
     if (!cv) return true;
-    const cParts = cv.split(".").map(function (n) { return parseInt(n, 10) || 0; });
-    const rParts = rv.split(".").map(function (n) { return parseInt(n, 10) || 0; });
-    for (let i = 0; i < Math.max(cParts.length, rParts.length); i++) {
-      const c = cParts[i] || 0;
-      const r = rParts[i] || 0;
-      if (r > c) return true;
-      if (r < c) return false;
-    }
+    const d = cmpVer(rv, cv);
+    if (d) return d > 0;
     const cr = installed && installed.revision_code != null ? installed.revision_code : 0;
     const rr = remote && remote.revision_code != null ? remote.revision_code : 0;
     return rr > cr;
   }
-
-  function findInstalledMatch(remotePlugin) {
-    const pkg = remotePlugin && remotePlugin.package_name;
-    if (!pkg) return null;
-    const pVer = (remotePlugin.atakVersion || remotePlugin.atak_version || "").toString();
-    const pKeyMatch = pVer.match(/^(\d+)\.(\d+)/);
-    const pKey = pKeyMatch ? pKeyMatch[1] + "." + pKeyMatch[2] : "";
-    return (downloadedPluginsCache || []).find(function (d) {
-      if (d.package_name !== pkg) return false;
-      if (!pKey) return true;
-      const dVer = (d.atakVersion || d.atak_version || "").toString();
-      const dKeyMatch = dVer.match(/^(\d+)\.(\d+)/);
-      if (!dKeyMatch) return !dVer;
-      return dKeyMatch[1] + "." + dKeyMatch[2] === pKey;
-    }) || null;
+  function sourceLabel(src) {
+    if (src === "takwerx") return "TAKwerx";
+    if (src === "tak.gov") return "TAK.gov";
+    return "Uploaded";
   }
-
-  function updateInstalledPlugin(id, btnEl) {
-    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Updating…"; }
-    setPluginsMsg("", true);
-    fetch("/api/plugins/" + encodeURIComponent(id) + "/update", { method: "POST" })
-      .then(function (res) {
-        return res.text().then(function (text) {
-          var data = {};
-          try { data = text ? JSON.parse(text) : {}; } catch (_) {}
-          return { res: res, data: data };
-        });
-      })
-      .then(function (_ref) {
-        const res = _ref.res;
-        const data = _ref.data;
-        if (!res.ok) {
-          setPluginsMsg((data && data.error) || "Update failed", false);
-          if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Update To Latest"; }
-          return;
-        }
-        setPluginsMsg("Plugin updated to latest.", true);
-        loadState();
-      })
-      .catch(function (err) {
-        setPluginsMsg(err.message || "Update failed", false);
-        if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Update To Latest"; }
-      });
+  function groupKeyOf(p) {
+    if (p.package_name) return "pkg:" + p.package_name;
+    return "name:" + String(p.name || p.filename || p.id || "").trim().toLowerCase();
   }
-
-  async function loadState() {
-    try {
-      const res = await fetch("/api/plugins/state");
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load state");
-      const link = data.takGovLink || {};
-      const plugins = data.plugins || [];
-      if (link.linked) {
-        if (takGovLinkCard) takGovLinkCard.style.display = "none";
-        if (unlinkBtn) unlinkBtn.style.display = "";
-        linkCodeArea.style.display = "none";
-        setLinkStatus("", true);
-        if (marketplaceIntro) marketplaceIntro.style.display = "none";
-        if (marketplaceBrowse) marketplaceBrowse.style.display = "block";
-      } else {
-        if (takGovLinkCard) takGovLinkCard.style.display = "";
-        if (unlinkBtn) unlinkBtn.style.display = "none";
-        const linkSetup = document.getElementById("linkSetupBlock");
-        if (linkSetup) linkSetup.style.display = "";
-        if (marketplaceIntro) marketplaceIntro.style.display = "block";
-        if (marketplaceBrowse) marketplaceBrowse.style.display = "none";
-        if (link.linkCode && link.linkCodeExpiry && Date.now() < link.linkCodeExpiry) {
-          linkCodeArea.style.display = "block";
-          linkCodeDisplay.textContent = link.linkCode;
-          if (verificationUriLink) {
-            verificationUriLink.href = link.verificationUriComplete || link.verificationUri || "https://tak.gov/register-device";
-          }
-          const sec = Math.max(0, Math.floor((link.linkCodeExpiry - Date.now()) / 1000));
-          linkCodeExpiry.textContent = "Expires in " + sec + "s";
-        } else {
-          linkCodeArea.style.display = "none";
-        }
-      }
-      downloadedPluginsCache = plugins;
-      updateStatusCache = {};
-      renderPluginCards(plugins);
-
-      // Auto-detect available updates (TAK.gov + TAKwerx) in the background.
-      if (plugins.some(function (p) { return !!p.package_name && (p.source === "tak.gov" || p.source === "takwerx"); })) {
-        (async function () {
-          try {
-            const statusRes = await fetch("/api/plugins/update-status");
-            const statusData = await statusRes.json();
-            if (statusData && statusData.updateStatus) {
-              updateStatusCache = statusData.updateStatus;
-              renderPluginCards(downloadedPluginsCache);
-              if (takgovPluginsCache.length) renderTakgovMarketplace(getTakgovDisplayList());
-              if (takwerxPluginsCache.length) renderTakwerxMarketplace(getTakwerxDisplayList());
-            }
-          } catch (_) {}
-        })();
-      }
-
-      if (link.linked) {
-        if (!takgovVersionsLoaded) await loadTakgovVersions();
-        loadTakgovPlugins();
-      } else if (takgovPluginsCache.length > 0) {
-        renderTakgovMarketplace(getTakgovDisplayList());
-      }
-      loadTakwerxPlugins();
-      if (typeof refreshSyncStatus === "function") refreshSyncStatus();
-    } catch (err) {
-      if (pluginsLoading) pluginsLoading.style.display = "none";
-      setPluginsMsg(err.message || "Failed to load plugins", false);
-    }
+  async function api(url, opts) {
+    const res = await fetch(url, opts);
+    const text = await res.text();
+    let data = {};
+    try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { error: text.slice(0, 200) }; }
+    return { ok: res.ok, status: res.status, data: data || {} };
   }
-
-  function setMarketplaceMsg(text, ok) {
-    if (!marketplaceMsg) return;
-    marketplaceMsg.textContent = text || "";
-    marketplaceMsg.style.color = ok === false ? "var(--danger)" : "";
+  function postJson(url, body) {
+    return api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
+      .catch(function (err) { return { ok: false, data: { error: err.message || "Request failed" } }; });
+  }
+  function errorText(r, fallback) {
+    const e = r && r.data && r.data.error;
+    if (!e) return fallback;
+    return typeof e === "string" ? e : (e.message || fallback);
   }
 
   /** When TAK.gov clears the link server-side, re-fetch state so Unlink vs Link UI matches disk (#136). */
@@ -617,520 +449,911 @@
     return expired;
   }
 
-  async function loadTakgovVersions() {
-    if (!takgovVersion) return;
-    const previous = (takgovVersion.value || "").trim();
-    try {
-      const res = await fetch("/api/plugins/takgov/versions?product=ATAK-CIV");
-      const data = await res.json();
-      if (!res.ok) {
-        resyncTakGovLinkUi(data, data.error || "Failed to load ATAK versions");
-        throw new Error(data.error || "Failed to load ATAK versions");
-      }
-      const versions = Array.isArray(data.versions) ? data.versions.filter(Boolean) : [];
-      if (versions.length === 0) return;
-      takgovVersion.innerHTML = versions.map(function (v) {
-        return "<option value=\"" + esc(v) + "\">" + esc(v) + "</option>";
+  // ---------- server plugins, grouped ----------
+  function buildGroups(plugins) {
+    const map = new Map();
+    (plugins || []).forEach(function (p) {
+      const k = groupKeyOf(p);
+      if (!map.has(k)) map.set(k, { key: k, builds: [] });
+      map.get(k).builds.push(p);
+    });
+    const groups = Array.from(map.values());
+    groups.forEach(function (g) {
+      g.builds.sort(function (a, b) { return cmpVer(keyOf(atakVersionOf(b)) || "0", keyOf(atakVersionOf(a)) || "0"); });
+      const lead = g.builds[0];
+      g.name = lead.name || lead.filename || lead.id;
+      g.source = lead.source || "upload";
+      g.packageName = lead.package_name || "";
+      g.description = (g.builds.find(function (b) { return b.description; }) || {}).description || "";
+      g.recommended = g.builds.some(function (b) { return b.favorite === true; });
+    });
+    groups.sort(function (a, b) { return String(a.name).toLowerCase().localeCompare(String(b.name).toLowerCase()); });
+    return groups;
+  }
+
+  function serverVersionCounts() {
+    const counts = {};
+    let unknown = 0;
+    state.plugins.forEach(function (p) {
+      const k = keyOf(atakVersionOf(p));
+      if (k) counts[k] = (counts[k] || 0) + 1;
+      else unknown++;
+    });
+    const keys = Object.keys(counts).sort(function (a, b) { return cmpVer(b, a); });
+    return { counts: counts, keys: keys, unknown: unknown };
+  }
+
+  function renderVersionChips() {
+    const vc = serverVersionCounts();
+    if (state.versionFilter === "unknown" && !vc.unknown) state.versionFilter = "";
+    if (state.versionFilter && state.versionFilter !== "unknown" && !vc.counts[state.versionFilter]) state.versionFilter = "";
+    const options = vc.keys.length + (vc.unknown ? 1 : 0);
+    if (options <= 1) { els.versionChips.innerHTML = ""; return; }
+    const chip = function (value, label) {
+      const active = state.versionFilter === value;
+      return "<button type=\"button\" class=\"segBtn" + (active ? " active" : "") + "\" data-version-filter=\"" + esc(value) + "\" aria-pressed=\"" + active + "\">" + esc(label) + "</button>";
+    };
+    els.versionChips.innerHTML =
+      chip("", "All (" + state.plugins.length + ")") +
+      vc.keys.map(function (k) { return chip(k, "ATAK " + k + " (" + vc.counts[k] + ")"); }).join("") +
+      (vc.unknown ? chip("unknown", "Unknown version (" + vc.unknown + ")") : "");
+  }
+
+  function renderVersionTools() {
+    const k = state.versionFilter;
+    if (!k || k === "unknown") { els.versionTools.hidden = true; return; }
+    const n = (serverVersionCounts().counts[k] || 0);
+    els.removeVersionBtn.textContent = "Remove all ATAK " + k + " builds (" + n + ")";
+    els.removeVersionBtn.setAttribute("data-version", k);
+    els.versionTools.hidden = !n;
+  }
+
+  function buildRowHtml(b) {
+    const k = keyOf(atakVersionOf(b));
+    const exists = b.exists !== false;
+    const hasUpdate = !!state.updates[b.id];
+    const toVer = state.latest[b.id] ? versionCore(state.latest[b.id]) : "";
+    const info = [];
+    if (b.version) info.push("<span>v" + esc(versionCore(b.version)) + "</span>");
+    const size = formatSize(b.sizeBytes != null ? b.sizeBytes : b.size);
+    if (size) info.push("<span>" + esc(size) + "</span>");
+    if (!exists) info.push("<span class=\"pm-badge is-bad\">File missing on disk</span>");
+    else if (hasUpdate) info.push("<span class=\"pm-badge is-update\">Update" + (toVer ? " v" + esc(toVer) : "") + "</span>");
+    return "<li class=\"pm-build\">" +
+      "<span class=\"pm-build-atak\">" + (k ? "ATAK " + esc(k) : "ATAK ?") + "</span>" +
+      "<span class=\"pm-build-info\">" + info.join("") + "</span>" +
+      "<span class=\"pm-build-actions\">" +
+        (hasUpdate && exists ? "<button class=\"btn success pm-btn-sm\" type=\"button\" data-action=\"update\" data-id=\"" + esc(b.id) + "\">" + (toVer ? "Update to v" + esc(toVer) : "Update") + "</button>" : "") +
+        (exists ? "<a class=\"btn pm-btn-sm\" href=\"/api/plugins/" + encodeURIComponent(b.id) + "/download\" download>Download</a>" : "") +
+        "<button class=\"btn danger pm-btn-sm\" type=\"button\" data-action=\"delete\" data-id=\"" + esc(b.id) + "\">Remove</button>" +
+      "</span>" +
+    "</li>";
+  }
+
+  function renderServer() {
+    els.pluginsLoading.hidden = true;
+    renderVersionChips();
+    const q = state.search.trim().toLowerCase();
+    const groups = buildGroups(state.plugins).map(function (g) {
+      let shown = g.builds;
+      if (state.versionFilter === "unknown") shown = shown.filter(function (b) { return !keyOf(atakVersionOf(b)); });
+      else if (state.versionFilter) shown = shown.filter(function (b) { return keyOf(atakVersionOf(b)) === state.versionFilter; });
+      g.shown = shown;
+      return g;
+    }).filter(function (g) {
+      if (!g.shown.length) return false;
+      if (!q) return true;
+      return (g.name + " " + g.description + " " + g.packageName).toLowerCase().includes(q);
+    });
+
+    if (!groups.length) {
+      els.pluginGroups.innerHTML = "";
+      els.pluginsEmpty.hidden = false;
+      els.pluginsEmpty.textContent = state.plugins.length
+        ? "No plugins match."
+        : "No plugins on this server yet. Add some from TAKwerx, TAK.gov or an upload below.";
+    } else {
+      els.pluginsEmpty.hidden = true;
+      els.pluginGroups.innerHTML = groups.map(function (g) {
+        return "<article class=\"pm-group\" data-group=\"" + esc(g.key) + "\">" +
+          "<div class=\"pm-group-head\">" +
+            "<div class=\"pm-group-title\">" +
+              "<div class=\"pm-group-name\">" + esc(g.name) + "</div>" +
+              "<div class=\"pm-group-meta\">" +
+                "<span class=\"pm-badge\">" + esc(sourceLabel(g.source)) + "</span>" +
+                (g.recommended ? "<span class=\"pm-badge is-rec\" title=\"Listed first on the ATAK Plugins page\">★ Recommended</span>" : "") +
+              "</div>" +
+            "</div>" +
+            "<div class=\"pm-group-actions\">" +
+              "<button class=\"btn pm-btn-sm\" type=\"button\" data-action=\"recommend\" data-group=\"" + esc(g.key) + "\" title=\"Recommended plugins are listed first on the ATAK Plugins page\">" + (g.recommended ? "Unrecommend" : "☆ Recommend") + "</button>" +
+              "<button class=\"btn pm-btn-sm\" type=\"button\" data-action=\"edit-desc\" data-group=\"" + esc(g.key) + "\">Edit description</button>" +
+            "</div>" +
+          "</div>" +
+          (g.description ? "<div class=\"pm-group-desc\">" + esc(g.description) + "</div>" : "") +
+          "<ul class=\"pm-builds\">" + g.shown.map(buildRowHtml).join("") + "</ul>" +
+        "</article>";
       }).join("");
-      takgovVersion.value = versions.includes(previous) ? previous : versions[0];
-      takgovVersionsLoaded = true;
-    } catch (_) {
-      // Keep fallback option if dynamic discovery fails.
     }
+    renderBanners();
+    renderVersionTools();
   }
 
-  function getTakgovDisplayList() {
-    const raw = takgovPluginsCache || [];
-    const sorted = raw.slice().sort(function (a, b) {
-      const na = (a.display_name || a.package_name || a.name || "").toLowerCase();
-      const nb = (b.display_name || b.package_name || b.name || "").toLowerCase();
-      return na.localeCompare(nb);
-    });
-    const q = (takgovSearchText || "").trim().toLowerCase();
-    if (!q) return sorted;
-    return sorted.filter(function (p) {
-      const name = (p.display_name || p.package_name || p.name || "").toLowerCase();
-      const desc = (p.description || "").toLowerCase();
-      const pkg = (p.package_name || "").toLowerCase();
-      return name.includes(q) || desc.includes(q) || pkg.includes(q);
+  /** Plugins whose newest build is older than the latest ATAK version the sources offer. */
+  function pluginsBehind(latestKey) {
+    return buildGroups(state.plugins.filter(function (p) { return p.exists !== false; })).filter(function (g) {
+      const keys = g.builds.map(function (b) { return keyOf(atakVersionOf(b)); }).filter(Boolean);
+      return keys.length && keys.indexOf(latestKey) === -1 && keys.every(function (k) { return cmpVer(k, latestKey) < 0; });
     });
   }
 
-  function renderTakgovMarketplace(plugins) {
-    if (!marketplaceGrid || !marketplaceEmpty) return;
-    const list = Array.isArray(plugins) ? plugins : [];
-    if (list.length === 0) {
-      marketplaceGrid.innerHTML = "";
-      marketplaceGrid.style.display = "none";
-      marketplaceEmpty.style.display = "block";
-      marketplaceEmpty.textContent = (takgovSearchText || "").trim() ? "No plugins match your search." : "No plugins returned. Try a different ATAK version.";
+  function renderBanners() {
+    const parts = [];
+    if (state.busyText) {
+      parts.push("<div class=\"pm-banner is-busy\"><div class=\"pm-banner-text\"><strong>" + esc(state.busyText) + "</strong></div></div>");
+    } else {
+      const updateIds = state.plugins.filter(function (p) { return state.updates[p.id] && p.exists !== false; });
+      if (updateIds.length) {
+        parts.push("<div class=\"pm-banner is-update\"><div class=\"pm-banner-text\"><strong>" + esc(plural(updateIds.length, "update")) + " available</strong>" +
+          "<span class=\"muted\">Newer builds are published for plugins on this server.</span></div>" +
+          "<button class=\"btn success\" type=\"button\" data-banner=\"update-all\">Update all</button></div>");
+      }
+      const latest = state.sourceVersions && state.sourceVersions.latest;
+      const lk = keyOf(latest);
+      if (lk) {
+        const behind = pluginsBehind(lk);
+        if (behind.length) {
+          parts.push("<div class=\"pm-banner is-upgrade\"><div class=\"pm-banner-text\"><strong>ATAK " + esc(lk) + " plugins are available</strong>" +
+            "<span class=\"muted\">" + esc(plural(behind.length, "plugin")) + " on this server " + (behind.length === 1 ? "has" : "have") + " no ATAK " + esc(lk) + " build yet.</span></div>" +
+            "<button class=\"btn\" type=\"button\" data-banner=\"upgrade\" data-to=\"" + esc(latest) + "\">Move to ATAK " + esc(lk) + "</button></div>");
+        }
+      }
+    }
+    els.banners.innerHTML = parts.join("");
+  }
+
+  els.banners.addEventListener("click", function (e) {
+    const btn = e.target.closest("[data-banner]");
+    if (!btn) return;
+    const kind = btn.getAttribute("data-banner");
+    if (kind === "update-all") updateAll();
+    if (kind === "upgrade") openUpgrade(btn.getAttribute("data-to") || "");
+  });
+
+  els.versionChips.addEventListener("click", function (e) {
+    const btn = e.target.closest("[data-version-filter]");
+    if (!btn) return;
+    state.versionFilter = btn.getAttribute("data-version-filter") || "";
+    renderServer();
+  });
+
+  els.serverSearch.addEventListener("input", function () {
+    state.search = els.serverSearch.value || "";
+    renderServer();
+  });
+
+  function groupByKey(key) {
+    return buildGroups(state.plugins).find(function (g) { return g.key === key; }) || null;
+  }
+  function pluginById(id) {
+    return state.plugins.find(function (p) { return p.id === id; }) || null;
+  }
+
+  els.pluginGroups.addEventListener("click", function (e) {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const action = btn.getAttribute("data-action");
+    if (action === "update") updateOne(btn.getAttribute("data-id"), btn);
+    if (action === "delete") deleteOne(btn.getAttribute("data-id"));
+    if (action === "recommend") toggleRecommended(btn.getAttribute("data-group"), btn);
+    if (action === "edit-desc") editDescription(btn.getAttribute("data-group"));
+  });
+
+  async function updateOne(id, btn) {
+    const p = pluginById(id);
+    if (!p) return;
+    if (btn) { btn.disabled = true; btn.textContent = "Updating…"; }
+    setMsg(els.pluginsMsg, "", true);
+    const r = await postJson("/api/plugins/" + encodeURIComponent(id) + "/update");
+    if (!r.ok) {
+      const err = errorText(r, "Update failed");
+      resyncTakGovLinkUi(r.data, err);
+      setMsg(els.pluginsMsg, (p.name || "Plugin") + ": " + err, false);
+      if (btn) { btn.disabled = false; btn.textContent = "Update"; }
       return;
     }
-    marketplaceEmpty.style.display = "none";
-    marketplaceGrid.style.display = "grid";
-    marketplaceGrid.innerHTML = list.map(function (p, idx) {
-      const name = esc(p.display_name || p.package_name || p.name || "Plugin");
-      const desc = (p.description || "").slice(0, 120);
-      const installed = findInstalledMatch(p);
-      const needsUpdate = !!(installed && isRemoteNewer(installed, p));
-      let actionBtn = "";
-      if (needsUpdate) {
-        actionBtn = "<button class=\"btn success\" type=\"button\" data-takgov-download data-takgov-index=\"" + idx + "\">Update To Latest</button>";
-      } else if (!installed) {
-        actionBtn = "<button class=\"btn success\" type=\"button\" data-takgov-download data-takgov-index=\"" + idx + "\">Add To Server</button>";
-      }
-      return "<div class=\"plugin-card\" data-takgov-index=\"" + idx + "\">" +
-        "<div class=\"plugin-card-header\">" +
-        "<div class=\"plugin-name\">" + name + "</div>" +
-        "</div>" +
-        (desc ? "<div class=\"plugin-desc\">" + esc(desc) + (desc.length >= 120 ? "…" : "") + "</div>" : "") +
-        "<div class=\"plugin-actions\">" +
-        actionBtn +
-        "</div></div>";
-    }).join("");
-    marketplaceGrid.querySelectorAll("[data-takgov-download]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const idx = parseInt(btn.getAttribute("data-takgov-index"), 10);
-        const pluginItem = list[idx];
-        if (!pluginItem || !pluginItem.apk_url) return;
-        const isUpdate = btn.textContent === "Update To Latest";
-        btn.disabled = true;
-        btn.textContent = isUpdate ? "Updating…" : "Adding…";
-        setMarketplaceMsg("", true);
-        fetch("/api/plugins/takgov/download", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ plugin: pluginItem }),
-        })
-          .then(function (res) {
-            return res.text().then(function (text) {
-              var data = {};
-              try { data = text ? JSON.parse(text) : {}; } catch (_) {}
-              return { res: res, data: data, text: text };
-            });
-          })
-          .then(function (_ref) {
-            const res = _ref.res;
-            const data = _ref.data;
-            const text = _ref.text;
-            const errMsg = (data && data.error) || (typeof text === "string" && text.slice(0, 200)) || "Download failed";
-            if (!res.ok) {
-              resyncTakGovLinkUi(data, errMsg);
-              setMarketplaceMsg(errMsg, false);
-              btn.textContent = isUpdate ? "Update To Latest" : "Add To Server";
-              btn.disabled = false;
-              return;
-            }
-            setMarketplaceMsg(isUpdate ? "Plugin updated on server." : "Plugin added/updated on server.", true);
-            loadState();
-          })
-          .catch(function (err) {
-            btn.textContent = isUpdate ? "Update To Latest" : "Add To Server";
-            btn.disabled = false;
-            setMarketplaceMsg(err.message || "Failed to add plugin", false);
-          });
-      });
-    });
+    setMsg(els.pluginsMsg, (p.name || "Plugin") + " updated.", true);
+    await loadState();
   }
 
-  async function loadTakgovPlugins() {
-    const version = (takgovVersion && takgovVersion.value || "5.7.0").trim();
-    setMarketplaceMsg("Loading…", true);
+  async function updateAll() {
+    const targets = state.plugins.filter(function (p) { return state.updates[p.id] && p.exists !== false; });
+    if (!targets.length) return;
+    const failed = [];
+    for (let i = 0; i < targets.length; i++) {
+      state.busyText = "Updating " + (i + 1) + " of " + targets.length + ": " + (targets[i].name || "plugin") + "…";
+      renderBanners();
+      const r = await postJson("/api/plugins/" + encodeURIComponent(targets[i].id) + "/update");
+      if (!r.ok) {
+        const err = errorText(r, "update failed");
+        failed.push((targets[i].name || "plugin") + " (" + err + ")");
+        resyncTakGovLinkUi(r.data, err);
+      }
+    }
+    state.busyText = "";
+    const done = targets.length - failed.length;
+    setMsg(els.pluginsMsg, failed.length
+      ? "Updated " + done + " of " + targets.length + ". Failed: " + failed.join("; ")
+      : "Updated " + plural(done, "plugin") + ".", failed.length ? false : true);
+    await loadState();
+  }
+
+  async function deleteOne(id) {
+    const p = pluginById(id);
+    if (!p) return;
+    const k = keyOf(atakVersionOf(p));
+    if (!confirm("Remove " + (p.name || "this plugin") + (k ? " for ATAK " + k : "") + " from the server? Its file is deleted and TAK Server stops offering it.")) return;
+    const r = await api("/api/plugins/" + encodeURIComponent(id), { method: "DELETE" })
+      .catch(function (err) { return { ok: false, data: { error: err.message } }; });
+    if (!r.ok) { setMsg(els.pluginsMsg, errorText(r, "Remove failed"), false); return; }
+    setMsg(els.pluginsMsg, (p.name || "Plugin") + " removed.", true);
+    await loadState();
+  }
+
+  async function removeVersion(k) {
+    const builds = state.plugins.filter(function (p) { return keyOf(atakVersionOf(p)) === k; });
+    if (!builds.length) return;
+    if (!confirm("Remove all " + plural(builds.length, "ATAK " + k + " build") + " from the server?\n\nDevices still on ATAK " + k + " will stop getting these plugins from TAK Server. Builds for other ATAK versions are kept.")) return;
+    let failed = 0;
+    for (let i = 0; i < builds.length; i++) {
+      state.busyText = "Removing " + (i + 1) + " of " + builds.length + "…";
+      renderBanners();
+      const r = await api("/api/plugins/" + encodeURIComponent(builds[i].id), { method: "DELETE" })
+        .catch(function () { return { ok: false }; });
+      if (!r.ok) failed++;
+    }
+    state.busyText = "";
+    state.versionFilter = "";
+    setMsg(els.pluginsMsg, failed
+      ? "Removed " + (builds.length - failed) + " of " + builds.length + " ATAK " + k + " builds."
+      : "Removed " + plural(builds.length, "ATAK " + k + " build") + ".", failed ? false : true);
+    await loadState();
+  }
+  els.removeVersionBtn.addEventListener("click", function () {
+    removeVersion(els.removeVersionBtn.getAttribute("data-version") || "");
+  });
+
+  async function toggleRecommended(key, btn) {
+    const g = groupByKey(key);
+    if (!g) return;
+    const next = !g.recommended;
+    if (btn) btn.disabled = true;
+    for (const b of g.builds) {
+      const r = await api("/api/plugins/" + encodeURIComponent(b.id), {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ favorite: next }),
+      }).catch(function (err) { return { ok: false, data: { error: err.message } }; });
+      if (!r.ok) { setMsg(els.pluginsMsg, errorText(r, "Failed to update"), false); break; }
+    }
+    await loadState();
+  }
+
+  async function editDescription(key) {
+    const g = groupByKey(key);
+    if (!g) return;
+    const value = window.prompt("Description for " + g.name + " (shown on the ATAK Plugins page):", g.description || "");
+    if (value === null) return;
+    for (const b of g.builds) {
+      const r = await api("/api/plugins/" + encodeURIComponent(b.id), {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ description: value.trim() }),
+      }).catch(function (err) { return { ok: false, data: { error: err.message } }; });
+      if (!r.ok) { setMsg(els.pluginsMsg, errorText(r, "Failed to update description"), false); return; }
+    }
+    setMsg(els.pluginsMsg, "Description updated.", true);
+    await loadState();
+  }
+
+  // ---------- load ----------
+  function applyLinkUi() {
+    const link = state.link || {};
+    if (link.linked) {
+      els.takGovLinkCard.hidden = true;
+      els.marketplaceBrowse.hidden = false;
+      setMsg(els.linkStatus, "", true);
+    } else {
+      els.takGovLinkCard.hidden = false;
+      els.marketplaceBrowse.hidden = true;
+      if (link.linkCode && link.linkCodeExpiry && Date.now() < link.linkCodeExpiry) {
+        els.linkCodeArea.hidden = false;
+        els.linkCodeDisplay.textContent = link.linkCode;
+        els.verificationUriLink.href = link.verificationUriComplete || link.verificationUri || "https://tak.gov/register-device";
+        startExpiryCountdown(link.linkCodeExpiry);
+      } else {
+        els.linkCodeArea.hidden = true;
+      }
+    }
+  }
+
+  async function loadState() {
     try {
-      const res = await fetch("/api/plugins/takgov/plugins?product=ATAK-CIV&product_version=" + encodeURIComponent(version));
-      const data = await res.json();
-      if (!res.ok) {
-        const errMsg = data.error || "Failed to load plugins";
-        resyncTakGovLinkUi(data, errMsg);
-        throw new Error(errMsg);
+      const r = await api("/api/plugins/state");
+      if (!r.ok) throw new Error(errorText(r, "Failed to load plugins"));
+      state.link = r.data.takGovLink || { linked: false };
+      state.plugins = Array.isArray(r.data.plugins) ? r.data.plugins : [];
+      const linkChanged = state.lastLinked !== null && state.lastLinked !== !!state.link.linked;
+      state.lastLinked = !!state.link.linked;
+      applyLinkUi();
+      renderServer();
+      refreshUpdates();
+      if (!state.sourceVersions || linkChanged) refreshSourceVersions();
+
+      if (state.takwerxLoaded) renderTakwerx(); else loadTakwerxPlugins();
+      if (state.link.linked) {
+        if (!state.takgovVersionsLoaded || linkChanged) {
+          await loadTakgovVersions();
+          loadTakgovPlugins();
+        } else if (state.takgovLoaded) {
+          renderTakgov();
+        }
+      } else {
+        state.takgovLoaded = false;
+        state.takgovVersionsLoaded = false;
       }
-      takgovPluginsCache = data.plugins || [];
-      takgovSearchText = "";
-      if (takgovSearch) takgovSearch.value = "";
-      setMarketplaceMsg(takgovPluginsCache.length ? "" : "No plugins found for this product/version.", true);
-      renderTakgovMarketplace(getTakgovDisplayList());
+      refreshSyncStatus();
     } catch (err) {
-      setMarketplaceMsg(err.message || "Failed to load", false);
-      takgovPluginsCache = [];
-      takgovSearchText = "";
-      if (takgovSearch) takgovSearch.value = "";
-      renderTakgovMarketplace([]);
+      els.pluginsLoading.hidden = true;
+      setMsg(els.pluginsMsg, err.message || "Failed to load plugins", false);
     }
   }
 
-  if (takgovVersion) {
-    takgovVersion.addEventListener("change", function () { loadTakgovPlugins(); });
-  }
-  if (takgovSearch) {
-    takgovSearch.addEventListener("input", function () {
-      takgovSearchText = takgovSearch.value || "";
-      renderTakgovMarketplace(getTakgovDisplayList());
-    });
-  }
-  if (downloadedVersionFilter) {
-    downloadedVersionFilter.addEventListener("change", function () {
-      downloadedVersionFilterValue = downloadedVersionFilter.value || "";
-      renderPluginCards(downloadedPluginsCache);
-    });
+  async function refreshUpdates() {
+    const checkable = state.plugins.some(function (p) { return p.package_name && (p.source === "tak.gov" || p.source === "takwerx"); });
+    if (!checkable) { state.updates = {}; state.latest = {}; return; }
+    try {
+      const r = await api("/api/plugins/update-status");
+      if (!r.ok) return;
+      state.updates = r.data.updateStatus || {};
+      state.latest = r.data.latestVersions || {};
+      renderServer();
+      if (state.takwerxLoaded) renderTakwerx();
+      if (state.takgovLoaded) renderTakgov();
+    } catch (_) {}
   }
 
-  function setTakwerxMsg(text, ok) {
-    if (!takwerxMsg) return;
-    takwerxMsg.textContent = text || "";
-    takwerxMsg.style.color = ok === false ? "var(--danger)" : "";
+  async function refreshSourceVersions() {
+    try {
+      const r = await api("/api/plugins/atak-versions");
+      if (!r.ok) return;
+      state.sourceVersions = r.data;
+      renderBanners();
+    } catch (_) {}
   }
 
-  function getTakwerxDisplayList() {
-    const raw = takwerxPluginsCache || [];
-    const sorted = raw.slice().sort(function (a, b) {
-      const na = (a.display_name || a.package_name || a.name || "").toLowerCase();
-      const nb = (b.display_name || b.package_name || b.name || "").toLowerCase();
-      return na.localeCompare(nb);
+  // ---------- catalog browsing (TAKwerx + TAK.gov) ----------
+  /** Server build of this catalog plugin for the same ATAK major.minor, if any. */
+  function findInstalledMatch(remote, fallbackVersion) {
+    const pkg = remote && remote.package_name;
+    if (!pkg) return null;
+    const pKey = keyOf(atakVersionOf(remote) || fallbackVersion);
+    return state.plugins.find(function (d) {
+      if (d.package_name !== pkg) return false;
+      const dKey = keyOf(atakVersionOf(d));
+      if (!pKey) return !dKey;
+      return dKey === pKey;
+    }) || null;
+  }
+
+  function browseCardHtml(p, idx, selectedVersion) {
+    const name = p.display_name || p.package_name || p.name || "Plugin";
+    const desc = (p.description || "").trim();
+    const ver = versionCore(p.version);
+    const installed = findInstalledMatch(p, selectedVersion);
+    const k = keyOf(atakVersionOf(p) || selectedVersion);
+    const otherBuilds = !installed && p.package_name && state.plugins.some(function (d) { return d.package_name === p.package_name; });
+    let action;
+    if (installed && isRemoteNewer(installed, p)) {
+      action = "<button class=\"btn success\" type=\"button\" data-add=\"" + idx + "\" data-mode=\"update\">Update to v" + esc(ver) + "</button>";
+    } else if (installed) {
+      action = "<span class=\"pm-badge is-ok\">✓ On server" + (installed.version ? " · v" + esc(versionCore(installed.version)) : "") + "</span>";
+    } else {
+      action = "<button class=\"btn success\" type=\"button\" data-add=\"" + idx + "\" data-mode=\"add\">" +
+        (otherBuilds && k ? "Add ATAK " + esc(k) + " build" : "Add to server") + "</button>";
+    }
+    return "<div class=\"plugin-card\">" +
+      "<div class=\"plugin-card-header\">" +
+        "<div class=\"plugin-name\">" + esc(name) + "</div>" +
+        (ver ? "<span class=\"plugin-version-pill\">v" + esc(ver) + "</span>" : "") +
+      "</div>" +
+      (desc ? "<div class=\"plugin-desc\">" + esc(desc) + "</div>" : "") +
+      "<div class=\"plugin-actions\">" + action + "</div>" +
+    "</div>";
+  }
+
+  function filterCatalog(list, q) {
+    const sorted = (list || []).slice().sort(function (a, b) {
+      return String(a.display_name || a.package_name || a.name || "").toLowerCase()
+        .localeCompare(String(b.display_name || b.package_name || b.name || "").toLowerCase());
     });
-    const q = (takwerxSearchText || "").trim().toLowerCase();
-    if (!q) return sorted;
+    const query = String(q || "").trim().toLowerCase();
+    if (!query) return sorted;
     return sorted.filter(function (p) {
-      const name = (p.display_name || p.package_name || p.name || "").toLowerCase();
-      const desc = (p.description || "").toLowerCase();
-      const pkg = (p.package_name || "").toLowerCase();
-      return name.includes(q) || desc.includes(q) || pkg.includes(q);
+      return (String(p.display_name || p.name || "") + " " + (p.description || "") + " " + (p.package_name || "")).toLowerCase().includes(query);
     });
   }
 
-  function renderTakwerxMarketplace(plugins) {
-    if (!takwerxGrid || !takwerxEmpty) return;
-    const list = Array.isArray(plugins) ? plugins : [];
-    if (list.length === 0) {
-      takwerxGrid.innerHTML = "";
-      takwerxGrid.style.display = "none";
-      takwerxEmpty.style.display = "block";
-      takwerxEmpty.textContent = (takwerxSearchText || "").trim()
+  function renderCatalog(kind) {
+    const isTw = kind === "takwerx";
+    const grid = isTw ? els.takwerxGrid : els.marketplaceGrid;
+    const empty = isTw ? els.takwerxEmpty : els.marketplaceEmpty;
+    const search = isTw ? els.takwerxSearch : els.takgovSearch;
+    const select = isTw ? els.takwerxVersion : els.takgovVersion;
+    const list = filterCatalog(isTw ? state.takwerxCache : state.takgovCache, search.value);
+    const selectedVersion = (select.value || "").trim();
+    if (!list.length) {
+      grid.innerHTML = "";
+      empty.hidden = false;
+      empty.textContent = (search.value || "").trim()
         ? "No plugins match your search."
-        : "No TAKwerx plugins available for this ATAK version.";
+        : "No plugins published for this ATAK version.";
       return;
     }
-    takwerxEmpty.style.display = "none";
-    takwerxGrid.style.display = "grid";
-    takwerxGrid.innerHTML = list.map(function (p, idx) {
-      const name = esc(p.display_name || p.package_name || p.name || "Plugin");
-      const desc = (p.description || "").slice(0, 120);
-      const ver = (p.version || "").trim();
-      const installed = findInstalledMatch(p);
-      const needsUpdate = !!(installed && isRemoteNewer(installed, p));
-      let actionBtn = "";
-      if (needsUpdate) {
-        actionBtn = "<button class=\"btn success\" type=\"button\" data-takwerx-download data-takwerx-index=\"" + idx + "\">Update To Latest</button>";
-      } else if (!installed) {
-        actionBtn = "<button class=\"btn success\" type=\"button\" data-takwerx-download data-takwerx-index=\"" + idx + "\">Add To Server</button>";
-      }
-      return "<div class=\"plugin-card\" data-takwerx-index=\"" + idx + "\">" +
-        "<div class=\"plugin-card-header\">" +
-        "<div class=\"plugin-name\">" + name + "</div>" +
-        (ver ? "<span class=\"plugin-version-pill\">" + esc(ver) + "</span>" : "") +
-        "</div>" +
-        (desc ? "<div class=\"plugin-desc\">" + esc(desc) + (desc.length >= 120 ? "…" : "") + "</div>" : "") +
-        "<div class=\"plugin-actions\">" +
-        actionBtn +
-        "</div></div>";
+    empty.hidden = true;
+    grid._list = list;
+    grid.innerHTML = list.map(function (p, idx) { return browseCardHtml(p, idx, selectedVersion); }).join("");
+  }
+  function renderTakwerx() { renderCatalog("takwerx"); }
+  function renderTakgov() { renderCatalog("takgov"); }
+
+  async function addFromCatalog(kind, btn) {
+    const isTw = kind === "takwerx";
+    const grid = isTw ? els.takwerxGrid : els.marketplaceGrid;
+    const msgEl = isTw ? els.takwerxMsg : els.marketplaceMsg;
+    const select = isTw ? els.takwerxVersion : els.takgovVersion;
+    const item = (grid._list || [])[parseInt(btn.getAttribute("data-add"), 10)];
+    if (!item || !item.apk_url) return;
+    const isUpdate = btn.getAttribute("data-mode") === "update";
+    const payload = Object.assign({}, item);
+    // Pin the ATAK version being browsed: it decides which server build this replaces.
+    if (!atakVersionOf(payload) && select.value) payload.atakVersion = select.value;
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = isUpdate ? "Updating…" : "Adding…";
+    setMsg(msgEl, "", true);
+    const r = await postJson("/api/plugins/" + (isTw ? "takwerx" : "takgov") + "/download", { plugin: payload });
+    if (!r.ok) {
+      const err = errorText(r, "Download failed");
+      if (!isTw) resyncTakGovLinkUi(r.data, err);
+      setMsg(msgEl, err, false);
+      btn.disabled = false;
+      btn.textContent = label;
+      return;
+    }
+    setMsg(msgEl, (item.display_name || item.package_name || "Plugin") + (isUpdate ? " updated." : " added to the server."), true);
+    await loadState();
+  }
+  els.takwerxGrid.addEventListener("click", function (e) {
+    const btn = e.target.closest("[data-add]");
+    if (btn) addFromCatalog("takwerx", btn);
+  });
+  els.marketplaceGrid.addEventListener("click", function (e) {
+    const btn = e.target.closest("[data-add]");
+    if (btn) addFromCatalog("takgov", btn);
+  });
+
+  function fillVersionSelect(select, versions, userPick) {
+    select.innerHTML = versions.map(function (v, i) {
+      return "<option value=\"" + esc(v) + "\">ATAK " + esc(v) + (i === 0 ? " (latest)" : "") + "</option>";
     }).join("");
-    takwerxGrid.querySelectorAll("[data-takwerx-download]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const idx = parseInt(btn.getAttribute("data-takwerx-index"), 10);
-        const pluginItem = list[idx];
-        if (!pluginItem || !pluginItem.apk_url) return;
-        const isUpdate = btn.textContent === "Update To Latest";
-        btn.disabled = true;
-        btn.textContent = isUpdate ? "Updating…" : "Adding…";
-        setTakwerxMsg("", true);
-        fetch("/api/plugins/takwerx/download", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ plugin: pluginItem }),
-        })
-          .then(function (res) {
-            return res.text().then(function (text) {
-              var data = {};
-              try { data = text ? JSON.parse(text) : {}; } catch (_) {}
-              return { res: res, data: data, text: text };
-            });
-          })
-          .then(function (_ref) {
-            const res = _ref.res;
-            const data = _ref.data;
-            const text = _ref.text;
-            const errMsg = (data && data.error) || (typeof text === "string" && text.slice(0, 200)) || "Download failed";
-            if (!res.ok) {
-              setTakwerxMsg(errMsg, false);
-              btn.textContent = isUpdate ? "Update To Latest" : "Add To Server";
-              btn.disabled = false;
-              return;
-            }
-            setTakwerxMsg(isUpdate ? "Plugin updated on server." : "Plugin added/updated on server.", true);
-            loadState();
-          })
-          .catch(function (err) {
-            btn.textContent = isUpdate ? "Update To Latest" : "Add To Server";
-            btn.disabled = false;
-            setTakwerxMsg(err.message || "Failed to add plugin", false);
-          });
-      });
-    });
+    // Default to the newest version; keep a version the operator picked this visit.
+    select.value = userPick && versions.indexOf(userPick) !== -1 ? userPick : versions[0];
+    return select.value;
   }
 
   async function loadTakwerxPlugins() {
-    const version = (takwerxVersion && takwerxVersion.value || "").trim();
-    setTakwerxMsg("Loading…", true);
+    const asked = state.takwerxUserVersion || "";
+    setMsg(els.takwerxMsg, "Loading…", true);
     try {
-      const qs = version ? ("?product_version=" + encodeURIComponent(version)) : "";
-      const res = await fetch("/api/plugins/takwerx/plugins" + qs);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load TAKwerx plugins");
-      const versions = Array.isArray(data.versions) ? data.versions.filter(Boolean) : [];
-      if (takwerxVersion) {
-        const previous = (takwerxVersion.value || "").trim();
-        if (versions.length === 0) {
-          takwerxVersion.innerHTML = "<option value=\"\">No versions available</option>";
-          takwerxVersion.value = "";
-        } else {
-          takwerxVersion.innerHTML = versions.map(function (v) {
-            return "<option value=\"" + esc(v) + "\">" + esc(v) + "</option>";
-          }).join("");
-          const selected = versions.includes(previous) ? previous : versions[0];
-          takwerxVersion.value = selected;
-          takwerxVersionsLoaded = true;
-          // Refetch only if we asked for a concrete version that isn't what's selected now.
-          if (version && selected !== version) {
-            return loadTakwerxPlugins();
-          }
+      const r = await api("/api/plugins/takwerx/plugins" + (asked ? "?product_version=" + encodeURIComponent(asked) : ""));
+      if (!r.ok) throw new Error(errorText(r, "Failed to load TAKwerx plugins"));
+      const versions = (r.data.versions || []).filter(Boolean);
+      if (!versions.length) {
+        els.takwerxVersion.innerHTML = "<option value=\"\">No versions available</option>";
+        state.takwerxCache = [];
+      } else {
+        const selected = fillVersionSelect(els.takwerxVersion, versions, state.takwerxUserVersion);
+        if (selected !== (asked || versions[0])) {
+          state.takwerxUserVersion = "";
+          return loadTakwerxPlugins();
         }
+        state.takwerxCache = (r.data.plugins || []).filter(function (p) { return p && p.apk_url; });
       }
-      // Only show plugins that have a downloadable APK for the selected ATAK version.
-      takwerxPluginsCache = (data.plugins || []).filter(function (p) {
-        return p && p.apk_url;
-      });
-      takwerxSearchText = "";
-      if (takwerxSearch) takwerxSearch.value = "";
-      setTakwerxMsg(takwerxPluginsCache.length ? "" : "No plugins found for this ATAK version.", true);
-      renderTakwerxMarketplace(getTakwerxDisplayList());
+      state.takwerxLoaded = true;
+      setMsg(els.takwerxMsg, "", true);
+      renderTakwerx();
     } catch (err) {
-      setTakwerxMsg(err.message || "Failed to load", false);
-      takwerxPluginsCache = [];
-      takwerxSearchText = "";
-      if (takwerxSearch) takwerxSearch.value = "";
-      renderTakwerxMarketplace([]);
+      state.takwerxCache = [];
+      setMsg(els.takwerxMsg, err.message || "Failed to load", false);
+      renderTakwerx();
     }
   }
+  els.takwerxVersion.addEventListener("change", function () {
+    state.takwerxUserVersion = els.takwerxVersion.value || "";
+    loadTakwerxPlugins();
+  });
+  els.takwerxSearch.addEventListener("input", renderTakwerx);
 
-  if (takwerxVersion) {
-    takwerxVersion.addEventListener("change", function () { loadTakwerxPlugins(); });
-  }
-  if (takwerxSearch) {
-    takwerxSearch.addEventListener("input", function () {
-      takwerxSearchText = takwerxSearch.value || "";
-      renderTakwerxMarketplace(getTakwerxDisplayList());
-    });
-  }
-
-  getLinkCodeBtn.addEventListener("click", async function () {
-    setLinkStatus("Requesting code from TAK.gov…", true);
+  async function loadTakgovVersions() {
     try {
-      const res = await fetch("/api/plugins/link-code", { method: "POST", headers: { "Content-Type": "application/json" } });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to get code");
-      linkCodeArea.style.display = "block";
-      linkCodeDisplay.textContent = data.linkCode || "";
-      const openUrl = data.verificationUriComplete || data.verificationUri || "https://tak.gov/register-device";
-      if (verificationUriLink) verificationUriLink.href = openUrl;
-      window.open(openUrl, "_blank", "noopener,noreferrer");
-      setLinkStatus(data.message || "Enter the code on TAK.gov if needed, then click Step 2: Link account.", true);
-      if (data.linkCodeExpiry) {
-        const interval = setInterval(function () {
-          const sec = Math.max(0, Math.floor((data.linkCodeExpiry - Date.now()) / 1000));
-          linkCodeExpiry.textContent = "Expires in " + sec + "s";
-          if (sec <= 0) clearInterval(interval);
-        }, 1000);
+      const r = await api("/api/plugins/takgov/versions?product=ATAK-CIV");
+      if (!r.ok) {
+        const err = errorText(r, "Failed to load ATAK versions");
+        resyncTakGovLinkUi(r.data, err);
+        setMsg(els.marketplaceMsg, err, false);
+        return;
       }
+      const versions = (r.data.versions || []).filter(Boolean);
+      if (!versions.length) return;
+      fillVersionSelect(els.takgovVersion, versions, state.takgovUserVersion);
+      state.takgovVersionsLoaded = true;
     } catch (err) {
-      setLinkStatus(err.message || "Error", false);
+      setMsg(els.marketplaceMsg, err.message || "Failed to load ATAK versions", false);
     }
+  }
+
+  async function loadTakgovPlugins() {
+    const version = (els.takgovVersion.value || "").trim();
+    if (!version) return;
+    setMsg(els.marketplaceMsg, "Loading…", true);
+    try {
+      const r = await api("/api/plugins/takgov/plugins?product=ATAK-CIV&product_version=" + encodeURIComponent(version));
+      if (!r.ok) {
+        const err = errorText(r, "Failed to load plugins");
+        resyncTakGovLinkUi(r.data, err);
+        throw new Error(err);
+      }
+      state.takgovCache = r.data.plugins || [];
+      state.takgovLoaded = true;
+      setMsg(els.marketplaceMsg, "", true);
+      renderTakgov();
+    } catch (err) {
+      state.takgovCache = [];
+      setMsg(els.marketplaceMsg, err.message || "Failed to load", false);
+      renderTakgov();
+    }
+  }
+  els.takgovVersion.addEventListener("change", function () {
+    state.takgovUserVersion = els.takgovVersion.value || "";
+    loadTakgovPlugins();
+  });
+  els.takgovSearch.addEventListener("input", renderTakgov);
+
+  // ---------- tabs ----------
+  function showTab(name) {
+    state.activeTab = name;
+    document.querySelectorAll(".pm-tabs [data-tab]").forEach(function (b) {
+      const on = b.getAttribute("data-tab") === name;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    ["takwerx", "takgov", "upload"].forEach(function (t) { $("tab-" + t).hidden = t !== name; });
+    try { localStorage.setItem("pluginManager.tab", name); } catch (_) {}
+  }
+  document.querySelector(".pm-tabs").addEventListener("click", function (e) {
+    const b = e.target.closest("[data-tab]");
+    if (b) showTab(b.getAttribute("data-tab"));
+  });
+  try {
+    const saved = localStorage.getItem("pluginManager.tab");
+    if (saved === "takgov" || saved === "upload") showTab(saved);
+  } catch (_) {}
+
+  // ---------- TAK.gov link ----------
+  let expiryTimer = null;
+  function startExpiryCountdown(expiry) {
+    if (expiryTimer) clearInterval(expiryTimer);
+    const tick = function () {
+      const sec = Math.max(0, Math.floor((expiry - Date.now()) / 1000));
+      els.linkCodeExpiry.textContent = sec > 0 ? "Expires in " + sec + "s" : "Code expired. Get a new one.";
+      if (sec <= 0) { clearInterval(expiryTimer); expiryTimer = null; }
+    };
+    tick();
+    expiryTimer = setInterval(tick, 1000);
+  }
+
+  els.getLinkCodeBtn.addEventListener("click", async function () {
+    setMsg(els.linkStatus, "Requesting code from TAK.gov…", true);
+    const r = await postJson("/api/plugins/link-code");
+    if (!r.ok) { setMsg(els.linkStatus, errorText(r, "Failed to get code"), false); return; }
+    const data = r.data;
+    els.linkCodeArea.hidden = false;
+    els.linkCodeDisplay.textContent = data.linkCode || "";
+    const openUrl = data.verificationUriComplete || data.verificationUri || "https://tak.gov/register-device";
+    els.verificationUriLink.href = openUrl;
+    window.open(openUrl, "_blank", "noopener,noreferrer");
+    setMsg(els.linkStatus, data.message || "Enter the code on TAK.gov if asked, then click Step 2: Link account.", true);
+    if (data.linkCodeExpiry) startExpiryCountdown(data.linkCodeExpiry);
   });
 
-  linkAccountBtn.addEventListener("click", async function () {
-    setLinkStatus("Linking…", true);
-    try {
-      const res = await fetch("/api/plugins/link", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Link failed");
-      setLinkStatus(data.message || "Linked.", true);
-      loadState();
-    } catch (err) {
-      setLinkStatus(err.message || "Error", false);
-    }
+  els.linkAccountBtn.addEventListener("click", async function () {
+    setMsg(els.linkStatus, "Linking…", true);
+    const r = await postJson("/api/plugins/link");
+    if (!r.ok) { setMsg(els.linkStatus, errorText(r, "Link failed"), false); return; }
+    setMsg(els.linkStatus, r.data.message || "Linked.", true);
+    await loadState();
   });
 
-  if (unlinkBtn) {
-    unlinkBtn.addEventListener("click", async function () {
-      if (!confirm("Unlink your TAK.gov account? Downloaded plugins will remain stored.")) return;
-      try {
-        const res = await fetch("/api/plugins/unlink", { method: "POST", headers: { "Content-Type": "application/json" } });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Unlink failed");
-        loadState();
-      } catch (err) {
-        setMarketplaceMsg(err.message || "Unlink failed", false);
-      }
-    });
-  }
+  els.unlinkBtn.addEventListener("click", async function () {
+    if (!confirm("Unlink your TAK.gov account? Plugins already on the server stay.")) return;
+    const r = await postJson("/api/plugins/unlink");
+    if (!r.ok) { setMsg(els.marketplaceMsg, errorText(r, "Unlink failed"), false); return; }
+    await loadState();
+  });
 
-  uploadPluginBtn.addEventListener("click", function () {
-    const file = pluginFile && pluginFile.files && pluginFile.files[0];
-    if (!file) {
-      setAddPluginMsg("Select a plugin file first.", false);
-      return;
-    }
-    setAddPluginMsg("Uploading…", true);
+  // ---------- upload ----------
+  els.uploadPluginBtn.addEventListener("click", async function () {
+    const file = els.pluginFile.files && els.pluginFile.files[0];
+    if (!file) { setMsg(els.addPluginMsg, "Select a plugin file first.", false); return; }
+    setMsg(els.addPluginMsg, "Uploading…", true);
     const form = new FormData();
     form.append("plugin", file);
-    const name = (uploadName && uploadName.value || "").trim();
+    const name = (els.uploadName.value || "").trim();
     if (name) form.append("name", name);
-    fetch("/api/plugins/upload", { method: "POST", body: form })
-      .then(function (res) { return res.json().then(function (data) { return { res, data }; }); })
-      .then(function (_ref) {
-        const res = _ref.res;
-        const data = _ref.data;
-        if (!res.ok) throw new Error(data.error || "Upload failed");
-        setAddPluginMsg("Plugin uploaded: " + (data.plugin && data.plugin.name) + ".", true);
-        pluginFile.value = "";
-        if (uploadName) uploadName.value = "";
-        loadState();
-      })
-      .catch(function (err) {
-        setAddPluginMsg(err.message || "Upload failed", false);
-      });
+    const r = await api("/api/plugins/upload", { method: "POST", body: form })
+      .catch(function (err) { return { ok: false, data: { error: err.message } }; });
+    if (!r.ok) { setMsg(els.addPluginMsg, errorText(r, "Upload failed"), false); return; }
+    const p = r.data.plugin || {};
+    const k = keyOf(atakVersionOf(p));
+    setMsg(els.addPluginMsg, "Uploaded " + (p.name || "plugin") + (k ? " (ATAK " + k + ")" : "") + ".", true);
+    els.pluginFile.value = "";
+    els.uploadName.value = "";
+    await loadState();
   });
 
-  downloadPluginBtn.addEventListener("click", function () {
-    const url = (pluginUrl && pluginUrl.value || "").trim();
-    if (!url) {
-      setAddPluginMsg("Enter a plugin URL.", false);
-      return;
-    }
-    setAddPluginMsg("Downloading…", true);
+  els.downloadPluginBtn.addEventListener("click", async function () {
+    const url = (els.pluginUrl.value || "").trim();
+    if (!url) { setMsg(els.addPluginMsg, "Enter a plugin URL.", false); return; }
+    setMsg(els.addPluginMsg, "Downloading…", true);
     const body = { url: url };
-    const name = (downloadName && downloadName.value || "").trim();
+    const name = (els.downloadName.value || "").trim();
     if (name) body.name = name;
-    fetch("/api/plugins/download", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    })
-      .then(function (res) { return res.json().then(function (data) { return { res, data }; }); })
-      .then(function (_ref) {
-        const res = _ref.res;
-        const data = _ref.data;
-        if (!res.ok) throw new Error(data.error || "Download failed");
-        setAddPluginMsg("Plugin downloaded: " + (data.plugin && data.plugin.name) + ".", true);
-        if (pluginUrl) pluginUrl.value = "";
-        if (downloadName) downloadName.value = "";
-        loadState();
-      })
-      .catch(function (err) {
-        setAddPluginMsg(err.message || "Download failed", false);
-      });
+    const r = await postJson("/api/plugins/download", body);
+    if (!r.ok) { setMsg(els.addPluginMsg, errorText(r, "Download failed"), false); return; }
+    setMsg(els.addPluginMsg, "Downloaded " + ((r.data.plugin && r.data.plugin.name) || "plugin") + ".", true);
+    els.pluginUrl.value = "";
+    els.downloadName.value = "";
+    await loadState();
   });
 
-  async function deletePlugin(id) {
-    setPluginsMsg("Deleting…", true);
-    try {
-      const res = await fetch("/api/plugins/" + encodeURIComponent(id), { method: "DELETE" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Delete failed");
-      setPluginsMsg("Plugin removed.", true);
-      loadState();
-    } catch (err) {
-      setPluginsMsg(err.message || "Delete failed", false);
+  // ---------- move to another ATAK version ----------
+  const up = { plan: null, running: false, finished: false };
+
+  function upgradeReason(it, plan) {
+    const k = plan.toKey;
+    if (it.status === "present") return "Already has an ATAK " + k + " build" + (it.toVersion ? " (v" + versionCore(it.toVersion) + ")" : "");
+    if (it.status === "unavailable") return "No ATAK " + k + " build published on " + sourceLabel(it.source) + " yet";
+    if (it.status === "error") return "Couldn't check " + sourceLabel(it.source) + ": " + (it.message || "error");
+    return it.message || "";
+  }
+
+  function renderPlan() {
+    const plan = up.plan;
+    if (!plan) { els.upgradeList.innerHTML = ""; updateUpgradeSummary(); return; }
+    els.upgradeList.innerHTML = plan.items.map(function (it) {
+      const key = esc(it.key);
+      if (it.status === "ready") {
+        const from = it.fromVersion ? "v" + versionCore(it.fromVersion) : "ATAK " + plan.from;
+        const to = it.toVersion ? "v" + versionCore(it.toVersion) : "ATAK " + plan.toKey;
+        return "<li><label class=\"pm-up-row\">" +
+          "<input type=\"checkbox\" data-up-key=\"" + key + "\" checked />" +
+          "<span class=\"pm-up-main\"><span class=\"pm-up-name\">" + esc(it.name) + "</span>" +
+          "<span class=\"pm-up-detail\">" + esc(from) + " → " + esc(to) + " · " + esc(sourceLabel(it.source)) + "</span></span>" +
+          "<span class=\"pm-up-state\" data-state-for=\"" + key + "\"></span>" +
+        "</label></li>";
+      }
+      const icon = it.status === "present" ? "✓" : (it.status === "unavailable" ? "–" : "!");
+      return "<li><div class=\"pm-up-row is-muted\">" +
+        "<span class=\"pm-up-icon\" aria-hidden=\"true\">" + icon + "</span>" +
+        "<span class=\"pm-up-main\"><span class=\"pm-up-name\">" + esc(it.name) + "</span>" +
+        "<span class=\"pm-up-detail\">" + esc(upgradeReason(it, plan)) + "</span></span>" +
+        "<span class=\"pm-up-state\" data-state-for=\"" + key + "\"></span>" +
+      "</div></li>";
+    }).join("");
+    updateUpgradeSummary();
+  }
+
+  function selectedReady() {
+    if (!up.plan) return [];
+    const checked = new Set(Array.from(els.upgradeList.querySelectorAll("[data-up-key]:checked")).map(function (c) { return c.getAttribute("data-up-key"); }));
+    return up.plan.items.filter(function (it) { return it.status === "ready" && checked.has(it.key); });
+  }
+  function presentItems() {
+    return up.plan ? up.plan.items.filter(function (it) { return it.status === "present"; }) : [];
+  }
+
+  function updateUpgradeSummary() {
+    const btn = els.upgradeRunBtn;
+    if (up.finished) { btn.textContent = "Done"; btn.disabled = false; return; }
+    const plan = up.plan;
+    if (!plan) { els.upgradeSummary.textContent = ""; btn.disabled = true; btn.textContent = "Add plugins"; return; }
+    const n = selectedReady().length;
+    const removeOld = els.upgradeRemoveOld.checked;
+    const presentN = presentItems().length;
+    const c = plan.counts || {};
+    const notAvail = (c.unavailable || 0) + (c.unlinked || 0) + (c.manual || 0) + (c.error || 0);
+    const bits = [n + " to add"];
+    if (presentN) bits.push(presentN + " already done");
+    if (notAvail) bits.push(notAvail + " not available");
+    els.upgradeSummary.textContent = plan.items.length ? bits.join(" · ") : "";
+    if (n) btn.textContent = "Add " + plural(n, "plugin");
+    else if (removeOld && presentN) btn.textContent = "Remove " + plural(presentN, "old build");
+    else btn.textContent = "Add plugins";
+    btn.disabled = up.running || (!n && !(removeOld && presentN));
+  }
+
+  function setRowState(key, text, tone) {
+    const el = els.upgradeList.querySelector("[data-state-for=\"" + (window.CSS && CSS.escape ? CSS.escape(key) : key) + "\"]");
+    if (!el) return;
+    el.textContent = text;
+    el.className = "pm-up-state" + (tone ? " is-" + tone : "");
+  }
+
+  function fillSelect(select, options, value) {
+    select.innerHTML = options.map(function (o) { return "<option value=\"" + esc(o[0]) + "\">" + esc(o[1]) + "</option>"; }).join("");
+    if (value != null) select.value = value;
+  }
+
+  async function loadPlan(to, from) {
+    up.plan = null;
+    up.finished = false;
+    renderPlan();
+    setMsg(els.upgradeMsg, "Checking TAKwerx and TAK.gov…", true);
+    const qs = new URLSearchParams();
+    if (to) qs.set("to", to);
+    if (from) qs.set("from", from);
+    const r = await api("/api/plugins/upgrade-plan?" + qs.toString())
+      .catch(function (err) { return { ok: false, data: { error: err.message } }; });
+    const d = r.data || {};
+    if (Array.isArray(d.versions)) {
+      fillSelect(els.upgradeTo, d.versions.map(function (v, i) { return [v, "ATAK " + v + (i === 0 ? " (latest)" : "")]; }), d.to || to || null);
     }
+    if (!r.ok) { setMsg(els.upgradeMsg, errorText(r, "Couldn't check the plugin sources."), false); return; }
+    const fromKeys = (d.installedVersions || []).filter(function (k) { return k !== d.toKey; });
+    fillSelect(els.upgradeFrom, fromKeys.length ? fromKeys.map(function (k) { return [k, "ATAK " + k]; }) : [["", "—"]], d.from || "");
+    up.plan = d;
+    if (!d.from) setMsg(els.upgradeMsg, "This server has no plugins for an ATAK version other than " + d.toKey + ".", true);
+    else if (!d.items.length) setMsg(els.upgradeMsg, "No ATAK " + d.from + " plugins on this server.", true);
+    else if (!d.takgovLinked && d.items.some(function (it) { return it.status === "unlinked"; })) setMsg(els.upgradeMsg, "Link TAK.gov (Add plugins → TAK.gov) to include TAK.gov plugins.", true);
+    else setMsg(els.upgradeMsg, "", true);
+    renderPlan();
   }
 
-  // Initial state from server-rendered data (optional; we refetch for consistency)
-  const initialPlugins = typeof plugins !== "undefined" && Array.isArray(plugins) ? plugins : [];
-  const initialLink = typeof takGovLink !== "undefined" && takGovLink ? takGovLink : { linked: false };
-  if (initialLink.linked) {
-    if (takGovLinkCard) takGovLinkCard.style.display = "none";
-    if (unlinkBtn) unlinkBtn.style.display = "";
-    if (marketplaceIntro) marketplaceIntro.style.display = "none";
-    if (marketplaceBrowse) marketplaceBrowse.style.display = "block";
-  } else {
-    if (takGovLinkCard) takGovLinkCard.style.display = "";
-    if (unlinkBtn) unlinkBtn.style.display = "none";
-    if (marketplaceIntro) marketplaceIntro.style.display = "block";
-    if (marketplaceBrowse) marketplaceBrowse.style.display = "none";
+  function openUpgrade(to) {
+    els.upgradeOverlay.style.display = "flex";
+    document.body.classList.add("modal-open");
+    [els.upgradeFrom, els.upgradeTo, els.upgradeRemoveOld, els.upgradeCloseBtn].forEach(function (el) { el.disabled = false; });
+    els.upgradeRemoveOld.checked = false;
+    loadPlan(to || "", "");
   }
-  downloadedPluginsCache = initialPlugins;
-  renderPluginCards(initialPlugins);
-  loadState();
+  function closeUpgrade() {
+    if (up.running) return;
+    els.upgradeOverlay.style.display = "none";
+    document.body.classList.remove("modal-open");
+    if (up.finished) loadState();
+    up.finished = false;
+  }
 
-  // --- TAK Server OTA auto-sync status ---
-  const syncStatusEl = document.getElementById("takServerSyncStatus");
-  const syncLabelEl = document.getElementById("takServerSyncLabel");
+  async function runPlan() {
+    if (up.finished) { closeUpgrade(); return; }
+    const plan = up.plan;
+    if (!plan || up.running) return;
+    const items = selectedReady();
+    const removeOld = els.upgradeRemoveOld.checked;
+    up.running = true;
+    [els.upgradeFrom, els.upgradeTo, els.upgradeRemoveOld, els.upgradeCloseBtn].forEach(function (el) { el.disabled = true; });
+    els.upgradeList.querySelectorAll("[data-up-key]").forEach(function (c) { c.disabled = true; });
+    updateUpgradeSummary();
+    let added = 0, failed = 0, removed = 0;
+    for (const it of items) {
+      setRowState(it.key, "Adding…");
+      const kind = it.source === "tak.gov" ? "takgov" : "takwerx";
+      const r = await postJson("/api/plugins/" + kind + "/download", { plugin: it.remote });
+      if (!r.ok) {
+        failed++;
+        const err = errorText(r, "download failed");
+        if (kind === "takgov") resyncTakGovLinkUi(r.data, err);
+        setRowState(it.key, "Failed: " + err, "bad");
+        continue;
+      }
+      added++;
+      if (removeOld && it.fromId) {
+        const d = await api("/api/plugins/" + encodeURIComponent(it.fromId), { method: "DELETE" }).catch(function () { return { ok: false }; });
+        if (d.ok) removed++;
+        setRowState(it.key, d.ok ? "Added · old build removed" : "Added · old build not removed", d.ok ? "ok" : "bad");
+      } else {
+        setRowState(it.key, "Added", "ok");
+      }
+    }
+    if (removeOld) {
+      for (const it of presentItems()) {
+        if (!it.fromId) continue;
+        const d = await api("/api/plugins/" + encodeURIComponent(it.fromId), { method: "DELETE" }).catch(function () { return { ok: false }; });
+        if (d.ok) removed++;
+        setRowState(it.key, d.ok ? "Old build removed" : "Old build not removed", d.ok ? "ok" : "bad");
+      }
+    }
+    up.running = false;
+    up.finished = true;
+    [els.upgradeCloseBtn].forEach(function (el) { el.disabled = false; });
+    const bits = ["Added " + added];
+    if (failed) bits.push(failed + " failed");
+    if (removeOld) bits.push("removed " + plural(removed, "old build"));
+    els.upgradeSummary.textContent = bits.join(", ") + ". TAK Server sync starts automatically.";
+    updateUpgradeSummary();
+    loadState();
+  }
+
+  els.openUpgradeBtn.addEventListener("click", function () { openUpgrade(""); });
+  els.upgradeCloseBtn.addEventListener("click", closeUpgrade);
+  els.upgradeOverlay.addEventListener("click", function (e) { if (e.target === els.upgradeOverlay) closeUpgrade(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && els.upgradeOverlay.style.display !== "none") closeUpgrade();
+  });
+  els.upgradeTo.addEventListener("change", function () { loadPlan(els.upgradeTo.value, ""); });
+  els.upgradeFrom.addEventListener("change", function () { loadPlan(els.upgradeTo.value, els.upgradeFrom.value); });
+  els.upgradeList.addEventListener("change", updateUpgradeSummary);
+  els.upgradeRemoveOld.addEventListener("change", updateUpgradeSummary);
+  els.upgradeRunBtn.addEventListener("click", runPlan);
+
+  // ---------- TAK Server OTA sync status ----------
   let syncPollTimer = null;
-
   function applySyncStatus(sync) {
-    if (!syncStatusEl || !syncLabelEl) return;
-    syncStatusEl.classList.remove("is-error", "is-success", "is-blocked", "is-syncing");
-    const state = (sync && sync.state) || "idle";
+    els.syncStatus.classList.remove("is-error", "is-success", "is-blocked", "is-syncing");
+    const s = (sync && sync.state) || "idle";
     const portalCount = sync && sync.portalCount != null ? sync.portalCount : null;
     const syncedCount = sync && sync.syncedCount != null ? sync.syncedCount : null;
     let label = "";
-    if (state === "pending" || state === "syncing" || (sync && sync.inProgress)) {
-      label = portalCount != null ? (portalCount + "/" + portalCount + " syncing…") : "Syncing…";
-      syncStatusEl.classList.add("is-syncing");
-    } else if (state === "success") {
-      label =
-        portalCount != null && syncedCount != null
-          ? syncedCount + "/" + portalCount + " on TAK Server"
-          : syncedCount != null
-            ? syncedCount + " on TAK Server"
-            : "Synced";
-      syncStatusEl.classList.add("is-success");
-    } else if (state === "blocked_ssh") {
-      label = "SSH required for TAK Server sync";
-      syncStatusEl.classList.add("is-blocked");
-    } else if (state === "error") {
-      label = "Sync failed";
-      syncStatusEl.classList.add("is-error");
+    let retry = false;
+    if (s === "pending" || s === "syncing" || (sync && sync.inProgress)) {
+      label = "Syncing to TAK Server…";
+      els.syncStatus.classList.add("is-syncing");
+    } else if (s === "success") {
+      label = syncedCount != null && portalCount != null
+        ? syncedCount + " of " + portalCount + " plugins on TAK Server"
+        : "Synced to TAK Server";
+      els.syncStatus.classList.add("is-success");
+    } else if (s === "blocked_ssh") {
+      label = "TAK Server sync needs SSH (Settings → TAK Server)";
+      els.syncStatus.classList.add("is-blocked");
+      retry = true;
+    } else if (s === "error") {
+      label = "TAK Server sync failed" + (sync && sync.error ? ": " + sync.error : "");
+      els.syncStatus.classList.add("is-error");
+      retry = true;
     } else if (portalCount != null) {
-      label = (syncedCount != null ? syncedCount : 0) + "/" + portalCount + " on TAK Server";
+      label = (syncedCount != null ? syncedCount : 0) + " of " + portalCount + " plugins on TAK Server";
     }
-    syncLabelEl.textContent = label;
-    syncLabelEl.className = "";
+    els.syncLabel.textContent = label;
+    els.syncLabel.className = "";
+    els.syncRetryBtn.hidden = !retry;
   }
 
   function refreshSyncStatus() {
-    return fetch("/api/plugins/sync-status")
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        const sync = data && data.sync ? data.sync : null;
+    return api("/api/plugins/sync-status")
+      .then(function (r) {
+        const sync = r.data && r.data.sync ? r.data.sync : null;
         applySyncStatus(sync);
         const busy = !!(sync && (sync.inProgress || sync.state === "syncing" || sync.state === "pending"));
-        if (busy) {
-          if (!syncPollTimer) {
-            syncPollTimer = setInterval(refreshSyncStatus, 2000);
-          }
-        } else if (syncPollTimer) {
-          clearInterval(syncPollTimer);
-          syncPollTimer = null;
-        }
+        if (busy && !syncPollTimer) syncPollTimer = setInterval(refreshSyncStatus, 2000);
+        if (!busy && syncPollTimer) { clearInterval(syncPollTimer); syncPollTimer = null; }
       })
-      .catch(function () {
-        applySyncStatus({ state: "error" });
-      });
+      .catch(function () { applySyncStatus({ state: "error" }); });
   }
 
-  refreshSyncStatus();
+  els.syncRetryBtn.addEventListener("click", async function () {
+    els.syncRetryBtn.disabled = true;
+    await postJson("/api/plugins/sync-now");
+    els.syncRetryBtn.disabled = false;
+    refreshSyncStatus();
+  });
+
+  loadState();
 })();
 </script>

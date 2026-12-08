@@ -520,6 +520,75 @@ function getAtakCompatibilityKey(version) {
   return `${match[1]}.${match[2]}`;
 }
 
+/**
+ * ATAK version from an APK's plugin-api meta-data, e.g. "com.atakmap.app@5.8.0.CIV" → "5.8.0".
+ * @param {string} pluginApi
+ * @returns {string|null}
+ */
+function atakVersionFromPluginApi(pluginApi) {
+  const m = String(pluginApi || "").match(/@(\d+\.\d+(?:\.\d+)?)/);
+  return m ? m[1] : null;
+}
+
+/**
+ * Which manifest entry an incoming build replaces. One entry per plugin per ATAK version:
+ * same package_name and same ATAK major.minor. A filename match alone only replaces when
+ * neither side has a package (legacy manual files) — otherwise a 5.8 build whose file name
+ * matched a 5.7 build (or TAK.gov's "plugin.apk" fallback) silently deleted the other build.
+ * @param {object[]} plugins - manifest entries
+ * @param {{ packageName?: string|null, atakVersion?: string|null, filename?: string }} incoming
+ * @returns {object|null}
+ */
+function findReplaceTarget(plugins, incoming) {
+  const list = Array.isArray(plugins) ? plugins : [];
+  const packageName = incoming.packageName || null;
+  const incomingKey = getAtakCompatibilityKey(incoming.atakVersion);
+  if (packageName) {
+    const byPkg = list.find((p) => {
+      if (p.package_name !== packageName) return false;
+      const existingKey = getAtakCompatibilityKey(getAtakVersionValue(p));
+      if (!incomingKey) return !existingKey;
+      return existingKey === incomingKey;
+    });
+    if (byPkg) return byPkg;
+    return null;
+  }
+  const byFile = incoming.filename ? list.find((p) => p.filename === incoming.filename) : null;
+  return byFile && !byFile.package_name ? byFile : null;
+}
+
+/**
+ * File name to store a build under: the wanted name unless another entry (not the one being
+ * replaced) already uses it, then "name-2.apk", "name-3.apk", ...
+ */
+function pickStoredFilename(plugins, filename, replacing) {
+  const taken = new Set(
+    (Array.isArray(plugins) ? plugins : []).filter((p) => p !== replacing).map((p) => p.filename)
+  );
+  if (!taken.has(filename)) return filename;
+  const ext = path.extname(filename);
+  const base = path.basename(filename, ext);
+  let n = 2;
+  while (taken.has(`${base}-${n}${ext}`)) n++;
+  return `${base}-${n}${ext}`;
+}
+
+/**
+ * Settings a new build carries over from its plugin's other builds: the "recommended"
+ * star and an operator-edited description, so adding the 5.8 build keeps what 5.7 had.
+ */
+function inheritedPluginSettings(plugins, packageName, replacing) {
+  if (replacing) {
+    return { favorite: replacing.favorite === true, description: replacing.description || null };
+  }
+  if (!packageName) return { favorite: false, description: null };
+  const siblings = (Array.isArray(plugins) ? plugins : []).filter((p) => p.package_name === packageName);
+  return {
+    favorite: siblings.some((p) => p.favorite === true),
+    description: (siblings.find((p) => p.description) || {}).description || null,
+  };
+}
+
 function compareVersionDesc(a, b) {
   const ap = String(a || "").split(".").map((n) => parseInt(n, 10) || 0);
   const bp = String(b || "").split(".").map((n) => parseInt(n, 10) || 0);
@@ -606,7 +675,10 @@ async function listTakGovAvailableVersions(product = "ATAK-CIV") {
   const checks = await Promise.all(
     Array.from(candidates).map(async (v) => {
       const out = await fetchTakGovPluginsWithAccessToken(productKey, v, token.access_token);
-      return { version: v, success: out.success };
+      // A version only counts when TAK.gov actually lists plugins for it. TAK.gov can answer
+      // 200 with an empty list for versions it does not carry yet; counting those pushed the
+      // real latest version out of the top-N and off the default selection.
+      return { version: v, success: out.success && Array.isArray(out.plugins) && out.plugins.length > 0 };
     })
   );
   const versions = checks
@@ -697,24 +769,18 @@ async function downloadTakGovPlugin(pluginItem) {
     filename = filename.replace(/[^a-zA-Z0-9._-]/g, "_");
 
     return withCatalogLock(() => {
-      const destPath = path.join(PLUGINS_DIR, filename);
       const manifest = loadManifest();
       const packageName = pluginItem.package_name || null;
       const incomingAtakVersion = getAtakVersionValue(pluginItem);
-      const incomingCompatKey = getAtakCompatibilityKey(incomingAtakVersion);
-      let preservedFavorite = false;
-      const existingByPkg = packageName
-        ? manifest.plugins.find((p) => {
-          if (p.package_name !== packageName) return false;
-          const existingCompatKey = getAtakCompatibilityKey(getAtakVersionValue(p));
-          if (!incomingCompatKey) return !existingCompatKey;
-          return existingCompatKey === incomingCompatKey;
-        })
-        : null;
-      const existingByFile = manifest.plugins.find((p) => p.filename === filename);
-      const existing = existingByPkg || existingByFile;
+      const existing = findReplaceTarget(manifest.plugins, {
+        packageName,
+        atakVersion: incomingAtakVersion,
+        filename,
+      });
+      const inherited = inheritedPluginSettings(manifest.plugins, packageName, existing);
+      const storedName = pickStoredFilename(manifest.plugins, filename, existing);
+      const destPath = path.join(PLUGINS_DIR, storedName);
       if (existing) {
-        preservedFavorite = existing.favorite === true;
         try {
           const oldPath = resolveInside(PLUGINS_DIR, existing.filename);
           if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
@@ -727,15 +793,15 @@ async function downloadTakGovPlugin(pluginItem) {
       const plugin = {
         id,
         name: pluginItem.display_name || pluginItem.package_name || path.basename(filename, path.extname(filename)) || filename,
-        description: pluginItem.description || null,
-        filename,
+        description: pluginItem.description || inherited.description || null,
+        filename: storedName,
         size: stat.size,
         downloadedAt: new Date().toISOString(),
         source: "tak.gov",
         atakFlavor: pluginItem.product || null,
         atakVersion: incomingAtakVersion,
         package_name: packageName,
-        favorite: preservedFavorite,
+        favorite: inherited.favorite,
         version: pluginItem.version || null,
         revision_code: pluginItem.revision_code != null ? pluginItem.revision_code : null,
       };
@@ -977,24 +1043,35 @@ function nextPluginId(plugins) {
  * @returns {Promise<{ success: boolean, plugin?: object, error?: string }>}
  */
 async function addPluginFromFile(sourceFilePath, meta = {}) {
+  ensurePluginsDir();
+  try {
+    sourceFilePath = resolveInside(UPLOADS_DIR, sourceFilePath);
+  } catch (_) {
+    return { success: false, error: "File not found or not a file." };
+  }
+  if (!fs.existsSync(sourceFilePath) || !fs.statSync(sourceFilePath).isFile()) {
+    return { success: false, error: "File not found or not a file." };
+  }
+  // Read the APK so an upload gets its package and ATAK version like a catalog download:
+  // it then groups with its other builds, and re-uploading a newer build replaces the old one.
+  let apkMeta = null;
+  try {
+    apkMeta = await require("./apkMeta.service").extractApkMetadata(sourceFilePath);
+  } catch (_) {
+    apkMeta = null;
+  }
   return withCatalogLock(() => {
-    ensurePluginsDir();
-    try {
-      sourceFilePath = resolveInside(UPLOADS_DIR, sourceFilePath);
-    } catch (_) {
-      return { success: false, error: "File not found or not a file." };
-    }
-    if (!fs.existsSync(sourceFilePath) || !fs.statSync(sourceFilePath).isFile()) {
-      return { success: false, error: "File not found or not a file." };
-    }
     const manifest = loadManifest();
     const baseName = path.basename(sourceFilePath);
     const ext = path.extname(baseName);
     const safeName = baseName.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const destFileName = safeName;
-    const destPath = resolveInside(PLUGINS_DIR, destFileName);
+    const packageName = (apkMeta && apkMeta.packageName) || null;
+    const atakVersion = meta.atakVersion || atakVersionFromPluginApi(apkMeta && apkMeta.pluginApi) || null;
 
-    const existing = manifest.plugins.find((p) => p.filename === destFileName);
+    const existing = findReplaceTarget(manifest.plugins, { packageName, atakVersion, filename: safeName });
+    const inherited = inheritedPluginSettings(manifest.plugins, packageName, existing);
+    const destFileName = pickStoredFilename(manifest.plugins, safeName, existing);
+    const destPath = resolveInside(PLUGINS_DIR, destFileName);
     if (existing) {
       try {
         const oldPath = path.join(PLUGINS_DIR, existing.filename);
@@ -1013,15 +1090,26 @@ async function addPluginFromFile(sourceFilePath, meta = {}) {
     const id = nextPluginId(manifest.plugins);
     const plugin = {
       id,
-      name: meta.name || path.basename(destFileName, ext) || destFileName,
+      name:
+        meta.name ||
+        (apkMeta && apkMeta.label && !/^[@0-9]/.test(apkMeta.label) ? apkMeta.label : "") ||
+        path.basename(destFileName, ext) ||
+        destFileName,
+      description: (apkMeta && apkMeta.description) || inherited.description || null,
       filename: destFileName,
       size: stat.size,
       downloadedAt: new Date().toISOString(),
       source: meta.source || "upload",
       atakFlavor: meta.atakFlavor || null,
-      atakVersion: meta.atakVersion || null,
-      favorite: false,
+      atakVersion,
+      package_name: packageName,
+      version: (apkMeta && apkMeta.versionName) || null,
+      favorite: inherited.favorite,
     };
+    if (apkMeta && apkMeta.versionCode) {
+      const code = parseInt(apkMeta.versionCode, 10);
+      if (Number.isFinite(code)) plugin.revision_code = code;
+    }
     manifest.plugins.push(plugin);
     saveManifest(manifest);
     notifyPluginCatalogChanged("add-file");
@@ -1073,25 +1161,18 @@ async function addPluginFromUrl(downloadUrl, meta = {}) {
   const safeName = baseName.replace(/[^a-zA-Z0-9._-]/g, "_") || "plugin.apk";
 
   return withCatalogLock(() => {
-    const destPath = path.join(PLUGINS_DIR, safeName);
     const manifest = loadManifest();
     const packageName = meta.package_name || null;
     const incomingAtakVersion = meta.atakVersion || null;
-    const incomingCompatKey = getAtakCompatibilityKey(incomingAtakVersion);
-    let preservedFavorite = false;
-
-    const existingByPkg = packageName
-      ? manifest.plugins.find((p) => {
-        if (p.package_name !== packageName) return false;
-        const existingCompatKey = getAtakCompatibilityKey(getAtakVersionValue(p));
-        if (!incomingCompatKey) return !existingCompatKey;
-        return existingCompatKey === incomingCompatKey;
-      })
-      : null;
-    const existingByFile = manifest.plugins.find((p) => p.filename === safeName);
-    const existing = existingByPkg || existingByFile;
+    const existing = findReplaceTarget(manifest.plugins, {
+      packageName,
+      atakVersion: incomingAtakVersion,
+      filename: safeName,
+    });
+    const inherited = inheritedPluginSettings(manifest.plugins, packageName, existing);
+    const storedName = pickStoredFilename(manifest.plugins, safeName, existing);
+    const destPath = path.join(PLUGINS_DIR, storedName);
     if (existing) {
-      preservedFavorite = existing.favorite === true;
       try {
         const oldPath = path.join(PLUGINS_DIR, existing.filename);
         if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
@@ -1110,8 +1191,8 @@ async function addPluginFromUrl(downloadUrl, meta = {}) {
     const plugin = {
       id,
       name: meta.name || path.basename(safeName, path.extname(safeName)) || safeName,
-      description: meta.description || null,
-      filename: safeName,
+      description: meta.description || inherited.description || null,
+      filename: storedName,
       size: stat.size,
       downloadedAt: new Date().toISOString(),
       source: meta.source || "tak.gov",
@@ -1119,7 +1200,7 @@ async function addPluginFromUrl(downloadUrl, meta = {}) {
       atakVersion: incomingAtakVersion,
       package_name: packageName,
       version: meta.version || null,
-      favorite: preservedFavorite,
+      favorite: inherited.favorite,
     };
     manifest.plugins.push(plugin);
     saveManifest(manifest);
@@ -1226,7 +1307,12 @@ async function updatePluginFromTakGov(id) {
   if (!takGovItem) {
     return { success: false, error: "Plugin not found in TAK.gov for this ATAK version." };
   }
-  return downloadTakGovPlugin(takGovItem);
+  // Pin the ATAK version we looked it up under, so the update replaces this build and
+  // never a sibling build for another ATAK version.
+  return downloadTakGovPlugin({
+    ...takGovItem,
+    atakVersion: getAtakVersionValue(takGovItem) || productVersion,
+  });
 }
 
 /**
@@ -1263,9 +1349,18 @@ function isNewerVersion(current, remote) {
  * @returns {Promise<Record<string, boolean>>} map of plugin id -> updateAvailable
  */
 async function getUpdateStatus() {
+  return (await getUpdateDetails()).status;
+}
+
+/**
+ * Update status plus the version each update goes to.
+ * @returns {Promise<{ status: Record<string, boolean>, latest: Record<string, string> }>}
+ */
+async function getUpdateDetails() {
   const manifest = loadManifest();
   const all = manifest.plugins || [];
   const out = {};
+  const latest = {};
 
   const takGovPlugins = all.filter((p) => p.source === "tak.gov" && p.package_name);
   if (takGovPlugins.length > 0) {
@@ -1283,6 +1378,7 @@ async function getUpdateStatus() {
       const list = listByVersion[productVersion] || [];
       const remote = list.find((r) => r.package_name === p.package_name);
       out[p.id] = !!remote && isNewerVersion(p, remote);
+      if (out[p.id] && remote.version) latest[p.id] = String(remote.version);
     }
   }
 
@@ -1290,14 +1386,14 @@ async function getUpdateStatus() {
   if (takwerxPlugins.length > 0) {
     try {
       const takwerxSvc = require("./takwerxPlugins.service");
-      const twStatus = await takwerxSvc.getUpdateStatusForInstalled(takwerxPlugins);
+      const twStatus = await takwerxSvc.getUpdateStatusForInstalled(takwerxPlugins, latest);
       Object.assign(out, twStatus || {});
     } catch (err) {
       console.warn("[plugins.service] TAKwerx update status failed:", err?.message || err);
     }
   }
 
-  return out;
+  return { status: out, latest };
 }
 
 /**
@@ -1342,9 +1438,14 @@ module.exports = {
   updatePluginFromTakGov,
   updateInstalledPlugin,
   getUpdateStatus,
+  getUpdateDetails,
   isNewerVersion,
   getAtakVersionValue,
   getAtakCompatibilityKey,
+  atakVersionFromPluginApi,
+  findReplaceTarget,
+  pickStoredFilename,
+  inheritedPluginSettings,
 };
 
 // Resume keepalive after process restart if already linked.

@@ -12,6 +12,10 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.7 - IN PROGRESS
+🎉 `New Feature` - Plugin Manager moves all plugins to a new ATAK version<br>
+✨ `Enhancement` - Plugin Manager redesigned: plugins grouped by ATAK build, with Update all<br>
+🐛 `Bug Fix` - Plugin Manager TAK.gov and TAKwerx lists now default to latest ATAK<br>
+🐛 `Bug Fix` - Adding a plugin's new ATAK build no longer deletes other builds<br>
 ✨ `Enhancement` - Users Enroll QR can switch between TAK Aware / ATAK, iTAK and custom clients (#252)<br>
 🐛 `Bug Fix` - Worker no longer crash-loops on a duplicate mutual-aid save (#255)<br>
 🐛 `Bug Fix` - Replay v2 Marketplace install no longer fails CloudTAK lint on 14.4+ (#257)<br>
