@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.7 - IN PROGRESS
 🎉 `New Feature` - Plugin Manager moves all plugins to a new ATAK version<br>
+✨ `Enhancement` - Updated ui<br>
+✨ `Enhancement` - Updated UI<br>
 ✨ `Enhancement` - Plugin Manager redesigned: plugins grouped by ATAK build, with Update all<br>
 ✨ `Enhancement` - Users Enroll QR can switch between TAK Aware / ATAK, iTAK and custom clients (#252)<br>
 ✨ `Enhancement` - Edit User shows a live preview of a template's channels<br>
