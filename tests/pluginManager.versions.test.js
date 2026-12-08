@@ -139,6 +139,7 @@ assert.match(
   // ---- view: grouped builds, bulk actions, move dialog ----
   assert.match(viewSrc, /class=\\"pm-builds\\"/);
   assert.match(viewSrc, /data-banner=\\"update-all\\"/);
+  assert.doesNotMatch(viewSrc, /plugins are available|data-banner=\\"upgrade\\"/, "no 'ATAK X plugins are available' banner");
   assert.match(viewSrc, /\/api\/plugins\/upgrade-plan\?/);
   assert.match(viewSrc, /id="upgradeRemoveOld"/);
   assert.match(viewSrc, /class="modalStickyFooter pm-upgrade-footer"/);

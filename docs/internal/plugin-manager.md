@@ -52,7 +52,7 @@ Version dropdowns on the page default to the newest version (`fillVersionSelect(
   - `manual`: uploaded by hand (or no package).
   - `error`: the source couldn't be reached.
 - The plan is read-only. The page's "Move to another ATAK version" dialog runs it one item at a time through `POST /api/plugins/takwerx/download` / `takgov/download`, then optionally `DELETE /api/plugins/:fromId` ("Remove each plugin's old build"). Per-row progress, and one failure doesn't stop the rest. Keep it client-driven: a single long server request for many large APKs would hit proxy timeouts.
-- The page shows a banner when some plugin's newest build is older than the latest source version (`pluginsBehind()`).
+- No "ATAK X plugins are available" banner: it was removed as clutter. The header's "Move to another ATAK version" button is the only entry point to the dialog.
 - "Remove all ATAK X builds" (shown when a version chip is selected) deletes that version's builds one by one.
 
 ## TAK Server OTA sync

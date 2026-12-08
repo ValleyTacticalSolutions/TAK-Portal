@@ -16,7 +16,7 @@
   <section class="card" id="serverCard">
     <div class="pm-card-head">
       <h2>Installed Plugins</h2>
-      <button class="btn" type="button" id="openUpgradeBtn">Move to another ATAK version</button>
+      <button class="btn" type="button" id="openUpgradeBtn">Copy or Move To Another ATAK Version</button>
     </div>
 
     <div id="pmBanners" class="pm-banners" aria-live="polite"></div>
@@ -46,7 +46,6 @@
 
     <!-- TAKwerx (public GitHub Releases; no account needed) -->
     <div class="pm-tabpanel" id="tab-takwerx" role="tabpanel">
-      <p class="muted pm-tab-lede">Free community plugins published on GitHub. No account needed.</p>
       <div class="pm-browse-controls">
         <label>ATAK version
           <select id="takwerxVersion">
@@ -187,7 +186,6 @@
     border-left-width: 4px;
   }
   .pm-banner.is-update { border-left-color: var(--success); }
-  .pm-banner.is-upgrade { border-left-color: var(--primary); }
   .pm-banner.is-busy { border-left-color: var(--muted); }
   .pm-banner-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 240px; overflow-wrap: anywhere; }
 
@@ -622,14 +620,6 @@
     renderVersionTools();
   }
 
-  /** Plugins whose newest build is older than the latest ATAK version the sources offer. */
-  function pluginsBehind(latestKey) {
-    return buildGroups(state.plugins.filter(function (p) { return p.exists !== false; })).filter(function (g) {
-      const keys = g.builds.map(function (b) { return keyOf(atakVersionOf(b)); }).filter(Boolean);
-      return keys.length && keys.indexOf(latestKey) === -1 && keys.every(function (k) { return cmpVer(k, latestKey) < 0; });
-    });
-  }
-
   function renderBanners() {
     const parts = [];
     if (state.busyText) {
@@ -641,16 +631,6 @@
           "<span class=\"muted\">Newer builds are published for plugins on this server.</span></div>" +
           "<button class=\"btn success\" type=\"button\" data-banner=\"update-all\">Update all</button></div>");
       }
-      const latest = state.sourceVersions && state.sourceVersions.latest;
-      const lk = keyOf(latest);
-      if (lk) {
-        const behind = pluginsBehind(lk);
-        if (behind.length) {
-          parts.push("<div class=\"pm-banner is-upgrade\"><div class=\"pm-banner-text\"><strong>ATAK " + esc(lk) + " plugins are available</strong>" +
-            "<span class=\"muted\">" + esc(plural(behind.length, "plugin")) + " on this server " + (behind.length === 1 ? "has" : "have") + " no ATAK " + esc(lk) + " build yet.</span></div>" +
-            "<button class=\"btn\" type=\"button\" data-banner=\"upgrade\" data-to=\"" + esc(latest) + "\">Move to ATAK " + esc(lk) + "</button></div>");
-        }
-      }
     }
     els.banners.innerHTML = parts.join("");
   }
@@ -660,7 +640,6 @@
     if (!btn) return;
     const kind = btn.getAttribute("data-banner");
     if (kind === "update-all") updateAll();
-    if (kind === "upgrade") openUpgrade(btn.getAttribute("data-to") || "");
   });
 
   els.versionChips.addEventListener("click", function (e) {
