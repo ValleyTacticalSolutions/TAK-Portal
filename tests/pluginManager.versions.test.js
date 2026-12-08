@@ -144,10 +144,20 @@ assert.match(
   assert.match(viewSrc, /class="modalStickyFooter pm-upgrade-footer"/);
   assert.match(viewSrc, /✓ On server/);
 
+  // ---- view: clean card (star toggle, icon actions, older builds dimmed) ----
+  assert.match(viewSrc, /pm-icon-btn pm-star/, "recommend is a star toggle, not a text button");
+  assert.match(viewSrc, /aria-pressed=\\"" \+ g\.recommended/);
+  assert.doesNotMatch(viewSrc, /Unrecommend"|☆ Recommend/, "no text Recommend/Unrecommend buttons");
+  assert.doesNotMatch(viewSrc, /btn danger pm-btn-sm\\" type=\\"button\\" data-action=\\"delete\\"/, "per-build Remove is a quiet icon, not a solid red button");
+  assert.match(viewSrc, /pm-icon-btn is-danger\\" type=\\"button\\" data-action=\\"delete\\"[^;]*aria-label=/);
+  assert.match(viewSrc, /class=\\"pm-icon-btn\\" href=\\"\/api\/plugins\/[^;]*aria-label=/);
+  assert.match(viewSrc, /\.pm-build\.is-older \.pm-build-main \{[^}]*opacity/);
+  assert.match(viewSrc, /Add a description/);
+
   // ---- view: mobile ----
   const mobile = viewSrc.match(/@media \(max-width: 640px\) \{([\s\S]*?)\n  \}/);
   assert.ok(mobile, "plugin manager must have a 640px layout");
-  assert.match(mobile[1], /\.pm-build-actions \{[^}]*grid-column: 1 \/ -1/);
+  assert.match(mobile[1], /\.pm-icon-btn \{[^}]*width: 40px; height: 40px/, "icon buttons get 40px tap targets on phones");
   assert.match(mobile[1], /\.pm-up-row \{[^}]*grid-template-columns/);
   assert.match(viewSrc, /@media \(max-width: 990px\)/);
 

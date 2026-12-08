@@ -199,27 +199,54 @@
 
   .pm-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; margin-top: 14px; }
   .pm-group { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  .pm-group-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 6px 10px; }
-  .pm-group-title { min-width: 0; flex: 1 1 180px; }
-  .pm-group-name { font-weight: 600; overflow-wrap: anywhere; }
-  .pm-group-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-  .pm-group-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-  .pm-group-desc { font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pm-group-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .pm-group-title { min-width: 0; flex: 1 1 auto; }
+  .pm-group-name { font-weight: 600; font-size: 1.02rem; overflow-wrap: anywhere; }
+  .pm-group-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  .pm-group-desc-row { display: flex; align-items: flex-start; gap: 4px; }
+  .pm-group-desc { flex: 1 1 auto; min-width: 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pm-link-btn { background: none; border: 0; padding: 0; font: inherit; font-size: 0.85rem; color: var(--muted); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .pm-link-btn:hover { color: var(--text); }
+
+  .pm-icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px;
+    background: transparent; color: var(--muted); cursor: pointer; text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+  }
+  .pm-icon-btn svg { width: 18px; height: 18px; }
+  .pm-icon-btn:hover { background: var(--line); color: var(--text); }
+  .pm-icon-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .pm-icon-btn:disabled { opacity: 0.5; cursor: default; }
+  .pm-icon-btn.is-danger:hover { color: var(--danger); }
+  .pm-icon-btn.pm-edit { width: 28px; height: 28px; margin-top: -4px; }
+  .pm-icon-btn.pm-edit svg { width: 15px; height: 15px; }
+  .pm-star.is-on, .pm-star.is-on:hover { color: #e6c200; }
+  .pm-star.is-on svg { fill: currentColor; }
 
   .pm-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--muted); white-space: nowrap; }
   .pm-badge.is-ok { color: var(--success); }
-  .pm-badge.is-rec { background: #e6c200; color: #000; }
   .pm-badge.is-update { background: var(--success); color: #fff; }
   .pm-badge.is-bad { color: var(--danger); }
 
-  .pm-builds { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .pm-builds { list-style: none; margin: 2px 0 0; padding: 0; border-top: 1px solid var(--line); }
   .pm-build {
-    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 10px;
-    padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px;
+    padding: 6px 0; border-bottom: 1px solid var(--line);
   }
-  .pm-build-atak { font-weight: 600; white-space: nowrap; }
+  .pm-build:last-child { border-bottom: 0; padding-bottom: 0; }
+  .pm-build-main { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .pm-build-atak {
+    font-weight: 600; font-size: 0.8rem; white-space: nowrap; padding: 2px 9px; border-radius: 999px;
+    background: color-mix(in srgb, var(--primary) 22%, transparent); color: var(--text);
+  }
+  .pm-build.is-older .pm-build-atak { background: var(--line); }
+  .pm-build.is-older .pm-build-main { opacity: 0.6; }
   .pm-build-info { min-width: 0; font-size: 0.85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; overflow-wrap: anywhere; }
-  .pm-build-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .pm-build-info > span + span::before { content: "·"; margin-right: 8px; }
+  .pm-build-info > .pm-badge::before { content: none; }
+  .pm-build-actions { display: flex; align-items: center; gap: 2px; justify-content: flex-end; }
+  .pm-build-actions .btn { margin-right: 4px; }
 
   .pm-empty { margin-top: 14px; color: var(--muted); }
 
@@ -288,10 +315,9 @@
     .pm-upload-col .btn,
     .pm-upgrade-footer .btn { width: 100%; }
     .pm-search, .pm-browse-controls > label, .pm-browse-controls select, .pm-browse-controls .btn { flex: 1 1 100%; width: 100%; min-width: 0; box-sizing: border-box; }
-    .pm-build { grid-template-columns: auto minmax(0, 1fr); }
-    .pm-build-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
-    .pm-build-actions .btn, .pm-group-actions .btn, .plugin-cards .plugin-actions .btn { min-height: 40px; text-align: center; box-sizing: border-box; }
-    .pm-group-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+    .pm-icon-btn { width: 40px; height: 40px; }
+    .pm-icon-btn.pm-edit { width: 36px; height: 36px; margin-top: -8px; }
+    .pm-build-actions .btn, .plugin-cards .plugin-actions .btn { min-height: 40px; text-align: center; box-sizing: border-box; }
     .plugin-cards .plugin-actions .btn { width: 100%; }
     .pm-upgrade-pick > label { flex: 1 1 100%; }
     .pm-upgrade-pick select { width: 100%; }
@@ -507,24 +533,37 @@
     els.versionTools.hidden = !n;
   }
 
-  function buildRowHtml(b) {
+  const svgIcon = function (path) {
+    return "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">" + path + "</svg>";
+  };
+  const ICONS = {
+    star: svgIcon("<path d=\"M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z\"/>"),
+    edit: svgIcon("<path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/>"),
+    download: svgIcon("<path d=\"M12 4v11\"/><path d=\"M7 10l5 5 5-5\"/><path d=\"M5 20h14\"/>"),
+    trash: svgIcon("<path d=\"M4 7h16\"/><path d=\"M10 11v6M14 11v6\"/><path d=\"M6 7l1 13h10l1-13\"/><path d=\"M9 7V4h6v3\"/>"),
+  };
+
+  /** One build row. `older` dims it when a newer ATAK build of the same plugin exists. */
+  function buildRowHtml(b, older) {
     const k = keyOf(atakVersionOf(b));
     const exists = b.exists !== false;
     const hasUpdate = !!state.updates[b.id];
     const toVer = state.latest[b.id] ? versionCore(state.latest[b.id]) : "";
+    const label = (b.name || "plugin") + (k ? " for ATAK " + k : "");
     const info = [];
     if (b.version) info.push("<span>v" + esc(versionCore(b.version)) + "</span>");
     const size = formatSize(b.sizeBytes != null ? b.sizeBytes : b.size);
     if (size) info.push("<span>" + esc(size) + "</span>");
     if (!exists) info.push("<span class=\"pm-badge is-bad\">File missing on disk</span>");
-    else if (hasUpdate) info.push("<span class=\"pm-badge is-update\">Update" + (toVer ? " v" + esc(toVer) : "") + "</span>");
-    return "<li class=\"pm-build\">" +
-      "<span class=\"pm-build-atak\">" + (k ? "ATAK " + esc(k) : "ATAK ?") + "</span>" +
-      "<span class=\"pm-build-info\">" + info.join("") + "</span>" +
+    return "<li class=\"pm-build" + (older ? " is-older" : "") + "\">" +
+      "<span class=\"pm-build-main\">" +
+        "<span class=\"pm-build-atak\">" + (k ? "ATAK " + esc(k) : "ATAK ?") + "</span>" +
+        "<span class=\"pm-build-info\">" + info.join("") + "</span>" +
+      "</span>" +
       "<span class=\"pm-build-actions\">" +
         (hasUpdate && exists ? "<button class=\"btn success pm-btn-sm\" type=\"button\" data-action=\"update\" data-id=\"" + esc(b.id) + "\">" + (toVer ? "Update to v" + esc(toVer) : "Update") + "</button>" : "") +
-        (exists ? "<a class=\"btn pm-btn-sm\" href=\"/api/plugins/" + encodeURIComponent(b.id) + "/download\" download>Download</a>" : "") +
-        "<button class=\"btn danger pm-btn-sm\" type=\"button\" data-action=\"delete\" data-id=\"" + esc(b.id) + "\">Remove</button>" +
+        (exists ? "<a class=\"pm-icon-btn\" href=\"/api/plugins/" + encodeURIComponent(b.id) + "/download\" download title=\"Download\" aria-label=\"Download " + esc(label) + "\">" + ICONS.download + "</a>" : "") +
+        "<button class=\"pm-icon-btn is-danger\" type=\"button\" data-action=\"delete\" data-id=\"" + esc(b.id) + "\" title=\"Remove from server\" aria-label=\"Remove " + esc(label) + "\">" + ICONS.trash + "</button>" +
       "</span>" +
     "</li>";
   }
@@ -554,22 +593,28 @@
     } else {
       els.pluginsEmpty.hidden = true;
       els.pluginGroups.innerHTML = groups.map(function (g) {
+        const newest = keyOf(atakVersionOf(g.builds[0]));
+        const recTitle = g.recommended
+          ? "Recommended: listed first on the ATAK Plugins page. Click to unrecommend."
+          : "Recommend: list first on the ATAK Plugins page";
         return "<article class=\"pm-group\" data-group=\"" + esc(g.key) + "\">" +
           "<div class=\"pm-group-head\">" +
             "<div class=\"pm-group-title\">" +
               "<div class=\"pm-group-name\">" + esc(g.name) + "</div>" +
-              "<div class=\"pm-group-meta\">" +
-                "<span class=\"pm-badge\">" + esc(sourceLabel(g.source)) + "</span>" +
-                (g.recommended ? "<span class=\"pm-badge is-rec\" title=\"Listed first on the ATAK Plugins page\">★ Recommended</span>" : "") +
-              "</div>" +
+              "<div class=\"pm-group-meta\">" + esc(sourceLabel(g.source)) + " · " + esc(plural(g.builds.length, "build")) + "</div>" +
             "</div>" +
-            "<div class=\"pm-group-actions\">" +
-              "<button class=\"btn pm-btn-sm\" type=\"button\" data-action=\"recommend\" data-group=\"" + esc(g.key) + "\" title=\"Recommended plugins are listed first on the ATAK Plugins page\">" + (g.recommended ? "Unrecommend" : "☆ Recommend") + "</button>" +
-              "<button class=\"btn pm-btn-sm\" type=\"button\" data-action=\"edit-desc\" data-group=\"" + esc(g.key) + "\">Edit description</button>" +
-            "</div>" +
+            "<button class=\"pm-icon-btn pm-star" + (g.recommended ? " is-on" : "") + "\" type=\"button\" data-action=\"recommend\" data-group=\"" + esc(g.key) + "\" aria-pressed=\"" + g.recommended + "\" title=\"" + recTitle + "\" aria-label=\"" + recTitle + "\">" + ICONS.star + "</button>" +
           "</div>" +
-          (g.description ? "<div class=\"pm-group-desc\">" + esc(g.description) + "</div>" : "") +
-          "<ul class=\"pm-builds\">" + g.shown.map(buildRowHtml).join("") + "</ul>" +
+          "<div class=\"pm-group-desc-row\">" +
+            (g.description
+              ? "<div class=\"pm-group-desc\">" + esc(g.description) + "</div>" +
+                "<button class=\"pm-icon-btn pm-edit\" type=\"button\" data-action=\"edit-desc\" data-group=\"" + esc(g.key) + "\" title=\"Edit description\" aria-label=\"Edit description of " + esc(g.name) + "\">" + ICONS.edit + "</button>"
+              : "<button class=\"pm-link-btn\" type=\"button\" data-action=\"edit-desc\" data-group=\"" + esc(g.key) + "\">Add a description</button>") +
+          "</div>" +
+          "<ul class=\"pm-builds\">" + g.shown.map(function (b) {
+            const k = keyOf(atakVersionOf(b));
+            return buildRowHtml(b, g.builds.length > 1 && newest && k !== newest);
+          }).join("") + "</ul>" +
         "</article>";
       }).join("");
     }
