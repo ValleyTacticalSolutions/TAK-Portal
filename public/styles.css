@@ -4547,6 +4547,22 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     min-width: 0;
 }
 
+.videoStreamScopeRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.videoStreamScopeRow select {
+    flex: 1 1 auto;
+}
+
+/* Red/green on-off pill beside Applies To. */
+.videoStreamScopeRow .settings-toggle {
+    flex: 0 0 auto;
+}
+
 .videoStreamToggle {
     display: flex;
     align-items: center;

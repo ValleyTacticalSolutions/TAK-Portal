@@ -5749,13 +5749,18 @@
       <div class="modalBody">
         <form id="videoStreamConfigForm" class="videoStreamConfigForm" autocomplete="off">
           <label for="videoStreamScope">Applies To</label>
-          <select id="videoStreamScope"></select>
+          <div class="videoStreamScopeRow">
+            <select id="videoStreamScope"></select>
+            <button
+              type="button"
+              class="settings-toggle is-off"
+              id="videoStreamEnabled"
+              aria-pressed="false"
+              aria-label="Show Video Stream QR"
+              title="Show Video Stream QR"
+            ></button>
+          </div>
           <small id="videoStreamScopeNote" class="muted"></small>
-
-          <label class="videoStreamToggle">
-            <input type="checkbox" id="videoStreamEnabled" />
-            <span>Show Video Stream QR</span>
-          </label>
 
           <div class="videoStreamConfigGrid">
             <div>

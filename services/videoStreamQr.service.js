@@ -20,7 +20,7 @@
  *   "false"    nobody sees the QR
  *   "selected" only agencies with their own stream (the global one is ignored)
  *   "true"     every agency: its own stream, else the global one
- * A store saved before the mode existed derives it (global on → All, any agency → Selected).
+ * Off is the default: a store with no saved mode is Off, whatever streams it holds.
  *
  * Stored in settings.json under VIDEO_STREAM_QR:
  *   { mode, global: Entry|null, agencies: { <suffix>: Entry } }
@@ -68,7 +68,7 @@ function readStore(settings) {
       raw = null;
     }
   }
-  const out = { mode: "false", modeSet: false, global: null, agencies: {} };
+  const out = { mode: "false", global: null, agencies: {} };
   if (!raw || typeof raw !== "object") return out;
   out.global = normalizeEntry(raw.global);
   if (raw.agencies && typeof raw.agencies === "object" && !Array.isArray(raw.agencies)) {
@@ -79,11 +79,7 @@ function readStore(settings) {
     }
   }
   const mode = raw.mode == null ? "" : String(raw.mode).trim().toLowerCase();
-  if (MODES.includes(mode)) {
-    out.mode = mode;
-    out.modeSet = true;
-  } else if (isLive(out.global)) out.mode = "true";
-  else if (Object.values(out.agencies).some(isLive)) out.mode = "selected";
+  if (MODES.includes(mode)) out.mode = mode;
   return out;
 }
 
@@ -268,7 +264,6 @@ function saveMode(settingsSvc, mode) {
   if (!MODES.includes(m)) throw new Error("Mode must be Off, Selected or All.");
   const store = readStore(settingsSvc.getSettings() || {});
   store.mode = m;
-  store.modeSet = true;
   writeStore(settingsSvc, store);
   return m;
 }
@@ -278,12 +273,9 @@ function scopeSuffix(scope) {
   return s.startsWith("agency:") ? normalizeSuffix(s.slice("agency:".length)) : "";
 }
 
-// A derived mode (store saved before the mode existed) is not written, so it keeps following the streams.
 function writeStore(settingsSvc, store) {
   const current = settingsSvc.getSettings() || {};
-  const { mode, modeSet, ...rest } = store;
-  const out = modeSet ? { mode, ...rest } : rest;
-  settingsSvc.saveSettings({ ...current, [SETTINGS_KEY]: out });
+  settingsSvc.saveSettings({ ...current, [SETTINGS_KEY]: store });
 }
 
 /**

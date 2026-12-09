@@ -78,6 +78,20 @@
   const DEFAULT_PORTS = { rtsp: "8554", rtmp: "1935", srt: "8890" };
   let view = { scopes: [], configs: {}, globalConfigured: false };
 
+  // Red/green on-off pill for "Show Video Stream QR" on the chosen scope.
+  function setEnabled(on) {
+    enabledEl.classList.toggle("is-on", !!on);
+    enabledEl.classList.toggle("is-off", !on);
+    enabledEl.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  function isEnabled() {
+    return enabledEl.classList.contains("is-on");
+  }
+  enabledEl.addEventListener("click", (e) => {
+    e.preventDefault();
+    setEnabled(!isEnabled());
+  });
+
   // Opens over the Supported TAK Clients modal, which keeps the body scroll lock.
   function openCfg() {
     cfgOverlay.style.display = "flex";
@@ -212,7 +226,7 @@
     const isAgency = scope.indexOf("agency:") === 0;
     const selectedMode = currentMode() === "selected";
     // A new stream starts switched on: picking Selected / All already said who should see it.
-    enabledEl.checked = cfg ? !!cfg.enabled : true;
+    setEnabled(cfg ? !!cfg.enabled : true);
     protocolEl.value = (cfg && cfg.protocol) || "rtsp";
     addressEl.value = (cfg && cfg.address) || "";
     portEl.value = cfg && cfg.port ? String(cfg.port) : "";
@@ -278,7 +292,7 @@
     try {
       await api("PUT", "/api/setup-my-device/video-stream/admin", {
         scope,
-        enabled: enabledEl.checked,
+        enabled: isEnabled(),
         protocol: protocolEl.value,
         address: addressEl.value.trim(),
         port: portEl.value.trim(),

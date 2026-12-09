@@ -57,6 +57,10 @@ function restoreSettings() {
   settingsSvc.get = realSettingGet;
 }
 
+function css0() {
+  return fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
+}
+
 function entry(over) {
   return { enabled: true, protocol: "rtsp", address: "video.example.org", port: 8554, username: "", passwordEnc: "", ...over };
 }
@@ -123,6 +127,7 @@ async function call(method, p, req) {
   await check("agency entry overrides global; off agency entry hides it; no agency gets global", () => {
     const s = {
       [svc.SETTINGS_KEY]: {
+        mode: "true",
         global: entry({ address: "global.example.org" }),
         agencies: { hog: entry({ address: "hog.example.org" }), mom: entry({ enabled: false }) },
       },
@@ -132,7 +137,7 @@ async function call(method, p, req) {
     assert.strictEqual(svc.resolveEntryFor(s, { agencySuffix: "oop" }).address, "global.example.org");
     assert.strictEqual(svc.resolveEntryFor(s, { agencySuffix: "" }).address, "global.example.org");
     assert.strictEqual(svc.isAvailableFor({}, { agencySuffix: "hog" }), false);
-    const off = { [svc.SETTINGS_KEY]: { global: entry({ enabled: false }) } };
+    const off = { [svc.SETTINGS_KEY]: { mode: "true", global: entry({ enabled: false }) } };
     assert.strictEqual(svc.isAvailableFor(off, { agencySuffix: "" }), false);
   });
 
@@ -150,17 +155,19 @@ async function call(method, p, req) {
     assert.strictEqual(svc.resolveEntryFor(store("selected"), { agencySuffix: "" }), null);
     assert.strictEqual(svc.resolveEntryFor(store("true"), { agencySuffix: "hog" }).address, "hog.example.org");
     assert.strictEqual(svc.resolveEntryFor(store("true"), { agencySuffix: "mom" }).address, "global.example.org");
-    // Saved before the mode existed: derived from the streams.
-    assert.strictEqual(svc.readStore({ [svc.SETTINGS_KEY]: { global: entry({}) } }).mode, "true");
-    assert.strictEqual(svc.readStore({ [svc.SETTINGS_KEY]: { agencies: { hog: entry({}) } } }).mode, "selected");
+    // Off is the default (Justin, Dec 9): no saved mode means Off, even with streams saved.
+    assert.strictEqual(svc.readStore({ [svc.SETTINGS_KEY]: { global: entry({}) } }).mode, "false");
+    assert.strictEqual(svc.readStore({ [svc.SETTINGS_KEY]: { agencies: { hog: entry({}) } } }).mode, "false");
     assert.strictEqual(svc.readStore({}).mode, "false");
+    assert.strictEqual(svc.summaryOf({}).mode, "false");
+    assert.strictEqual(svc.isAvailableFor({ [svc.SETTINGS_KEY]: { global: entry({}) } }, { agencySuffix: "" }), false);
     assert.deepStrictEqual(svc.summaryOf(store("selected")), { mode: "selected", globalOn: true, agencies: ["hog"] });
 
     useMemorySettings({ [svc.SETTINGS_KEY]: { global: entry({}) } });
     try {
       assert.throws(() => svc.saveMode(settingsSvc, "maybe"), /Off, Selected or All/);
       svc.saveScope(settingsSvc, "agency:hog", { enabled: true, address: "hog.example.org" });
-      assert.ok(!("mode" in mem[svc.SETTINGS_KEY]), "a derived mode is not pinned by a stream save");
+      assert.strictEqual(svc.readStore(mem).mode, "false", "saving a stream doesn't switch it on");
       assert.strictEqual(svc.saveMode(settingsSvc, "false"), "false");
       assert.strictEqual(mem[svc.SETTINGS_KEY].mode, "false");
       assert.ok(mem[svc.SETTINGS_KEY].global && mem[svc.SETTINGS_KEY].agencies.hog, "mode change keeps the streams");
@@ -173,7 +180,7 @@ async function call(method, p, req) {
   });
 
   await check("password is stored encrypted, kept on blank save, cleared on request, never masked out", () => {
-    useMemorySettings({});
+    useMemorySettings({ [svc.SETTINGS_KEY]: { mode: "true" } });
     try {
       const saved = svc.saveScope(settingsSvc, "global", {
         enabled: true, protocol: "rtsp", address: "video.example.org", port: "8554", username: "su", password: "s3cret",
@@ -374,12 +381,25 @@ async function call(method, p, req) {
     assert.ok(view.includes('class="modalOverlay videoStreamSettingsOverlay"'));
     assert.ok(!/class="[^"]*settings-modal-overlay[^"]*" id="videoStreamConfigOverlay"/.test(view));
     assert.ok(view.includes("modalStickyFooter videoStreamConfigFooter"));
+    // Show Video Stream QR is a red/green toggle right of Applies To, not a checkbox (Justin, Dec 9).
+    const modalHtml = view.slice(overlay, view.indexOf('<script src="/settings-video-stream.js"></script>'));
+    assert.ok(!modalHtml.includes('type="checkbox" id="videoStreamEnabled"'), "no Show checkbox");
+    assert.match(
+      modalHtml,
+      /<div class="videoStreamScopeRow">\s*<select id="videoStreamScope"><\/select>\s*<button\s+type="button"\s+class="settings-toggle is-off"\s+id="videoStreamEnabled"[^>]*aria-label="Show Video Stream QR"/,
+      "toggle sits right of the Applies To dropdown"
+    );
+    assert.match(css0(), /\.videoStreamScopeRow \{\s*display: flex;/);
+    assert.match(css0(), /\.videoStreamScopeRow select \{\s*flex: 1 1 auto;/);
     assert.ok(view.includes('<script src="/settings-video-stream.js"></script>'));
     const js = fs.readFileSync(path.join(root, "public", "settings-video-stream.js"), "utf8");
     assert.ok(js.includes('$("videoStreamSettingsOpenBtn")'));
     assert.ok(js.includes('"/api/setup-my-device/video-stream/admin"'));
     assert.ok(js.includes("stopImmediatePropagation"), "Escape closes only the stream modal");
     assert.ok(js.includes('"/api/setup-my-device/video-stream/admin/mode"'), "toggle saves the mode");
+    assert.ok(!js.includes("enabledEl.checked"), "toggle, not a checkbox");
+    assert.match(js, /enabledEl\.classList\.toggle\("is-on", !!on\);/);
+    assert.match(js, /enabled: isEnabled\(\),/);
     assert.match(js, /configureRow\.hidden = mode === "false";/, "Configure Streams shows only for Selected / All");
     assert.match(js, /currentMode\(\) !== "selected" \|\| s\.scope !== "global"/, "Selected hides Global in the modal");
     const css = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
@@ -390,6 +410,21 @@ async function call(method, p, req) {
     assert.match(css, /\.settings-video-stream-row \.settings-client-mode \{\s*flex: 1 1 100%;/, "toggle goes full width on phones");
     assert.match(css, /\.settings-video-stream-configure \.btn \{\s*flex: 1 1 100%;\s*min-height: 44px;/);
     assert.match(css, /\.videoStreamQrActions \.btn \{[^}]*min-height: 44px;/);
+  });
+
+  await check("QR, Open In App and Copy URL all use the one stream URL from the API", () => {
+    const js = fs.readFileSync(path.join(root, "public", "setup-video-stream.js"), "utf8");
+    assert.match(js, /streamUrl = data\.url \|\| "";\s*qrImg\.src = data\.qrCode \|\| "";/);
+    assert.match(js, /window\.location\.href = streamUrl;/);
+    assert.match(js, /await copyText\(streamUrl\);/);
+    const routes = fs.readFileSync(path.join(root, "routes", "setupDevice.routes.js"), "utf8");
+    assert.match(routes, /const qrCode = await qrSvc\.generateDisplayQrDataUrl\(stream\.url\);/);
+    assert.match(routes, /return res\.json\(\{ ok: true, \.\.\.stream, qrCode \}\);/);
+    // ICU StreamUrlParser formats from the issue: plain URL, no path or name.
+    const pw = (protocol) => svc.buildStreamUrl({ protocol, address: "video.example.org", port: 8554, username: "streamuser" }, "s3cret");
+    assert.strictEqual(pw("rtsp"), "rtsp://streamuser:s3cret@video.example.org:8554");
+    assert.strictEqual(pw("rtmp"), "rtmp://video.example.org:8554?user=streamuser&pass=s3cret");
+    assert.strictEqual(pw("srt"), "srt://video.example.org:8554?streamid=publish::streamuser:s3cret");
   });
 
   if (failures) {
