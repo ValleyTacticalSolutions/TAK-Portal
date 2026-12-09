@@ -311,7 +311,7 @@ router.put("/video-stream/admin", (req, res) => {
   if (!user) return;
   const body = req.body || {};
   const scope = String(body.scope || "");
-  if (!videoStreamSvc.canEditScope(user, scope, agenciesSvc.load())) {
+  if (!videoStreamSvc.canEditScope(user, scope, agenciesSvc.load(), settingsSvc.getSettings() || {})) {
     return res.status(403).json({ ok: false, error: "You can't edit that scope." });
   }
   let saved;
@@ -324,16 +324,18 @@ router.put("/video-stream/admin", (req, res) => {
     action: "UPDATE_VIDEO_STREAM_QR",
     targetType: "settings",
     targetId: scope,
-    details: {
-      scope,
-      enabled: saved.enabled,
-      protocol: saved.protocol,
-      address: saved.address,
-      port: saved.port,
-      hasPassword: saved.hasPassword,
-    },
+    details: saved.config
+      ? {
+          scope,
+          protocol: saved.config.protocol,
+          address: saved.config.address,
+          port: saved.config.port,
+          hasPassword: saved.config.hasPassword,
+          mode: saved.mode,
+        }
+      : { scope, removed: true, mode: saved.mode },
   });
-  return res.json({ ok: true, scope, config: saved });
+  return res.json({ ok: true, scope, config: saved.config, mode: saved.mode });
 });
 
 // Off / Selected / All (Settings > Supported TAK Clients). Global admins only.
@@ -343,9 +345,10 @@ router.put("/video-stream/admin/mode", (req, res) => {
   if (!user.isGlobalAdmin) {
     return res.status(403).json({ ok: false, error: "Global admins only." });
   }
-  let mode;
+  const body = req.body || {};
+  let saved;
   try {
-    mode = videoStreamSvc.saveMode(settingsSvc, req.body && req.body.mode);
+    saved = videoStreamSvc.saveMode(settingsSvc, body.mode, body.selectedAgencies);
   } catch (err) {
     return res.status(400).json({ ok: false, error: err?.message || "Invalid mode." });
   }
@@ -353,9 +356,9 @@ router.put("/video-stream/admin/mode", (req, res) => {
     action: "UPDATE_VIDEO_STREAM_QR",
     targetType: "settings",
     targetId: "mode",
-    details: { mode },
+    details: saved,
   });
-  return res.json({ ok: true, mode });
+  return res.json({ ok: true, ...saved });
 });
 
 router.delete("/video-stream/admin", (req, res) => {
@@ -365,7 +368,7 @@ router.delete("/video-stream/admin", (req, res) => {
   if (scope === "global" || !videoStreamSvc.canEditScope(user, scope, agenciesSvc.load())) {
     return res.status(403).json({ ok: false, error: "You can't edit that scope." });
   }
-  const removed = videoStreamSvc.removeAgencyOverride(settingsSvc, scope);
+  const { removed, mode } = videoStreamSvc.removeAgencyOverride(settingsSvc, scope);
   if (removed) {
     auditSvc.auditFromRequest(req, {
       action: "DELETE_VIDEO_STREAM_QR",
@@ -374,7 +377,7 @@ router.delete("/video-stream/admin", (req, res) => {
       details: { scope },
     });
   }
-  return res.json({ ok: true, scope, removed });
+  return res.json({ ok: true, scope, removed, mode });
 });
 
 router.requireActiveLoggedIn = requireActiveLoggedIn;

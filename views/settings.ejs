@@ -3957,7 +3957,7 @@
               // ICU video stream QR (#251): Off / Selected / All here; streams are edited in their own modal.
               const vsSummary = (typeof videoStreamSummary !== "undefined" && videoStreamSummary && typeof videoStreamSummary === "object")
                 ? videoStreamSummary
-                : { mode: "false", globalOn: false, agencies: [] };
+                : { mode: "false", selectedAgencies: [], globalOn: false, agencies: [] };
               const vsMode = ["false", "selected", "true"].includes(vsSummary.mode) ? vsSummary.mode : "false";
             %>
             <div class="settings-video-stream-section" data-video-stream-section data-mode="<%= vsMode %>">
@@ -3980,6 +3980,25 @@
                     ><%= opt[1] %></button>
                   <% }); %>
                 </div>
+              </div>
+              <div class="settings-client-agencies" data-video-stream-agencies<% if (vsMode !== "selected") { %> hidden<% } %>>
+                <div class="ma-multiselect-wrap">
+                  <div class="ma-multiselect filter-multiselect">
+                    <button type="button" class="btn filter-toggle ma-multiselect-toggle">Select agencies</button>
+                    <div class="filter-menu">
+                      <div class="filter-menu-inner">
+                        <input type="text" class="ma-multiselect-search" placeholder="Search agencies…" autocomplete="off" aria-label="Search Agencies" />
+                        <div class="ma-multiselect-list"></div>
+                        <div class="ma-multiselect-actions">
+                          <button type="button" class="btn link-btn ma-multiselect-select-all">Select All</button>
+                          <button type="button" class="btn link-btn ma-multiselect-clear">Clear</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ma-multiselect-summary muted"></div>
+                </div>
+                <p class="settings-help settings-client-agencies-empty" data-video-stream-agencies-empty hidden>No agencies selected, so no one sees video streaming.</p>
               </div>
               <div class="settings-video-stream-configure" data-video-stream-configure<% if (vsMode === "false") { %> hidden<% } %>>
                 <span class="settings-help settings-video-stream-status" id="videoStreamSettingsStatus" aria-live="polite"></span>
@@ -5749,17 +5768,7 @@
       <div class="modalBody">
         <form id="videoStreamConfigForm" class="videoStreamConfigForm" autocomplete="off">
           <label for="videoStreamScope">Applies To</label>
-          <div class="videoStreamScopeRow">
-            <select id="videoStreamScope"></select>
-            <button
-              type="button"
-              class="settings-toggle is-off"
-              id="videoStreamEnabled"
-              aria-pressed="false"
-              aria-label="Show Video Stream QR"
-              title="Show Video Stream QR"
-            ></button>
-          </div>
+          <select id="videoStreamScope"></select>
           <small id="videoStreamScopeNote" class="muted"></small>
 
           <div class="videoStreamConfigGrid">
@@ -7687,6 +7696,9 @@
         var wasPortalDb = openId === "portal-database";
         if (openId === "allowed-client-devices" && typeof window.resetEmptySelectedClients === "function") {
           window.resetEmptySelectedClients();
+        }
+        if (openId === "allowed-client-devices" && typeof window.resetEmptyVideoStream === "function") {
+          window.resetEmptyVideoStream();
         }
         if (!openId) {
           document.querySelectorAll(".settings-modal-overlay").forEach(function (el) {

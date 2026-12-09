@@ -62,7 +62,7 @@ function css0() {
 }
 
 function entry(over) {
-  return { enabled: true, protocol: "rtsp", address: "video.example.org", port: 8554, username: "", passwordEnc: "", ...over };
+  return { protocol: "rtsp", address: "video.example.org", port: 8554, username: "", passwordEnc: "", ...over };
 }
 
 function routeHandler(method, p) {
@@ -124,56 +124,82 @@ async function call(method, p, req) {
     assert.strictEqual(svc.validatePort(""), null);
   });
 
-  await check("agency entry overrides global; off agency entry hides it; no agency gets global", () => {
+  await check("a filled address is on: agency stream overrides global, blank agency address falls back", () => {
     const s = {
       [svc.SETTINGS_KEY]: {
         mode: "true",
         global: entry({ address: "global.example.org" }),
-        agencies: { hog: entry({ address: "hog.example.org" }), mom: entry({ enabled: false }) },
+        // Old saves carried enabled:false; there is no on/off switch any more (Justin, Dec 9).
+        agencies: { hog: entry({ address: "hog.example.org", enabled: false }), mom: entry({ address: "" }) },
       },
     };
     assert.strictEqual(svc.resolveEntryFor(s, { agencySuffix: "hog" }).address, "hog.example.org");
-    assert.strictEqual(svc.resolveEntryFor(s, { agencySuffix: "mom" }), null);
+    assert.strictEqual(svc.resolveEntryFor(s, { agencySuffix: "mom" }).address, "global.example.org");
     assert.strictEqual(svc.resolveEntryFor(s, { agencySuffix: "oop" }).address, "global.example.org");
     assert.strictEqual(svc.resolveEntryFor(s, { agencySuffix: "" }).address, "global.example.org");
+    assert.ok(!("enabled" in svc.readStore(s).agencies.hog), "no enabled flag is kept");
     assert.strictEqual(svc.isAvailableFor({}, { agencySuffix: "hog" }), false);
-    const off = { [svc.SETTINGS_KEY]: { mode: "true", global: entry({ enabled: false }) } };
-    assert.strictEqual(svc.isAvailableFor(off, { agencySuffix: "" }), false);
+    const empty = { [svc.SETTINGS_KEY]: { mode: "true", global: entry({ address: "" }) } };
+    assert.strictEqual(svc.isAvailableFor(empty, { agencySuffix: "" }), false);
   });
 
-  await check("Off / Selected / All: Off hides every stream, Selected ignores global, All falls back to global", () => {
+  await check("Off / Selected / All: Off hides every stream, Selected only the picked agencies, All everyone", () => {
     const store = (mode) => ({
       [svc.SETTINGS_KEY]: {
         mode,
+        selectedAgencies: ["HOG", "oop"],
         global: entry({ address: "global.example.org" }),
-        agencies: { hog: entry({ address: "hog.example.org" }) },
+        agencies: { hog: entry({ address: "hog.example.org" }), mom: entry({ address: "mom.example.org" }) },
       },
     });
     for (const sfx of ["hog", "mom", ""]) assert.strictEqual(svc.resolveEntryFor(store("false"), { agencySuffix: sfx }), null);
+    // Selected (Justin, Dec 9): picked agencies get their own stream, else the All Agencies one.
     assert.strictEqual(svc.resolveEntryFor(store("selected"), { agencySuffix: "hog" }).address, "hog.example.org");
-    assert.strictEqual(svc.resolveEntryFor(store("selected"), { agencySuffix: "mom" }), null, "Selected: no global fallback");
+    assert.strictEqual(svc.resolveEntryFor(store("selected"), { agencySuffix: "oop" }).address, "global.example.org");
+    assert.strictEqual(svc.resolveEntryFor(store("selected"), { agencySuffix: "mom" }), null, "not picked: nothing, even with its own stream");
     assert.strictEqual(svc.resolveEntryFor(store("selected"), { agencySuffix: "" }), null);
     assert.strictEqual(svc.resolveEntryFor(store("true"), { agencySuffix: "hog" }).address, "hog.example.org");
-    assert.strictEqual(svc.resolveEntryFor(store("true"), { agencySuffix: "mom" }).address, "global.example.org");
+    assert.strictEqual(svc.resolveEntryFor(store("true"), { agencySuffix: "mom" }).address, "mom.example.org");
+    assert.strictEqual(svc.resolveEntryFor(store("true"), { agencySuffix: "oop" }).address, "global.example.org");
     // Off is the default (Justin, Dec 9): no saved mode means Off, even with streams saved.
     assert.strictEqual(svc.readStore({ [svc.SETTINGS_KEY]: { global: entry({}) } }).mode, "false");
     assert.strictEqual(svc.readStore({ [svc.SETTINGS_KEY]: { agencies: { hog: entry({}) } } }).mode, "false");
     assert.strictEqual(svc.readStore({}).mode, "false");
     assert.strictEqual(svc.summaryOf({}).mode, "false");
     assert.strictEqual(svc.isAvailableFor({ [svc.SETTINGS_KEY]: { global: entry({}) } }, { agencySuffix: "" }), false);
-    assert.deepStrictEqual(svc.summaryOf(store("selected")), { mode: "selected", globalOn: true, agencies: ["hog"] });
+    assert.deepStrictEqual(svc.summaryOf(store("selected")), {
+      mode: "selected",
+      selectedAgencies: ["hog", "oop"],
+      globalOn: true,
+      agencies: ["hog", "mom"],
+    });
+    // No stream anywhere: the Settings row shows Off whatever mode was picked.
+    assert.strictEqual(svc.summaryOf({ [svc.SETTINGS_KEY]: { mode: "true" } }).mode, "false");
 
     useMemorySettings({ [svc.SETTINGS_KEY]: { global: entry({}) } });
     try {
       assert.throws(() => svc.saveMode(settingsSvc, "maybe"), /Off, Selected or All/);
-      svc.saveScope(settingsSvc, "agency:hog", { enabled: true, address: "hog.example.org" });
+      let r = svc.saveScope(settingsSvc, "agency:hog", { address: "hog.example.org" });
+      assert.strictEqual(r.mode, "false");
       assert.strictEqual(svc.readStore(mem).mode, "false", "saving a stream doesn't switch it on");
-      assert.strictEqual(svc.saveMode(settingsSvc, "false"), "false");
-      assert.strictEqual(mem[svc.SETTINGS_KEY].mode, "false");
+      assert.deepStrictEqual(svc.saveMode(settingsSvc, "selected", ["mom", " HOG ", "hog"]), {
+        mode: "selected",
+        selectedAgencies: ["hog", "mom"],
+      });
+      assert.deepStrictEqual(svc.saveMode(settingsSvc, "true"), { mode: "true", selectedAgencies: ["hog", "mom"] }, "list kept when not sent");
       assert.ok(mem[svc.SETTINGS_KEY].global && mem[svc.SETTINGS_KEY].agencies.hog, "mode change keeps the streams");
-      svc.saveScope(settingsSvc, "agency:mom", { enabled: true, address: "mom.example.org" });
-      assert.strictEqual(mem[svc.SETTINGS_KEY].mode, "false", "an explicit mode survives stream saves");
-      assert.strictEqual(svc.isAvailableFor(mem, { agencySuffix: "hog" }), false);
+
+      // A blank address removes that scope's stream; the last one gone resets to Off (Justin, Dec 9).
+      r = svc.saveScope(settingsSvc, "agency:hog", { address: "" });
+      assert.deepStrictEqual(r, { config: null, mode: "true" });
+      assert.ok(!mem[svc.SETTINGS_KEY].agencies.hog);
+      r = svc.saveScope(settingsSvc, "global", { address: "  " });
+      assert.deepStrictEqual(r, { config: null, mode: "false" }, "no stream left: Off");
+      assert.strictEqual(mem[svc.SETTINGS_KEY].global, null);
+
+      svc.saveMode(settingsSvc, "true");
+      svc.saveScope(settingsSvc, "agency:mom", { address: "mom.example.org" });
+      assert.strictEqual(svc.removeAgencyOverride(settingsSvc, "agency:mom").mode, "false", "Use Global on the last stream: Off");
     } finally {
       restoreSettings();
     }
@@ -185,8 +211,8 @@ async function call(method, p, req) {
       const saved = svc.saveScope(settingsSvc, "global", {
         enabled: true, protocol: "rtsp", address: "video.example.org", port: "8554", username: "su", password: "s3cret",
       });
-      assert.strictEqual(saved.hasPassword, true);
-      assert.ok(!("password" in saved) && !("passwordEnc" in saved), "masked view has no password");
+      assert.strictEqual(saved.config.hasPassword, true);
+      assert.ok(!("password" in saved.config) && !("passwordEnc" in saved.config), "masked view has no password");
       const stored = mem[svc.SETTINGS_KEY].global.passwordEnc;
       assert.ok(stored.startsWith("v1:") && !stored.includes("s3cret"), "password encrypted at rest");
       assert.strictEqual(svc.resolveStreamFor(mem, { agencySuffix: "" }).url, "rtsp://su:s3cret@video.example.org:8554");
@@ -197,7 +223,6 @@ async function call(method, p, req) {
       svc.saveScope(settingsSvc, "global", { enabled: true, protocol: "rtsp", address: "video.example.org", port: "8554", username: "su", clearPassword: true });
       assert.strictEqual(svc.resolveStreamFor(mem, { agencySuffix: "" }).url, "rtsp://su@video.example.org:8554");
 
-      assert.throws(() => svc.saveScope(settingsSvc, "global", { enabled: true, address: "" }), /required/);
       assert.throws(() => svc.saveScope(settingsSvc, "global", { enabled: true, protocol: "http", address: "a.b" }), /Protocol/);
     } finally {
       restoreSettings();
@@ -211,6 +236,14 @@ async function call(method, p, req) {
     const a = svc.editableScopesFor({ isAgencyAdmin: true, allowedAgencySuffixes: ["HOG"] }, agencies).map((s) => s.scope);
     assert.deepStrictEqual(a, ["agency:hog"]);
     assert.deepStrictEqual(svc.editableScopesFor({ username: "x" }, agencies), []);
+    // Selected: Applies To is "All Agencies" plus only the picked agencies (Justin, Dec 9).
+    const picked = svc.readStore({ [svc.SETTINGS_KEY]: { mode: "selected", selectedAgencies: ["mom"] } });
+    assert.deepStrictEqual(svc.editableScopesFor({ isGlobalAdmin: true }, agencies, picked), [
+      { scope: "global", label: "All Agencies" },
+      { scope: "agency:mom", label: "Ministry of Magic" },
+    ]);
+    assert.deepStrictEqual(svc.editableScopesFor({ isAgencyAdmin: true, allowedAgencySuffixes: ["hog"] }, agencies, picked), []);
+    assert.strictEqual(svc.editableScopesFor({ isGlobalAdmin: true }, agencies, svc.readStore({}))[0].label, "All Agencies (Global)");
   });
 
   await check("admin routes enforce scope; user route returns only the user's stream", async () => {
@@ -257,11 +290,23 @@ async function call(method, p, req) {
       assert.strictEqual(r.statusCode, 403);
       r = await call("put", "/video-stream/admin/mode", { authentikUser: { username: "dumbledore", isGlobalAdmin: true }, body: { mode: "nope" } });
       assert.strictEqual(r.statusCode, 400);
-      r = await call("put", "/video-stream/admin/mode", { authentikUser: { username: "dumbledore", isGlobalAdmin: true }, body: { mode: "selected" } });
+      r = await call("put", "/video-stream/admin/mode", {
+        authentikUser: { username: "dumbledore", isGlobalAdmin: true },
+        body: { mode: "selected", selectedAgencies: ["hog"] },
+      });
       assert.strictEqual(r.statusCode, 200, JSON.stringify(r.body));
+      assert.deepStrictEqual(r.body.selectedAgencies, ["hog"]);
       assert.strictEqual(mem[svc.SETTINGS_KEY].mode, "selected");
       r = await call("get", "/video-stream/admin", { authentikUser: agencyAdmin });
       assert.strictEqual(r.body.mode, "selected");
+      assert.deepStrictEqual(r.body.scopes.map((s) => s.scope), ["agency:hog"]);
+      r = await call("get", "/video-stream/admin", { authentikUser: { username: "dumbledore", isGlobalAdmin: true } });
+      assert.deepStrictEqual(r.body.scopes.map((s) => s.scope), ["global", "agency:hog"], "Selected: All Agencies + picked only");
+      r = await call("put", "/video-stream/admin", {
+        authentikUser: { username: "dumbledore", isGlobalAdmin: true },
+        body: { scope: "agency:mom", address: "mom.example.org" },
+      });
+      assert.strictEqual(r.statusCode, 403, "Selected: an agency that isn't picked isn't offered");
 
       // User side (portal login on): hog user gets the hog stream; mom user gets nothing (no global).
       mem.PORTAL_AUTH_ENABLED = "true";
@@ -302,6 +347,8 @@ async function call(method, p, req) {
       r = await call("delete", "/video-stream/admin", { authentikUser: agencyAdmin, body: { scope: "agency:hog" } });
       assert.strictEqual(r.body.removed, true);
       assert.ok(!mem[svc.SETTINGS_KEY].agencies.hog);
+      assert.strictEqual(r.body.mode, "false", "last stream removed: Off");
+      assert.strictEqual(mem[svc.SETTINGS_KEY].mode, "false");
     } finally {
       auditSvc.auditFromRequest = realAudit;
       usersSvc.getLocalUserForAuth = realLocal;
@@ -381,27 +428,34 @@ async function call(method, p, req) {
     assert.ok(view.includes('class="modalOverlay videoStreamSettingsOverlay"'));
     assert.ok(!/class="[^"]*settings-modal-overlay[^"]*" id="videoStreamConfigOverlay"/.test(view));
     assert.ok(view.includes("modalStickyFooter videoStreamConfigFooter"));
-    // Show Video Stream QR is a red/green toggle right of Applies To, not a checkbox (Justin, Dec 9).
+    // No Show toggle at all: a filled Server Address is on (Justin, Dec 9).
     const modalHtml = view.slice(overlay, view.indexOf('<script src="/settings-video-stream.js"></script>'));
-    assert.ok(!modalHtml.includes('type="checkbox" id="videoStreamEnabled"'), "no Show checkbox");
-    assert.match(
-      modalHtml,
-      /<div class="videoStreamScopeRow">\s*<select id="videoStreamScope"><\/select>\s*<button\s+type="button"\s+class="settings-toggle is-off"\s+id="videoStreamEnabled"[^>]*aria-label="Show Video Stream QR"/,
-      "toggle sits right of the Applies To dropdown"
-    );
-    assert.match(css0(), /\.videoStreamScopeRow \{\s*display: flex;/);
-    assert.match(css0(), /\.videoStreamScopeRow select \{\s*flex: 1 1 auto;/);
+    assert.ok(!modalHtml.includes("videoStreamEnabled"), "no Show toggle or checkbox");
+    assert.ok(!modalHtml.includes("Show Video Stream QR"));
+    assert.match(modalHtml, /<label for="videoStreamScope">Applies To<\/label>\s*<select id="videoStreamScope"><\/select>/);
+    assert.ok(!css0().includes("videoStreamScopeRow"));
+    // Selected shows the same agency dropdown as the client rows (Justin, Dec 9).
+    const agenciesAt = sectionHtml.indexOf("data-video-stream-agencies");
+    assert.ok(agenciesAt > toggleAt && agenciesAt < configureAt, "agency dropdown sits under the toggle, above Configure Streams");
+    assert.ok(sectionHtml.includes('class="settings-client-agencies" data-video-stream-agencies<% if (vsMode !== "selected") { %> hidden<% } %>>'));
+    assert.ok(sectionHtml.includes('<div class="ma-multiselect filter-multiselect">'));
+    assert.ok(view.indexOf('<script src="/managed-agencies-picker.js"></script>') < view.indexOf('<script src="/settings-video-stream.js"></script>'));
+    assert.match(css0(), /\.settings-video-stream-section \.settings-client-agencies \{\s*margin-left: 0;/);
+    // Closing Supported TAK Clients with no stream (or Selected with no agencies) resets to Off.
+    assert.match(view, /if \(openId === "allowed-client-devices" && typeof window\.resetEmptyVideoStream === "function"\) \{\s*window\.resetEmptyVideoStream\(\);/);
     assert.ok(view.includes('<script src="/settings-video-stream.js"></script>'));
     const js = fs.readFileSync(path.join(root, "public", "settings-video-stream.js"), "utf8");
     assert.ok(js.includes('$("videoStreamSettingsOpenBtn")'));
     assert.ok(js.includes('"/api/setup-my-device/video-stream/admin"'));
     assert.ok(js.includes("stopImmediatePropagation"), "Escape closes only the stream modal");
     assert.ok(js.includes('"/api/setup-my-device/video-stream/admin/mode"'), "toggle saves the mode");
-    assert.ok(!js.includes("enabledEl.checked"), "toggle, not a checkbox");
-    assert.match(js, /enabledEl\.classList\.toggle\("is-on", !!on\);/);
-    assert.match(js, /enabled: isEnabled\(\),/);
+    assert.ok(!js.includes("enabledEl") && !js.includes("enabled:"), "no Show toggle sent");
     assert.match(js, /configureRow\.hidden = mode === "false";/, "Configure Streams shows only for Selected / All");
-    assert.match(js, /currentMode\(\) !== "selected" \|\| s\.scope !== "global"/, "Selected hides Global in the modal");
+    assert.match(js, /agenciesBox\.hidden = mode !== "selected";/, "agency dropdown only for Selected");
+    assert.match(js, /window\.ManagedAgenciesPicker\.bind\(agenciesBox,/);
+    assert.match(js, /selectedAgencies: selectedAgencies,\s*\}\);/, "picks save through the mode API");
+    assert.match(js, /if \(!hasAnyStream\(\) \|\| \(mode === "selected" && !selectedAgencies\.length\)\) setMode\("false"\);/);
+    assert.match(js, /function afterChange\(mode\) \{\s*if \(mode !== "false" \|\| currentMode\(\) === "false"\) return false;/);
     const css = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
     assert.match(css, /\.videoStreamSettingsOverlay \{\s*z-index: 1300;/);
     assert.match(css, /\.settings-modal-overlay \{\s*z-index: 1200;/);

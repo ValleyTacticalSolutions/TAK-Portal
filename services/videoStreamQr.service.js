@@ -4,9 +4,9 @@
  * Video Stream QR for the ICU ATAK plugin (#251).
  *
  * Admins set one stream server globally (global admins) or per agency (global
- * admins for any agency, agency admins for the agencies they manage). An agency
- * entry, even one switched off, overrides the global one for users whose home
- * agency it is. Setup My Device shows the resolved stream as a QR code holding
+ * admins for any agency, agency admins for the agencies they manage). A stream
+ * is on when its Server Address is filled (no separate on/off switch); an agency
+ * stream overrides the global one for users whose home agency it is. Setup My Device shows the resolved stream as a QR code holding
  * only the plain stream URL, which ICU's StreamUrlParser reads:
  *
  *   rtsp://[user[:pass]@]host[:port]
@@ -18,13 +18,14 @@
  *
  * Availability mode (Off / Selected / All in Settings > Supported TAK Clients):
  *   "false"    nobody sees the QR
- *   "selected" only agencies with their own stream (the global one is ignored)
+ *   "selected" only the agencies picked in selectedAgencies: their own stream, else the global one
  *   "true"     every agency: its own stream, else the global one
  * Off is the default: a store with no saved mode is Off, whatever streams it holds.
+ * Removing the last stream (global and every agency) resets the mode to Off.
  *
  * Stored in settings.json under VIDEO_STREAM_QR:
- *   { mode, global: Entry|null, agencies: { <suffix>: Entry } }
- *   Entry = { enabled, protocol, address, port, username, passwordEnc }
+ *   { mode, selectedAgencies: [suffix], global: Entry|null, agencies: { <suffix>: Entry } }
+ *   Entry = { protocol, address, port, username, passwordEnc }
  * The password is encrypted with cryptoSecrets and never sent back to the admin form.
  */
 
@@ -49,7 +50,6 @@ function normalizeEntry(raw) {
     : "rtsp";
   const portNum = parseInt(raw.port, 10);
   return {
-    enabled: raw.enabled === true,
     protocol,
     address: String(raw.address || "").trim(),
     port: Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535 ? portNum : null,
@@ -68,7 +68,7 @@ function readStore(settings) {
       raw = null;
     }
   }
-  const out = { mode: "false", global: null, agencies: {} };
+  const out = { mode: "false", selectedAgencies: [], global: null, agencies: {} };
   if (!raw || typeof raw !== "object") return out;
   out.global = normalizeEntry(raw.global);
   if (raw.agencies && typeof raw.agencies === "object" && !Array.isArray(raw.agencies)) {
@@ -78,13 +78,24 @@ function readStore(settings) {
       if (sfx && entry) out.agencies[sfx] = entry;
     }
   }
+  out.selectedAgencies = normalizeSuffixList(raw.selectedAgencies);
   const mode = raw.mode == null ? "" : String(raw.mode).trim().toLowerCase();
   if (MODES.includes(mode)) out.mode = mode;
   return out;
 }
 
+function normalizeSuffixList(list) {
+  if (!Array.isArray(list)) return [];
+  return Array.from(new Set(list.map(normalizeSuffix).filter(Boolean))).sort();
+}
+
+/** A stream is on when its Server Address is filled. */
 function isLive(entry) {
-  return !!(entry && entry.enabled && entry.address);
+  return !!(entry && entry.address);
+}
+
+function hasAnyStream(store) {
+  return isLive(store.global) || Object.values(store.agencies).some(isLive);
 }
 
 function isIpv6(address) {
@@ -161,17 +172,18 @@ function decryptPassword(entry) {
 }
 
 /**
- * Entry that applies to a viewer, by mode: Off → none; Selected → their home
- * agency's entry only; All → their agency's entry if one exists, else the global one.
- * Null when none applies, it is off, or has no address.
+ * Entry that applies to a viewer, by mode: Off → none; Selected → only users of
+ * a picked agency; All → everyone. Then their agency's stream if it has an
+ * address, else the global one. Null when none applies.
  */
 function resolveEntryFor(settings, viewer) {
   const store = readStore(settings);
   if (store.mode === "false") return null;
   const sfx = normalizeSuffix(viewer && viewer.agencySuffix);
+  if (store.mode === "selected" && (!sfx || !store.selectedAgencies.includes(sfx))) return null;
   const own = sfx ? store.agencies[sfx] : null;
-  const entry = own || (store.mode === "true" ? store.global : null);
-  return isLive(entry) ? entry : null;
+  if (isLive(own)) return own;
+  return isLive(store.global) ? store.global : null;
 }
 
 function isAvailableFor(settings, viewer) {
@@ -191,7 +203,6 @@ function resolveStreamFor(settings, viewer) {
 function maskEntry(entry) {
   if (!entry) return null;
   return {
-    enabled: !!entry.enabled,
     protocol: entry.protocol,
     address: entry.address,
     port: entry.port,
@@ -203,14 +214,17 @@ function maskEntry(entry) {
 /**
  * Scopes an admin may edit: "global" (global admins) and "agency:<suffix>".
  * Global admins get every agency; agency admins get their allowedAgencySuffixes.
+ * With `store` in Selected mode, only the picked agencies are listed and the
+ * global scope reads "All Agencies" (it reaches only the picked ones).
  */
-function editableScopesFor(authUser, agencies) {
+function editableScopesFor(authUser, agencies, store) {
   if (!authUser) return [];
   const list = Array.isArray(agencies) ? agencies : [];
+  const picked = store && store.mode === "selected" ? new Set(store.selectedAgencies || []) : null;
   const out = [];
   let allowed;
   if (authUser.isGlobalAdmin) {
-    out.push({ scope: "global", label: "All Agencies (Global)" });
+    out.push({ scope: "global", label: picked ? "All Agencies" : "All Agencies (Global)" });
     allowed = null;
   } else if (authUser.isAgencyAdmin) {
     allowed = new Set(
@@ -226,46 +240,68 @@ function editableScopesFor(authUser, agencies) {
     const sfx = normalizeSuffix(a && a.suffix);
     if (!sfx || seen.has(sfx)) continue;
     if (allowed && !allowed.has(sfx)) continue;
+    if (picked && !picked.has(sfx)) continue;
     seen.add(sfx);
     out.push({ scope: "agency:" + sfx, label: String((a && a.name) || sfx) });
   }
   return out;
 }
 
-function canEditScope(authUser, scope, agencies) {
-  return editableScopesFor(authUser, agencies).some((s) => s.scope === scope);
+function canEditScope(authUser, scope, agencies, settings) {
+  const store = settings ? readStore(settings) : null;
+  return editableScopesFor(authUser, agencies, store).some((s) => s.scope === scope);
 }
 
 /** Masked config for the scopes this admin may edit. */
 function adminViewFor(settings, authUser, agencies) {
   const store = readStore(settings);
-  const scopes = editableScopesFor(authUser, agencies);
+  const scopes = editableScopesFor(authUser, agencies, store);
   const configs = {};
   for (const s of scopes) {
     if (s.scope === "global") configs.global = maskEntry(store.global);
     else configs[s.scope] = maskEntry(store.agencies[s.scope.slice("agency:".length)] || null);
   }
-  return { mode: store.mode, scopes, configs, globalConfigured: isLive(store.global) };
+  return {
+    mode: store.mode,
+    selectedAgencies: store.selectedAgencies,
+    scopes,
+    configs,
+    globalConfigured: isLive(store.global),
+    anyStream: hasAnyStream(store),
+  };
 }
 
-/** Off / Selected / All summary for the Settings row: { mode, globalOn, agencies: [suffix] }. */
+/**
+ * Summary for the Settings row: { mode, selectedAgencies, globalOn, agencies: [suffix with a stream] }.
+ * With no stream anywhere the row shows Off, whatever mode was last picked.
+ */
 function summaryOf(settings) {
   const store = readStore(settings);
   return {
-    mode: store.mode,
+    mode: hasAnyStream(store) ? store.mode : "false",
+    selectedAgencies: store.selectedAgencies,
     globalOn: isLive(store.global),
     agencies: Object.keys(store.agencies).filter((k) => isLive(store.agencies[k])).sort(),
   };
 }
 
-/** Save the Off / Selected / All mode. Throws on an unknown mode. */
-function saveMode(settingsSvc, mode) {
+/**
+ * Save the Off / Selected / All mode, and the Selected agency list when
+ * `selectedAgencies` is an array. Throws on an unknown mode.
+ */
+function saveMode(settingsSvc, mode, selectedAgencies) {
   const m = String(mode == null ? "" : mode).trim().toLowerCase();
   if (!MODES.includes(m)) throw new Error("Mode must be Off, Selected or All.");
   const store = readStore(settingsSvc.getSettings() || {});
   store.mode = m;
+  if (Array.isArray(selectedAgencies)) store.selectedAgencies = normalizeSuffixList(selectedAgencies);
   writeStore(settingsSvc, store);
-  return m;
+  return { mode: store.mode, selectedAgencies: store.selectedAgencies };
+}
+
+/** No stream left anywhere: back to Off (Justin, Dec 9). */
+function resetModeIfEmpty(store) {
+  if (!hasAnyStream(store)) store.mode = "false";
 }
 
 function scopeSuffix(scope) {
@@ -279,17 +315,19 @@ function writeStore(settingsSvc, store) {
 }
 
 /**
- * Validate and save one scope. Password: a non-empty `password` replaces it,
- * `clearPassword` removes it, otherwise the saved one is kept.
+ * Validate and save one scope. A filled Server Address turns the stream on; a
+ * blank one removes that scope's stream (an agency then falls back to global).
+ * Password: a non-empty `password` replaces it, `clearPassword` removes it,
+ * otherwise the saved one is kept. When no stream is left anywhere the mode
+ * resets to Off. Returns { config (masked, null when removed), mode }.
  * Throws Error (user-facing message) on bad input.
  */
 function saveScope(settingsSvc, scope, input) {
   const body = input || {};
-  const enabled = body.enabled === true || body.enabled === "true" || body.enabled === "on";
   const protocolRaw = String(body.protocol || "rtsp").trim().toLowerCase();
   if (!PROTOCOLS.includes(protocolRaw)) throw new Error("Protocol must be RTSP, RTMP or SRT.");
   const addressRaw = String(body.address || "").trim();
-  const address = enabled || addressRaw ? validateAddress(addressRaw) : "";
+  const address = addressRaw ? validateAddress(addressRaw) : "";
   const port = validatePort(body.port);
   const username = validateText(body.username, "Username", MAX_USERNAME);
   const newPassword = validateText(body.password, "Password", MAX_PASSWORD);
@@ -299,26 +337,38 @@ function saveScope(settingsSvc, scope, input) {
   if (scope !== "global" && !sfx) throw new Error("Unknown scope.");
   const prev = scope === "global" ? store.global : store.agencies[sfx];
 
+  if (!address) {
+    if (scope === "global") store.global = null;
+    else delete store.agencies[sfx];
+    resetModeIfEmpty(store);
+    writeStore(settingsSvc, store);
+    return { config: null, mode: store.mode };
+  }
+
   let passwordEnc = prev ? prev.passwordEnc : "";
   if (body.clearPassword === true || body.clearPassword === "true") passwordEnc = "";
   if (newPassword) passwordEnc = require("./cryptoSecrets").encryptSecret(newPassword);
 
-  const entry = { enabled, protocol: protocolRaw, address, port, username, passwordEnc };
+  const entry = { protocol: protocolRaw, address, port, username, passwordEnc };
   if (scope === "global") store.global = entry;
   else store.agencies[sfx] = entry;
   writeStore(settingsSvc, store);
-  return maskEntry(entry);
+  return { config: maskEntry(entry), mode: store.mode };
 }
 
-/** Remove an agency's override so it falls back to the global stream. */
+/**
+ * Remove an agency's override so it falls back to the global stream. Resets the
+ * mode to Off when no stream is left. Returns { removed, mode }.
+ */
 function removeAgencyOverride(settingsSvc, scope) {
   const sfx = scopeSuffix(scope);
   if (!sfx) throw new Error("Only an agency override can be removed.");
   const store = readStore(settingsSvc.getSettings() || {});
-  if (!store.agencies[sfx]) return false;
+  if (!store.agencies[sfx]) return { removed: false, mode: store.mode };
   delete store.agencies[sfx];
+  resetModeIfEmpty(store);
   writeStore(settingsSvc, store);
-  return true;
+  return { removed: true, mode: store.mode };
 }
 
 /** Agency token rename: move its entry to the new suffix. Never throws. */
@@ -329,9 +379,13 @@ function cascadeAgencyRename(oldSuffix, newSuffix) {
     if (!from || !to || from === to) return false;
     const settingsSvc = require("./settings.service");
     const store = readStore(settingsSvc.getSettings() || {});
-    if (!store.agencies[from]) return false;
-    store.agencies[to] = store.agencies[from];
-    delete store.agencies[from];
+    const picked = store.selectedAgencies.includes(from);
+    if (!store.agencies[from] && !picked) return false;
+    if (store.agencies[from]) {
+      store.agencies[to] = store.agencies[from];
+      delete store.agencies[from];
+    }
+    if (picked) store.selectedAgencies = normalizeSuffixList(store.selectedAgencies.map((s) => (s === from ? to : s)));
     writeStore(settingsSvc, store);
     return true;
   } catch (err) {
@@ -347,8 +401,11 @@ function cascadeAgencyDelete(suffix) {
     if (!sfx) return false;
     const settingsSvc = require("./settings.service");
     const store = readStore(settingsSvc.getSettings() || {});
-    if (!store.agencies[sfx]) return false;
+    const picked = store.selectedAgencies.includes(sfx);
+    if (!store.agencies[sfx] && !picked) return false;
     delete store.agencies[sfx];
+    store.selectedAgencies = store.selectedAgencies.filter((s) => s !== sfx);
+    resetModeIfEmpty(store);
     writeStore(settingsSvc, store);
     return true;
   } catch (err) {
@@ -362,6 +419,7 @@ module.exports = {
   PROTOCOLS,
   MODES,
   readStore,
+  isLive,
   summaryOf,
   saveMode,
   buildStreamUrl,

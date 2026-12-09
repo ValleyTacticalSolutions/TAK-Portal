@@ -1,5 +1,6 @@
 /* Settings > Supported TAK Clients > Android > Video Streaming / ICU (#251):
-   Off / Selected / All, then global and per-agency streams in their own modal. */
+   Off / Selected (with an agency dropdown) / All, then global and per-agency
+   streams in their own modal. A stream is on when its Server Address is filled. */
 (function () {
   "use strict";
 
@@ -45,6 +46,8 @@
   if (!section || !cfgOverlay || !cfgBtn) return;
   const modeGroup = section.querySelector("[data-video-stream-mode]");
   const configureRow = section.querySelector("[data-video-stream-configure]");
+  const agenciesBox = section.querySelector("[data-video-stream-agencies]");
+  const agenciesEmpty = section.querySelector("[data-video-stream-agencies-empty]");
 
   function readJson(id, fallback) {
     try {
@@ -55,16 +58,19 @@
       return fallback;
     }
   }
-  let summary = readJson("videoStreamSummaryJson", { mode: "false", globalOn: false, agencies: [] });
-  const agencyNames = {};
-  (readJson("allowedClientAgencyOptions", []) || []).forEach((a) => {
-    if (a && a.suffix) agencyNames[String(a.suffix).toLowerCase()] = a.name || a.suffix;
-  });
+  let summary = readJson("videoStreamSummaryJson", { mode: "false", selectedAgencies: [], globalOn: false, agencies: [] });
+  let selectedAgencies = Array.isArray(summary.selectedAgencies) ? summary.selectedAgencies.slice() : [];
+  const agencyOptions = (readJson("allowedClientAgencyOptions", []) || [])
+    .filter((a) => a && a.suffix)
+    .map((a) => ({
+      suffix: a.suffix,
+      groupPrefix: a.groupPrefix,
+      name: (a.name || a.suffix) + (a.isActive === false ? " (Inactive)" : ""),
+    }));
 
   const form = $("videoStreamConfigForm");
   const scopeSel = $("videoStreamScope");
   const scopeNote = $("videoStreamScopeNote");
-  const enabledEl = $("videoStreamEnabled");
   const protocolEl = $("videoStreamProtocol");
   const addressEl = $("videoStreamAddress");
   const portEl = $("videoStreamPort");
@@ -77,20 +83,6 @@
   const cfgMsg = $("videoStreamConfigMsg");
   const DEFAULT_PORTS = { rtsp: "8554", rtmp: "1935", srt: "8890" };
   let view = { scopes: [], configs: {}, globalConfigured: false };
-
-  // Red/green on-off pill for "Show Video Stream QR" on the chosen scope.
-  function setEnabled(on) {
-    enabledEl.classList.toggle("is-on", !!on);
-    enabledEl.classList.toggle("is-off", !on);
-    enabledEl.setAttribute("aria-pressed", on ? "true" : "false");
-  }
-  function isEnabled() {
-    return enabledEl.classList.contains("is-on");
-  }
-  enabledEl.addEventListener("click", (e) => {
-    e.preventDefault();
-    setEnabled(!isEnabled());
-  });
 
   // Opens over the Supported TAK Clients modal, which keeps the body scroll lock.
   function openCfg() {
@@ -130,39 +122,102 @@
     return section.getAttribute("data-mode") || "false";
   }
 
+  // A stream is on when its Server Address is filled.
   function isLive(cfg) {
-    return !!(cfg && cfg.enabled && cfg.address);
+    return !!(cfg && cfg.address);
+  }
+
+  function hasAnyStream() {
+    return !!summary.globalOn || (Array.isArray(summary.agencies) && summary.agencies.length > 0);
   }
 
   // One short line under the toggle: which streams users get in this mode.
   function renderStatus() {
     const mode = currentMode();
-    const agencies = Array.isArray(summary.agencies) ? summary.agencies : [];
+    let agencies = Array.isArray(summary.agencies) ? summary.agencies : [];
+    if (mode === "selected") agencies = agencies.filter((s) => selectedAgencies.indexOf(s) >= 0);
     let text = "";
     let warn = false;
-    if (mode === "selected") {
-      text = agencies.length ? agencies.map((s) => agencyNames[s] || s).join(", ") : "No Agency Streams Yet";
-      warn = !agencies.length;
-    } else if (mode === "true") {
-      text = summary.globalOn ? "Global Stream Set" : "Global Stream Not Set";
+    if (mode !== "false") {
+      const globalName = mode === "selected" ? "All Agencies" : "Global";
+      text = summary.globalOn ? globalName + " Stream Set" : globalName + " Stream Not Set";
       warn = !summary.globalOn && !agencies.length;
-      if (agencies.length) text += " · " + agencies.length + (agencies.length === 1 ? " Agency Override" : " Agency Overrides");
+      if (agencies.length) text += " · " + agencies.length + (agencies.length === 1 ? " Agency Stream" : " Agency Streams");
     }
     statusEl.textContent = text;
     statusEl.classList.toggle("is-warning", warn);
   }
 
+  // The admin view only lists the scopes this admin may edit; keep streams it can't see.
   function summaryFromView() {
     const configs = view.configs || {};
+    const seen = {};
+    (view.scopes || []).forEach((s) => {
+      if (s.scope.indexOf("agency:") === 0) seen[s.scope.slice("agency:".length)] = true;
+    });
+    const kept = (Array.isArray(summary.agencies) ? summary.agencies : []).filter((s) => !seen[s]);
     summary = {
       mode: view.mode || currentMode(),
+      selectedAgencies: selectedAgencies,
       globalOn: !!view.globalConfigured,
-      agencies: Object.keys(configs)
-        .filter((k) => k.indexOf("agency:") === 0 && isLive(configs[k]))
-        .map((k) => k.slice("agency:".length))
+      agencies: kept
+        .concat(
+          Object.keys(configs)
+            .filter((k) => k.indexOf("agency:") === 0 && isLive(configs[k]))
+            .map((k) => k.slice("agency:".length))
+        )
         .sort(),
     };
+    if (view.anyStream === false) summary.agencies = [];
     renderStatus();
+  }
+
+  // Selected: the same agency dropdown as the client rows.
+  let picker = null;
+  function syncAgenciesEmpty() {
+    if (agenciesEmpty) agenciesEmpty.hidden = selectedAgencies.length > 0;
+  }
+  function bindPicker() {
+    if (picker || !agenciesBox || !window.ManagedAgenciesPicker) return;
+    picker = window.ManagedAgenciesPicker.bind(agenciesBox, {
+      inputName: "",
+      summaryMax: 5,
+      filteredClear: true,
+      onChange: (selected) => {
+        selectedAgencies = Array.from(selected).sort();
+        syncAgenciesEmpty();
+        renderStatus();
+        saveAgencies();
+      },
+    });
+    picker.setAgencies(agencyOptions);
+    picker.setSelected(selectedAgencies, { silent: true });
+    syncAgenciesEmpty();
+  }
+
+  // One request at a time; the latest picks always win.
+  let agenciesSaving = false;
+  let agenciesDirty = false;
+  async function saveAgencies() {
+    if (agenciesSaving) {
+      agenciesDirty = true;
+      return;
+    }
+    agenciesSaving = true;
+    try {
+      do {
+        agenciesDirty = false;
+        await api("PUT", "/api/setup-my-device/video-stream/admin/mode", {
+          mode: currentMode(),
+          selectedAgencies: selectedAgencies,
+        });
+      } while (agenciesDirty);
+    } catch (err) {
+      statusEl.textContent = err.message;
+      statusEl.classList.add("is-warning");
+    } finally {
+      agenciesSaving = false;
+    }
   }
 
   function paintMode(mode) {
@@ -174,6 +229,11 @@
       btn.tabIndex = on ? 0 : -1;
     });
     configureRow.hidden = mode === "false";
+    if (agenciesBox) {
+      if (mode === "selected") bindPicker();
+      agenciesBox.hidden = mode !== "selected";
+      if (mode !== "selected" && picker) picker.close();
+    }
     renderStatus();
   }
 
@@ -218,15 +278,22 @@
     next.focus();
     next.click();
   });
-  renderStatus();
+  paintMode(currentMode());
+
+  // Closing Supported TAK Clients with no stream anywhere, or Selected with no
+  // agencies picked, turns Video Streaming back to Off (Justin, Dec 9).
+  window.resetEmptyVideoStream = function () {
+    const mode = currentMode();
+    if (mode === "false") return;
+    if (!hasAnyStream() || (mode === "selected" && !selectedAgencies.length)) setMode("false");
+  };
 
   function fillForm() {
     const scope = scopeSel.value;
     const cfg = view.configs[scope] || null;
     const isAgency = scope.indexOf("agency:") === 0;
     const selectedMode = currentMode() === "selected";
-    // A new stream starts switched on: picking Selected / All already said who should see it.
-    setEnabled(cfg ? !!cfg.enabled : true);
+    const globalName = selectedMode ? "All Agencies" : "Global";
     protocolEl.value = (cfg && cfg.protocol) || "rtsp";
     addressEl.value = (cfg && cfg.address) || "";
     portEl.value = cfg && cfg.port ? String(cfg.port) : "";
@@ -237,15 +304,13 @@
     clearEl.checked = false;
     clearRow.style.display = cfg && cfg.hasPassword ? "" : "none";
     useGlobalBtn.style.display = isAgency && cfg ? "" : "none";
-    useGlobalBtn.textContent = selectedMode ? "Remove Stream" : "Use Global";
-    if (selectedMode) {
-      scopeNote.textContent = cfg ? "" : "Not Set";
-    } else if (isAgency && !cfg) {
-      scopeNote.textContent = view.globalConfigured ? "Using Global" : "Not Set";
+    useGlobalBtn.textContent = "Use " + globalName;
+    if (isAgency && !cfg) {
+      scopeNote.textContent = view.globalConfigured ? "Using " + globalName : "Not Set";
     } else if (isAgency) {
-      scopeNote.textContent = "Overrides Global";
+      scopeNote.textContent = "Overrides " + globalName;
     } else {
-      scopeNote.textContent = "";
+      scopeNote.textContent = cfg ? "" : "Not Set";
     }
     setMsg(cfgMsg, "", true);
   }
@@ -253,8 +318,8 @@
   async function loadView(keepScope) {
     view = await api("GET", "/api/setup-my-device/video-stream/admin");
     const prev = keepScope || scopeSel.value;
-    // Selected: agencies only (the global stream doesn't apply). All: Global first, then agencies.
-    const scopes = (view.scopes || []).filter((s) => currentMode() !== "selected" || s.scope !== "global");
+    // The server lists All Agencies first, then the agencies (Selected: only the picked ones).
+    const scopes = view.scopes || [];
     scopeSel.textContent = "";
     scopes.forEach((s) => {
       const o = document.createElement("option");
@@ -283,6 +348,15 @@
     portEl.placeholder = DEFAULT_PORTS[protocolEl.value] || "";
   });
 
+  // The server turns Video Streaming Off when the last stream is removed: show Off and close.
+  function afterChange(mode) {
+    if (mode !== "false" || currentMode() === "false") return false;
+    summary = { mode: "false", selectedAgencies: selectedAgencies, globalOn: false, agencies: [] };
+    paintMode("false");
+    closeCfg();
+    return true;
+  }
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const scope = scopeSel.value;
@@ -290,9 +364,8 @@
     saveBtn.disabled = true;
     setMsg(cfgMsg, "Saving…", true);
     try {
-      await api("PUT", "/api/setup-my-device/video-stream/admin", {
+      const saved = await api("PUT", "/api/setup-my-device/video-stream/admin", {
         scope,
-        enabled: isEnabled(),
         protocol: protocolEl.value,
         address: addressEl.value.trim(),
         port: portEl.value.trim(),
@@ -300,8 +373,9 @@
         password: passEl.value,
         clearPassword: clearEl.checked,
       });
+      if (afterChange(saved.mode)) return;
       await loadView(scope);
-      setMsg(cfgMsg, "Saved.", true);
+      setMsg(cfgMsg, saved.config ? "Saved." : "Removed.", true);
     } catch (err) {
       setMsg(cfgMsg, err.message, false);
     } finally {
@@ -314,9 +388,10 @@
     if (!scope || scope.indexOf("agency:") !== 0) return;
     useGlobalBtn.disabled = true;
     try {
-      await api("DELETE", "/api/setup-my-device/video-stream/admin", { scope });
+      const res = await api("DELETE", "/api/setup-my-device/video-stream/admin", { scope });
+      if (afterChange(res.mode)) return;
       await loadView(scope);
-      setMsg(cfgMsg, currentMode() === "selected" ? "Removed." : "Using Global.", true);
+      setMsg(cfgMsg, currentMode() === "selected" ? "Using All Agencies." : "Using Global.", true);
     } catch (err) {
       setMsg(cfgMsg, err.message, false);
     } finally {

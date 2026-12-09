@@ -4432,6 +4432,15 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     overflow-wrap: anywhere;
 }
 
+/* Selected: the same agency dropdown as the client rows, with no drag-handle indent. */
+.settings-video-stream-section .settings-client-agencies {
+    margin-left: 0;
+}
+
+.settings-video-stream-section [hidden] {
+    display: none;
+}
+
 .settings-video-stream-configure {
     display: flex;
     align-items: center;
@@ -4545,22 +4554,6 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     flex-direction: column;
     gap: 8px;
     min-width: 0;
-}
-
-.videoStreamScopeRow {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-}
-
-.videoStreamScopeRow select {
-    flex: 1 1 auto;
-}
-
-/* Red/green on-off pill beside Applies To. */
-.videoStreamScopeRow .settings-toggle {
-    flex: 0 0 auto;
 }
 
 .videoStreamToggle {
