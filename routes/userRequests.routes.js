@@ -7,6 +7,7 @@ const agenciesSvc = require("../services/agencies.service");
 const groupsSvc = require("../services/groups.service");
 const accessSvc = require("../services/access.service");
 const agenciesRoutes = require("./agencies.routes");
+const manageScope = require("../services/userManageScope.service");
 
 function requireUserRequestsApi(req, res, next) {
   const eff = req.effectivePermissionSet;
@@ -253,6 +254,29 @@ async function postReviewApproveHandler(req, res) {
     }
     payload.permissions = permRaw;
 
+    // Manual groups: only groups this link offers (same list as review meta), never admin-role groups.
+    const manualIds = Array.isArray(payload.manualGroupIds)
+      ? payload.manualGroupIds.map((x) => String(x ?? "").trim()).filter(Boolean)
+      : [];
+    if (manualIds.length) {
+      const offered = await loadGroupsForReviewAccess(access, agenciesSvc.load());
+      const byToken = new Map();
+      for (const g of offered) {
+        for (const t of [g?.pk, g?.id, g?.uuid]) {
+          const s = String(t ?? "").trim();
+          if (s) byToken.set(s, g);
+        }
+      }
+      for (const id of manualIds) {
+        const g = byToken.get(id);
+        if (!g || manageScope.isAdminRoleGroupName(g.name)) {
+          return res.status(403).json({
+            error: "This review link cannot assign one or more of the selected groups.",
+          });
+        }
+      }
+    }
+
     let result;
     try {
       result = await usersSvc.createUser(payload, {
@@ -261,6 +285,13 @@ async function postReviewApproveHandler(req, res) {
           displayName: "Request Access Review Link",
         },
         creationMethod: "request_access_review_link",
+        // Agency admins created here may only manage agencies inside the link's scope.
+        allowedAgencySuffixesForAssign:
+          access.isGlobalAdmin || access.canChangeAgency
+            ? null
+            : Array.isArray(access.allowedAgencySuffixes)
+              ? access.allowedAgencySuffixes
+              : [],
       });
     } catch (createErr) {
       const msg = String(createErr?.message || createErr);

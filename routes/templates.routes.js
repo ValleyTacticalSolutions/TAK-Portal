@@ -7,6 +7,14 @@ const auditSvc = require("../services/auditLog.service");
 const auditDetails = require("../services/auditDetails.service");
 const usersSvc = require("../services/users.service");
 const agencyColorSvc = require("../services/agencyColorPropagate.service");
+const manageScope = require("../services/userManageScope.service");
+
+/** Scoped admins may only touch templates of their own agencies (agency-less templates are global-only). */
+function canEditTemplateAgency(authUser, agencySuffix) {
+  if (accessSvc.getAgencyAccess(authUser).isGlobalAdmin) return true;
+  const sfx = String(agencySuffix || "").trim();
+  return !!sfx && accessSvc.isSuffixAllowed(authUser, sfx);
+}
 
 /**
  * Users on a template carry its colour override as agency_color; everyone else
@@ -52,6 +60,10 @@ async function runBulkTemplateGroupUpdate({
   if (!normalizedGroupName) {
     throw new Error("Group name is required.");
   }
+  if (normalizedAction === "add") {
+    const groupCheck = manageScope.checkTemplateGroupNames(authUser, [normalizedGroupName]);
+    if (!groupCheck.ok) throw new Error(groupCheck.error);
+  }
 
   const indices = Array.isArray(templateIndices)
     ? templateIndices
@@ -87,8 +99,7 @@ async function runBulkTemplateGroupUpdate({
       continue;
     }
 
-    const sfx = String(tpl.agencySuffix || "").trim().toLowerCase();
-    if (sfx && !accessSvc.isSuffixAllowed(authUser, sfx)) {
+    if (!canEditTemplateAgency(authUser, tpl.agencySuffix)) {
       skipped += 1;
       continue;
     }
@@ -367,9 +378,11 @@ router.post("/", (req, res) => {
   }
   const authUser = req.authentikUser || null;
 
-  if (t.agencySuffix && !accessSvc.isSuffixAllowed(authUser, t.agencySuffix)) {
+  if (!canEditTemplateAgency(authUser, t.agencySuffix)) {
     return res.status(403).json({ error: "You do not have access to that agency." });
   }
+  const groupCheck = manageScope.checkTemplateGroupNames(authUser, t.groups);
+  if (!groupCheck.ok) return res.status(groupCheck.status).json({ error: groupCheck.error });
 
   if (t.agencySuffix) {
     try {
@@ -422,7 +435,7 @@ router.put("/:index", async (req, res) => {
   const existing = templates[idx];
   const authUser = req.authentikUser || null;
 
-  if (existing && existing.agencySuffix && !accessSvc.isSuffixAllowed(authUser, existing.agencySuffix)) {
+  if (!canEditTemplateAgency(authUser, existing?.agencySuffix)) {
     return res.status(403).json({ error: "You do not have access to this template." });
   }
 
@@ -433,8 +446,16 @@ router.put("/:index", async (req, res) => {
     return res.status(err.status || 400).json({ error: err.message || "Invalid template" });
   }
 
-  if (t.agencySuffix && !accessSvc.isSuffixAllowed(authUser, t.agencySuffix)) {
+  if (!canEditTemplateAgency(authUser, t.agencySuffix)) {
     return res.status(403).json({ error: "You do not have access to that agency." });
+  }
+  {
+    const had = new Set(
+      (Array.isArray(existing?.groups) ? existing.groups : []).map((g) => String(g || "").trim().toLowerCase())
+    );
+    const added = t.groups.filter((g) => !had.has(String(g).trim().toLowerCase()));
+    const groupCheck = manageScope.checkTemplateGroupNames(authUser, added);
+    if (!groupCheck.ok) return res.status(groupCheck.status).json({ error: groupCheck.error });
   }
   if (t.agencySuffix) {
     try {
@@ -531,7 +552,7 @@ router.delete("/:index", async (req, res) => {
   const authUser = req.authentikUser || null;
   const existing = templates[idx];
 
-  if (existing && existing.agencySuffix && !accessSvc.isSuffixAllowed(authUser, existing.agencySuffix)) {
+  if (!canEditTemplateAgency(authUser, existing?.agencySuffix)) {
     return res.status(403).json({ error: "You do not have access to this template." });
   }
 
@@ -603,6 +624,10 @@ router.post("/bulk-group-update/start", async (req, res) => {
   try {
     const authUser = req.authentikUser || null;
     const payload = req.body || {};
+    if (String(payload.action || "").trim().toLowerCase() === "add") {
+      const groupCheck = manageScope.checkTemplateGroupNames(authUser, [String(payload.groupName || "").trim()]);
+      if (!groupCheck.ok) return res.status(groupCheck.status).json({ error: groupCheck.error });
+    }
     const templateIndices = Array.isArray(payload.templateIndices) ? payload.templateIndices : [];
     const jobId = newTemplateBulkJobId();
     const startedAt = Date.now();

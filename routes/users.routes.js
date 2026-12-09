@@ -17,6 +17,7 @@ const auditSvc = require("../services/auditLog.service");
 const { toSafeApiError } = require("../services/apiErrorPayload.service");
 const mutualAidStore = require("../services/mutualAid.store");
 const userLoginStatus = require("../services/userLoginStatus.service");
+const manageScope = require("../services/userManageScope.service");
 
 // Cache resolved Global Admin group PKs (from PORTAL_AUTH_REQUIRED_GROUP)
 // so we can cheaply hide global-admin users from agency-admin views.
@@ -145,6 +146,30 @@ function newJobId() {
 // Small helper to keep error responses consistent and safe (no raw HTML from Authentik)
 function toErrorPayload(err) {
   return toSafeApiError(err);
+}
+
+/**
+ * Guard for every /:userId mutation: the caller must be allowed to change this user
+ * (agency scope, not a Global Admin, not an admin of agencies outside theirs).
+ * Sends the refusal and returns null, or returns the target user.
+ */
+async function requireManageableUser(req, res) {
+  const out = await manageScope.checkCanManageUser(req.authentikUser || null, req.params.userId);
+  if (!out.ok) {
+    res.status(out.status).json({ error: out.error });
+    return null;
+  }
+  return out.user;
+}
+
+/** Sends the refusal and returns false when a scoped admin may not make this group change. */
+async function allowGroupChange(req, res, user, change) {
+  const out = await manageScope.checkGroupChange(req.authentikUser || null, user, change);
+  if (!out.ok) {
+    res.status(out.status).json({ error: out.error });
+    return false;
+  }
+  return true;
 }
 
 router.get("/meta", async (req, res) => {
@@ -417,6 +442,13 @@ router.post("/", async (req, res) => {
       return res.status(403).json({ error: "You do not have permission to create Global Admins." });
     }
     payload.permissions = permRaw;
+
+    if (Array.isArray(payload.manualGroupIds) && payload.manualGroupIds.length) {
+      const groupCheck = await manageScope.checkAssignableGroupIds(authUser, payload.manualGroupIds);
+      if (!groupCheck.ok) {
+        return res.status(groupCheck.status).json({ error: groupCheck.error });
+      }
+    }
 
     if (permRaw === "agency_admin" && Array.isArray(payload.managedAgencySuffixes)) {
       const access = accessSvc.getAgencyAccess(authUser);
@@ -1141,8 +1173,9 @@ router.post("/:userId/portal-role", express.json({ limit: "1mb" }), async (req, 
 router.post("/:userId/reset-password", async (req, res) => {
   try {
     const authUser = req.authentikUser || null;
+    const user = await requireManageableUser(req, res);
+    if (!user) return;
     await users.resetPassword(req.params.userId, req.body?.password);
-    const user = await users.getUserById(req.params.userId).catch(() => null);
 
     auditSvc.logEvent({
       actor: authUser,
@@ -1161,6 +1194,7 @@ router.post("/:userId/reset-password", async (req, res) => {
 router.post("/:userId/resend-onboarding", async (req, res) => {
   try {
     const authUser = req.authentikUser || null;
+    if (!(await requireManageableUser(req, res))) return;
 
     const result = await users.resendOnboardingEmail(req.params.userId);
 
@@ -1185,7 +1219,8 @@ router.post("/:userId/resend-onboarding", async (req, res) => {
 router.put("/:userId/email", async (req, res) => {
   try {
     const authUser = req.authentikUser || null;
-    const beforeUser = await users.getUserById(req.params.userId).catch(() => null);
+    const beforeUser = await requireManageableUser(req, res);
+    if (!beforeUser) return;
     const newEmail = String(req.body?.email || "").trim();
     await users.updateEmail(req.params.userId, newEmail);
     const user = await users.getUserById(req.params.userId).catch(() => null);
@@ -1212,7 +1247,8 @@ router.put("/:userId/email", async (req, res) => {
 router.put("/:userId/name", async (req, res) => {
   try {
     const authUser = req.authentikUser || null;
-    const beforeUser = await users.getUserById(req.params.userId).catch(() => null);
+    const beforeUser = await requireManageableUser(req, res);
+    if (!beforeUser) return;
     const newName = String(req.body?.name || "").trim();
     await users.updateName(req.params.userId, newName);
     const user = await users.getUserById(req.params.userId).catch(() => null);
@@ -1237,7 +1273,8 @@ router.put("/:userId/name", async (req, res) => {
 router.put("/:userId/role", async (req, res) => {
   try {
     const authUser = req.authentikUser || null;
-    const beforeUser = await users.getUserById(req.params.userId).catch(() => null);
+    const beforeUser = await requireManageableUser(req, res);
+    if (!beforeUser) return;
     const beforeRole =
       beforeUser?.attributes?.role != null
         ? String(beforeUser.attributes.role)
@@ -1268,7 +1305,8 @@ router.put("/:userId/role", async (req, res) => {
 router.put("/:userId/radio-callsign", async (req, res) => {
   try {
     const authUser = req.authentikUser || null;
-    const beforeUser = await users.getUserById(req.params.userId).catch(() => null);
+    const beforeUser = await requireManageableUser(req, res);
+    if (!beforeUser) return;
     const beforeCallsign =
       beforeUser?.attributes?.radio_callsign != null
         ? String(beforeUser.attributes.radio_callsign)
@@ -1302,7 +1340,8 @@ router.put("/:userId/phone", async (req, res) => {
       return res.status(403).json({ error: "User phone number field is disabled." });
     }
     const authUser = req.authentikUser || null;
-    const beforeUser = await users.getUserById(req.params.userId).catch(() => null);
+    const beforeUser = await requireManageableUser(req, res);
+    if (!beforeUser) return;
     const beforePhone =
       beforeUser?.attributes?.phone != null ? String(beforeUser.attributes.phone) : null;
     const phone = String(req.body?.phone ?? "").trim();
@@ -1437,12 +1476,14 @@ router.put("/:userId/groups", async (req, res) => {
     const hasCurrentTemplate = Object.prototype.hasOwnProperty.call(req.body || {}, "currentTemplate");
     const currentTemplate = hasCurrentTemplate ? String(req.body?.currentTemplate || "").trim() : undefined;
     const authUser = req.authentikUser || null;
-    const beforeUser = await users.getUserById(req.params.userId).catch(() => null);
+    const beforeUser = await requireManageableUser(req, res);
+    if (!beforeUser) return;
+    const preserveMutualAidGroups = !!req.body?.preserveMutualAidGroups;
+    if (!(await allowGroupChange(req, res, beforeUser, { set: groupIds, preserveMutualAidGroups }))) return;
     const beforeIds = Array.isArray(beforeUser?.groups)
       ? beforeUser.groups.map(String)
       : [];
     const beforeLabels = await resolveGroupLabels(beforeIds);
-    const preserveMutualAidGroups = !!req.body?.preserveMutualAidGroups;
     const writtenIds = await users.setUserGroups(req.params.userId, groupIds, {
       ...(hasCurrentTemplate ? { currentTemplate } : {}),
       ...(preserveMutualAidGroups ? { preserveMutualAidGroups: true } : {}),
@@ -1481,12 +1522,14 @@ router.post("/:userId/groups", async (req, res) => {
     const hasCurrentTemplate = Object.prototype.hasOwnProperty.call(req.body || {}, "currentTemplate");
     const currentTemplate = hasCurrentTemplate ? String(req.body?.currentTemplate || "").trim() : undefined;
     const authUser = req.authentikUser || null;
-    const beforeUser = await users.getUserById(req.params.userId).catch(() => null);
+    const beforeUser = await requireManageableUser(req, res);
+    if (!beforeUser) return;
+    const preserveMutualAidGroups = !!req.body?.preserveMutualAidGroups;
+    if (!(await allowGroupChange(req, res, beforeUser, { set: groupIds, preserveMutualAidGroups }))) return;
     const beforeIds = Array.isArray(beforeUser?.groups)
       ? beforeUser.groups.map(String)
       : [];
     const beforeLabels = await resolveGroupLabels(beforeIds);
-    const preserveMutualAidGroups = !!req.body?.preserveMutualAidGroups;
     const writtenIds = await users.setUserGroups(req.params.userId, groupIds, {
       ...(hasCurrentTemplate ? { currentTemplate } : {}),
       ...(preserveMutualAidGroups ? { preserveMutualAidGroups: true } : {}),
@@ -1525,6 +1568,9 @@ router.post("/:userId/groups/add", async (req, res) => {
     const hasCurrentTemplate = Object.prototype.hasOwnProperty.call(req.body || {}, "currentTemplate");
     const currentTemplate = hasCurrentTemplate ? String(req.body?.currentTemplate || "").trim() : undefined;
     const authUser = req.authentikUser || null;
+    const targetUser = await requireManageableUser(req, res);
+    if (!targetUser) return;
+    if (!(await allowGroupChange(req, res, targetUser, { add: groupIds }))) return;
     const addedLabels = await resolveGroupLabels(groupIds);
     const out = await users.addUserGroups(req.params.userId, groupIds, {
       ...(hasCurrentTemplate ? { currentTemplate } : {}),
@@ -1560,6 +1606,9 @@ router.post("/:userId/groups/remove", async (req, res) => {
     const hasCurrentTemplate = Object.prototype.hasOwnProperty.call(req.body || {}, "currentTemplate");
     const currentTemplate = hasCurrentTemplate ? String(req.body?.currentTemplate || "").trim() : undefined;
     const authUser = req.authentikUser || null;
+    const targetUser = await requireManageableUser(req, res);
+    if (!targetUser) return;
+    if (!(await allowGroupChange(req, res, targetUser, { remove: groupIds }))) return;
     const removedLabels = await resolveGroupLabels(groupIds);
     const out = await users.removeUserGroups(req.params.userId, groupIds, {
       ...(hasCurrentTemplate ? { currentTemplate } : {}),
@@ -1596,7 +1645,8 @@ router.put("/:userId/active", async (req, res) => {
   try {
     const isActive = !!req.body?.is_active;
     const authUser = req.authentikUser || null;
-    const beforeUser = await users.getUserById(req.params.userId).catch(() => null);
+    const beforeUser = await requireManageableUser(req, res);
+    if (!beforeUser) return;
     if (
       !isActive &&
       beforeUser &&
@@ -1629,9 +1679,9 @@ router.put("/:userId/active", async (req, res) => {
 router.delete("/:userId", async (req, res) => {
   try {
     const authUser = req.authentikUser || null;
-    const before = await users.getUserById(req.params.userId).catch(() => null);
+    const before = await requireManageableUser(req, res);
+    if (!before) return;
     if (
-      before &&
       isNonGlobalAgencyAdmin(authUser) &&
       accessSvc.isSamePortalUser(authUser, before)
     ) {

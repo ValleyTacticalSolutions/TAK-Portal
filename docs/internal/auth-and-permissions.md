@@ -53,6 +53,17 @@ Setup My Device client cards are also agency-scoped (Off / Selected Agencies / A
 
 **Agency scoping is separate from permissions.** Having `page.users` does not mean access to every agency's users: agency admins are limited by `allowedAgencySuffixes` inside route/service code (`accessSvc`). When adding an endpoint that reads or mutates users, groups or agencies, enforce both the page permission and the agency scope.
 
+### Acting on another user (scoped admins)
+
+`services/userManageScope.service.js` holds the rules. Global Admins skip them all.
+
+- **Which users.** Every `/api/users/:userId` mutation (reset-password, resend-onboarding, email, name, role, radio-callsign, phone, active, delete, all four group routes) starts with `requireManageableUser()` → `checkCanManageUser()`. The target must be in the caller's agencies (`isUserInAllowedAgencies`), must not be a Global Admin, and must not be an admin of any agency outside the caller's (so an Agency Admin can't take over a Multi-Agency Admin's account and inherit their other agencies). No signed-in user → 401. `portal-role` keeps its own checks: it already keeps out-of-scope managed agencies (`mergeAssignableManagedAgencySuffixes`).
+- **Which groups.** `checkGroupChange()` compares the user's groups before and after and checks only the groups that change. So the Edit User full-list save works: it keeps groups the admin can't see (`buildManualGroupIdsForSave()`). A changed group must pass `canUserModifyGroup` and must not be an admin-role group (`isAdminRoleGroupName()`: the name makes `computePortalRolesFromGroupNames` return Global or Agency Admin). Roles change only through `portal-role` / Access Control. With `preserveMutualAidGroups`, leaving out mutual-aid groups is not a removal because the service puts them back.
+- **Same rules elsewhere:** `POST /api/users` manual groups (`checkAssignableGroupIds`); group-side `mass-assign`, `mass-unassign` (and `/start`) and `DELETE /api/groups/:id` (`checkCanChangeGroupMembers`); template create/edit/bulk-add refuse admin-role group names a scoped admin adds (`checkTemplateGroupNames`), because saving a template rewrites the groups of every user on it. Scoped admins can't create, edit or delete agency-less templates (`canEditTemplateAgency()`).
+- **Access-request review links** (tokenized, public): manual groups must be among the groups the link's meta offers (`loadGroupsForReviewAccess`) and never admin-role groups; `createUser` gets `allowedAgencySuffixesForAssign` from the link scope, so an Agency Admin created there can't manage agencies outside it.
+
+When adding a route that changes a user or a membership, call these helpers. Don't write a fresh agency check.
+
 ## Public / unauthenticated surface
 
 Two lists must agree: `PUBLIC_PATHS` + `isPublicPortalBypass()` in `server.js` and the path checks in `portalAuth.middleware.js`. They cover request-access, tokenized access-request review and MOU external signing (`/request-access/...` so Caddy's public bypass matches), locator share pages (`/locate/:slug`, `/api/public/locate/*`), `/public/atak.apk`, `/api/system/health`, `/api/qr/download`, plugin/ATAK/Beacon downloads.
@@ -76,8 +87,10 @@ After auth, non-global-admins who have not accepted the current user agreement a
 | Admin suddenly treated as standard user; log shows `[portal-auth] <user>: a group name contains …` | Some group name has a semicolon, pipe or comma, so groups come from the directory, and this user isn't in it | Rename the group(s) with those characters; or make sure the directory sync has the user |
 | Edit User: "Managed agencies can only be updated for agency admins." when picking Multi-Agency Admin, or fast clicks un-tick an agency | (Old) ticking agencies auto-saved before Apply Changes, and each save's answer reset the picker | Fixed: Edit User saves on Apply only; Access Control keeps ticks made during a save |
 | User set to Agency Admin ends up (or shows) as Multi-Agency Admin | (Old) Apply sent an agency left ticked in the picker, and the server added the home agency back; the dropdown after Apply also counted agencies without the home | Fixed: Agency Admin sends the home agency only; the dropdown counts the home agency. If a single-agency admin still shows as Multi, two agencies probably share a group prefix (legacy `authentik-<ABBR>-AgencyAdmin` group matches both) |
+| Agency admin gets 403 "This admin manages agencies outside yours…" editing a colleague | Target is a Multi-Agency Admin with an agency the caller doesn't manage (`checkCanManageUser`) | Expected. A Global Admin, or an admin who manages all of the target's agencies, makes the change |
+| 403 "Only a Global Admin can add or remove admin groups…" on a group save | A scoped admin's save changed an admin-role group (before, any agency admin could add themselves to the Global Admin group this way) | Change roles with Permissions (`portal-role`). If a normal save trips it, the UI dropped a hidden admin group from the list it sent |
 | New public page demands login | not in both public lists | add to `isPublicPortalBypass` and `portalAuth` |
 
 ## Where the code lives
 
-`services/portalAuth.middleware.js`, `authGroupsHeader.service.js`, `portalAuthEnrich.middleware.js`, `authzRoles.service.js`, `access.service.js`, `permissions.service.js`, `permissions.registry.js`, `activeUserGate.service.js`, `routes/accessControl.routes.js`, `views/access-control.ejs`.
+`services/portalAuth.middleware.js`, `authGroupsHeader.service.js`, `portalAuthEnrich.middleware.js`, `authzRoles.service.js`, `access.service.js`, `permissions.service.js`, `permissions.registry.js`, `activeUserGate.service.js`, `routes/accessControl.routes.js`, `views/access-control.ejs`, `userManageScope.service.js` (who may change which user / group membership).
