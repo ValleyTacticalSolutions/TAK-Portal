@@ -3954,7 +3954,7 @@
             <input type="hidden" name="settings[ALLOWED_CLIENT_RECOMMENDED_ANDROID]" value="<%= recommendedAndroid %>" data-allowed-client-recommended-input="android" />
             <input type="hidden" name="settings[ALLOWED_CLIENT_ORDER_ANDROID]" value="<%= androidOrder.join(',') %>" data-allowed-client-order-input="android" />
             <%
-              // ICU video stream QR (#251): Off / Selected / All here; streams are edited in their own modal.
+              // ICU video stream QR (#251): Off / Selected / All here; Configure Streams sits inline with the label (like Upload APK) and opens its own modal.
               const vsSummary = (typeof videoStreamSummary !== "undefined" && videoStreamSummary && typeof videoStreamSummary === "object")
                 ? videoStreamSummary
                 : { mode: "false", selectedAgencies: [], globalOn: false, agencies: [] };
@@ -3962,7 +3962,13 @@
             %>
             <div class="settings-video-stream-section" data-video-stream-section data-mode="<%= vsMode %>">
               <div class="settings-field settings-video-stream-row">
-                <span class="settings-label"><span>Video Streaming / ICU</span></span>
+                <span class="settings-label">
+                  <span>Video Streaming / ICU</span>
+                  <span class="settings-video-stream-configure" data-video-stream-configure<% if (vsMode === "false") { %> hidden<% } %>>
+                    <button type="button" class="btn settings-atak-apk-btn" id="videoStreamSettingsOpenBtn">Configure Streams</button>
+                    <span class="settings-help settings-video-stream-status" id="videoStreamSettingsStatus" aria-live="polite"></span>
+                  </span>
+                </span>
                 <div
                   class="segmented settings-client-mode"
                   role="radiogroup"
@@ -3999,10 +4005,6 @@
                   <div class="ma-multiselect-summary muted"></div>
                 </div>
                 <p class="settings-help settings-client-agencies-empty" data-video-stream-agencies-empty hidden>No agencies selected, so no one sees video streaming.</p>
-              </div>
-              <div class="settings-video-stream-configure" data-video-stream-configure<% if (vsMode === "false") { %> hidden<% } %>>
-                <span class="settings-help settings-video-stream-status" id="videoStreamSettingsStatus" aria-live="polite"></span>
-                <button type="button" class="btn" id="videoStreamSettingsOpenBtn">Configure Streams</button>
               </div>
               <script type="application/json" id="videoStreamSummaryJson"><%- JSON.stringify(vsSummary).replace(/</g, "\\u003c") %></script>
             </div>

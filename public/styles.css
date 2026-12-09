@@ -4411,7 +4411,7 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
 }
 
 /* Settings > Supported TAK Clients > Android: Video Streaming / ICU (#251).
-   Off / Selected / All like the client rows; Configure Streams sits under it once on. */
+   Off / Selected / All like the client rows; Configure Streams sits inline with the label once on. */
 .settings-video-stream-section {
     margin-top: 0.75rem;
     padding-top: 0.75rem;
@@ -4441,13 +4441,15 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     display: none;
 }
 
+/* Inline with the row label, like Upload APK on the ATAK row (Justin, Dec 9). */
 .settings-video-stream-configure {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: flex-end;
     flex-wrap: wrap;
-    gap: 0.5rem 0.75rem;
-    margin-top: 0.5rem;
+    gap: 0.4rem;
+    margin-left: 0.15rem;
+    min-width: 0;
+    font-weight: 400;
 }
 
 .settings-video-stream-configure[hidden] {
@@ -4458,7 +4460,6 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     margin: 0;
     min-width: 0;
     overflow-wrap: anywhere;
-    text-align: right;
 }
 
 .settings-video-stream-status.is-warning {
@@ -4607,13 +4608,7 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
         min-height: 44px;
     }
 
-    .settings-video-stream-status {
-        flex: 1 1 100%;
-        text-align: left;
-    }
-
     .settings-video-stream-configure .btn {
-        flex: 1 1 100%;
         min-height: 44px;
     }
 }

@@ -407,18 +407,19 @@ async function call(method, p, req) {
     const section = view.indexOf("data-video-stream-section");
     assert.ok(android > 0 && section > order && section < web, "section sits in the Android block, below its client rows");
     assert.ok(view.indexOf('<div class="settings-auto-create-section" data-allowed-client-section-group="web">') > section);
-    // Off / Selected / All on the Video Streaming / ICU row, Configure Streams under it only when on (Justin, Dec 9).
+    // Off / Selected / All on the Video Streaming / ICU row; Configure Streams inline with the label like Upload APK, only when on (Justin, Dec 9).
     const sectionHtml = view.slice(section, view.indexOf('id="videoStreamSummaryJson"'));
-    assert.ok(sectionHtml.includes('<span class="settings-label"><span>Video Streaming / ICU</span></span>'));
+    assert.match(sectionHtml, /<span class="settings-label">\s*<span>Video Streaming \/ ICU<\/span>\s*<span class="settings-video-stream-configure" data-video-stream-configure/, "Configure Streams sits inline in the row label");
     assert.ok(sectionHtml.includes('aria-label="Video Streaming / ICU Availability"'));
     assert.ok(sectionHtml.includes('[["false", "Off", "is-off-opt"], ["selected", "Selected", "is-selected-opt"], ["true", "All", "is-all-opt"]]'));
     assert.ok(sectionHtml.includes('data-video-stream-mode-value="<%= opt[0] %>"'));
     assert.ok(!sectionHtml.includes("data-client-mode-value"), "not wired to the client-row handler");
     const toggleAt = sectionHtml.indexOf("data-video-stream-mode\n");
     const configureAt = sectionHtml.indexOf("data-video-stream-configure");
-    assert.ok(toggleAt > 0 && configureAt > toggleAt, "Configure Streams sits under the toggle");
+    assert.ok(toggleAt > 0 && configureAt > 0 && configureAt < toggleAt, "Configure Streams is on the row, before the toggle");
+    assert.ok(configureAt < sectionHtml.indexOf('data-video-stream-mode'), "not on its own line under the toggle");
     assert.ok(sectionHtml.includes('data-video-stream-configure<% if (vsMode === "false") { %> hidden<% } %>>'), "hidden while Off");
-    assert.ok(sectionHtml.includes('id="videoStreamSettingsOpenBtn">Configure Streams</button>'));
+    assert.ok(sectionHtml.includes('<button type="button" class="btn settings-atak-apk-btn" id="videoStreamSettingsOpenBtn">Configure Streams</button>'), "same button style as Upload APK");
     assert.ok(!view.includes("settings-video-stream-heading"), "old heading + summary row is gone");
     assert.match(server, /videoStreamSummary: \(\(\) => \{\s*try \{\s*return require\("\.\/services\/videoStreamQr\.service"\)\.summaryOf\(settings\);/);
     // Own modal, outside the settings form (no nested forms), stacked above the settings modal.
@@ -436,7 +437,7 @@ async function call(method, p, req) {
     assert.ok(!css0().includes("videoStreamScopeRow"));
     // Selected shows the same agency dropdown as the client rows (Justin, Dec 9).
     const agenciesAt = sectionHtml.indexOf("data-video-stream-agencies");
-    assert.ok(agenciesAt > toggleAt && agenciesAt < configureAt, "agency dropdown sits under the toggle, above Configure Streams");
+    assert.ok(agenciesAt > toggleAt, "agency dropdown sits under the toggle");
     assert.ok(sectionHtml.includes('class="settings-client-agencies" data-video-stream-agencies<% if (vsMode !== "selected") { %> hidden<% } %>>'));
     assert.ok(sectionHtml.includes('<div class="ma-multiselect filter-multiselect">'));
     assert.ok(view.indexOf('<script src="/managed-agencies-picker.js"></script>') < view.indexOf('<script src="/settings-video-stream.js"></script>'));
@@ -462,7 +463,8 @@ async function call(method, p, req) {
     assert.match(css, /\.videoStreamConfigGrid \{\s*grid-template-columns: 1fr;/);
     assert.match(css, /\.settings-video-stream-configure\[hidden\] \{\s*display: none;/);
     assert.match(css, /\.settings-video-stream-row \.settings-client-mode \{\s*flex: 1 1 100%;/, "toggle goes full width on phones");
-    assert.match(css, /\.settings-video-stream-configure \.btn \{\s*flex: 1 1 100%;\s*min-height: 44px;/);
+    assert.match(css, /\.settings-video-stream-configure \{\s*display: inline-flex;/, "inline like the APK actions");
+    assert.match(css, /\.settings-video-stream-configure \.btn \{\s*min-height: 44px;/);
     assert.match(css, /\.videoStreamQrActions \.btn \{[^}]*min-height: 44px;/);
   });
 
