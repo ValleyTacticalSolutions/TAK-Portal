@@ -336,6 +336,28 @@ router.put("/video-stream/admin", (req, res) => {
   return res.json({ ok: true, scope, config: saved });
 });
 
+// Off / Selected / All (Settings > Supported TAK Clients). Global admins only.
+router.put("/video-stream/admin/mode", (req, res) => {
+  const user = requireStreamAdmin(req, res);
+  if (!user) return;
+  if (!user.isGlobalAdmin) {
+    return res.status(403).json({ ok: false, error: "Global admins only." });
+  }
+  let mode;
+  try {
+    mode = videoStreamSvc.saveMode(settingsSvc, req.body && req.body.mode);
+  } catch (err) {
+    return res.status(400).json({ ok: false, error: err?.message || "Invalid mode." });
+  }
+  auditSvc.auditFromRequest(req, {
+    action: "UPDATE_VIDEO_STREAM_QR",
+    targetType: "settings",
+    targetId: "mode",
+    details: { mode },
+  });
+  return res.json({ ok: true, mode });
+});
+
 router.delete("/video-stream/admin", (req, res) => {
   const user = requireStreamAdmin(req, res);
   if (!user) return;

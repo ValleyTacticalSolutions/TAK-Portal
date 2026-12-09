@@ -4410,36 +4410,50 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     width: 100%;
 }
 
-/* Settings > Supported TAK Clients > Android: Video Streaming / ICU (#251) */
+/* Settings > Supported TAK Clients > Android: Video Streaming / ICU (#251).
+   Off / Selected / All like the client rows; Configure Streams sits under it once on. */
 .settings-video-stream-section {
     margin-top: 0.75rem;
-}
-
-.settings-video-stream-heading {
-    margin: 0 0 0.4rem;
-    font-size: 0.95rem;
-    font-weight: 600;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
 }
 
 .settings-video-stream-row {
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
     gap: 0.5rem 0.75rem;
 }
 
 .settings-video-stream-row .settings-label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
+    flex: 1 1 auto;
     min-width: 0;
+    font-weight: 600;
     overflow-wrap: anywhere;
+}
+
+.settings-video-stream-configure {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.settings-video-stream-configure[hidden] {
+    display: none;
 }
 
 .settings-video-stream-status {
     margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+.settings-video-stream-status.is-warning {
+    color: var(--warning, #c2410c);
 }
 
 /* Opens over the Supported TAK Clients modal (settings modals sit at 1200). */
@@ -4463,9 +4477,21 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     text-align: center;
 }
 
-.videoStreamQrCol .btn {
-    width: 100%;
+.videoStreamQrActions {
+    display: flex;
+    gap: 8px;
     margin-top: 14px;
+}
+
+.videoStreamQrActions .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    white-space: nowrap;
+}
+
+.videoStreamQrActions .btn.btnOpenInApp {
+    flex: 1.55 1 0;
 }
 
 .videoStreamQrImg {
@@ -4557,7 +4583,27 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
         flex: 1 1 100%;
     }
 
-    .settings-video-stream-row .btn {
+    .settings-video-stream-row {
+        flex-wrap: wrap;
+    }
+
+    .settings-video-stream-row .settings-client-mode {
+        flex: 1 1 100%;
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .settings-video-stream-row .settings-client-mode .settings-client-mode-btn {
+        flex: 1 1 0;
+        min-height: 44px;
+    }
+
+    .settings-video-stream-status {
+        flex: 1 1 100%;
+        text-align: left;
+    }
+
+    .settings-video-stream-configure .btn {
         flex: 1 1 100%;
         min-height: 44px;
     }

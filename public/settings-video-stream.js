@@ -1,4 +1,5 @@
-/* Settings > Supported TAK Clients > Android > Video Streaming / ICU (#251): global and per-agency streams. */
+/* Settings > Supported TAK Clients > Android > Video Streaming / ICU (#251):
+   Off / Selected / All, then global and per-agency streams in their own modal. */
 (function () {
   "use strict";
 
@@ -37,10 +38,28 @@
     return data;
   }
 
+  const section = document.querySelector("[data-video-stream-section]");
   const cfgOverlay = $("videoStreamConfigOverlay");
   const cfgBtn = $("videoStreamSettingsOpenBtn");
   const statusEl = $("videoStreamSettingsStatus");
-  if (!cfgOverlay || !cfgBtn) return;
+  if (!section || !cfgOverlay || !cfgBtn) return;
+  const modeGroup = section.querySelector("[data-video-stream-mode]");
+  const configureRow = section.querySelector("[data-video-stream-configure]");
+
+  function readJson(id, fallback) {
+    try {
+      const el = $(id);
+      const v = JSON.parse((el && el.textContent) || "null");
+      return v == null ? fallback : v;
+    } catch (_) {
+      return fallback;
+    }
+  }
+  let summary = readJson("videoStreamSummaryJson", { mode: "false", globalOn: false, agencies: [] });
+  const agencyNames = {};
+  (readJson("allowedClientAgencyOptions", []) || []).forEach((a) => {
+    if (a && a.suffix) agencyNames[String(a.suffix).toLowerCase()] = a.name || a.suffix;
+  });
 
   const form = $("videoStreamConfigForm");
   const scopeSel = $("videoStreamScope");
@@ -93,20 +112,107 @@
     true
   );
 
-  function updateStatus() {
-    if (!statusEl) return;
-    const configs = view.configs || {};
-    const agencyCount = Object.keys(configs).filter((k) => k.indexOf("agency:") === 0 && configs[k]).length;
-    const parts = [view.globalConfigured ? "Global On" : "Global Off"];
-    if (agencyCount) parts.push(agencyCount + (agencyCount === 1 ? " Agency" : " Agencies"));
-    statusEl.textContent = parts.join(" · ");
+  function currentMode() {
+    return section.getAttribute("data-mode") || "false";
   }
+
+  function isLive(cfg) {
+    return !!(cfg && cfg.enabled && cfg.address);
+  }
+
+  // One short line under the toggle: which streams users get in this mode.
+  function renderStatus() {
+    const mode = currentMode();
+    const agencies = Array.isArray(summary.agencies) ? summary.agencies : [];
+    let text = "";
+    let warn = false;
+    if (mode === "selected") {
+      text = agencies.length ? agencies.map((s) => agencyNames[s] || s).join(", ") : "No Agency Streams Yet";
+      warn = !agencies.length;
+    } else if (mode === "true") {
+      text = summary.globalOn ? "Global Stream Set" : "Global Stream Not Set";
+      warn = !summary.globalOn && !agencies.length;
+      if (agencies.length) text += " · " + agencies.length + (agencies.length === 1 ? " Agency Override" : " Agency Overrides");
+    }
+    statusEl.textContent = text;
+    statusEl.classList.toggle("is-warning", warn);
+  }
+
+  function summaryFromView() {
+    const configs = view.configs || {};
+    summary = {
+      mode: view.mode || currentMode(),
+      globalOn: !!view.globalConfigured,
+      agencies: Object.keys(configs)
+        .filter((k) => k.indexOf("agency:") === 0 && isLive(configs[k]))
+        .map((k) => k.slice("agency:".length))
+        .sort(),
+    };
+    renderStatus();
+  }
+
+  function paintMode(mode) {
+    section.setAttribute("data-mode", mode);
+    [].forEach.call(modeGroup.querySelectorAll("[data-video-stream-mode-value]"), (btn) => {
+      const on = btn.getAttribute("data-video-stream-mode-value") === mode;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-checked", on ? "true" : "false");
+      btn.tabIndex = on ? 0 : -1;
+    });
+    configureRow.hidden = mode === "false";
+    renderStatus();
+  }
+
+  let modeSaving = false;
+  async function setMode(mode) {
+    const prev = currentMode();
+    if (mode === prev || modeSaving) return;
+    modeSaving = true;
+    paintMode(mode);
+    try {
+      await api("PUT", "/api/setup-my-device/video-stream/admin/mode", { mode });
+    } catch (err) {
+      paintMode(prev);
+      if (!configureRow.hidden) {
+        statusEl.textContent = err.message;
+        statusEl.classList.add("is-warning");
+      } else {
+        window.alert(err.message);
+      }
+    } finally {
+      modeSaving = false;
+    }
+  }
+
+  modeGroup.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest && e.target.closest("[data-video-stream-mode-value]");
+    if (!btn || btn.disabled) return;
+    e.preventDefault();
+    setMode(btn.getAttribute("data-video-stream-mode-value"));
+  });
+  // Arrow keys move between Off / Selected / All (radio group), like the client rows.
+  modeGroup.addEventListener("keydown", (e) => {
+    const btn = e.target && e.target.closest && e.target.closest("[data-video-stream-mode-value]");
+    if (!btn) return;
+    const dir = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!dir) return;
+    const btns = [].slice.call(modeGroup.querySelectorAll("[data-video-stream-mode-value]"));
+    const idx = btns.indexOf(btn);
+    if (idx < 0) return;
+    e.preventDefault();
+    const next = btns[(idx + dir + btns.length) % btns.length];
+    next.focus();
+    next.click();
+  });
+  renderStatus();
 
   function fillForm() {
     const scope = scopeSel.value;
     const cfg = view.configs[scope] || null;
     const isAgency = scope.indexOf("agency:") === 0;
-    enabledEl.checked = cfg ? !!cfg.enabled : false;
+    const selectedMode = currentMode() === "selected";
+    // A new stream starts switched on: picking Selected / All already said who should see it.
+    enabledEl.checked = cfg ? !!cfg.enabled : true;
     protocolEl.value = (cfg && cfg.protocol) || "rtsp";
     addressEl.value = (cfg && cfg.address) || "";
     portEl.value = cfg && cfg.port ? String(cfg.port) : "";
@@ -117,7 +223,10 @@
     clearEl.checked = false;
     clearRow.style.display = cfg && cfg.hasPassword ? "" : "none";
     useGlobalBtn.style.display = isAgency && cfg ? "" : "none";
-    if (isAgency && !cfg) {
+    useGlobalBtn.textContent = selectedMode ? "Remove Stream" : "Use Global";
+    if (selectedMode) {
+      scopeNote.textContent = cfg ? "" : "Not Set";
+    } else if (isAgency && !cfg) {
       scopeNote.textContent = view.globalConfigured ? "Using Global" : "Not Set";
     } else if (isAgency) {
       scopeNote.textContent = "Overrides Global";
@@ -130,16 +239,18 @@
   async function loadView(keepScope) {
     view = await api("GET", "/api/setup-my-device/video-stream/admin");
     const prev = keepScope || scopeSel.value;
+    // Selected: agencies only (the global stream doesn't apply). All: Global first, then agencies.
+    const scopes = (view.scopes || []).filter((s) => currentMode() !== "selected" || s.scope !== "global");
     scopeSel.textContent = "";
-    (view.scopes || []).forEach((s) => {
+    scopes.forEach((s) => {
       const o = document.createElement("option");
       o.value = s.scope;
-      o.textContent = s.label;
+      o.textContent = s.label + (isLive(view.configs[s.scope]) ? " (On)" : "");
       scopeSel.appendChild(o);
     });
-    if (prev && (view.scopes || []).some((s) => s.scope === prev)) scopeSel.value = prev;
+    if (prev && scopes.some((s) => s.scope === prev)) scopeSel.value = prev;
     fillForm();
-    updateStatus();
+    summaryFromView();
   }
 
   cfgBtn.addEventListener("click", async () => {
@@ -147,7 +258,7 @@
     setMsg(cfgMsg, "Loading…", true);
     try {
       await loadView();
-      if (!view.scopes || !view.scopes.length) setMsg(cfgMsg, "No agencies to configure.", false);
+      if (!scopeSel.options.length) setMsg(cfgMsg, "No agencies to configure.", false);
     } catch (err) {
       setMsg(cfgMsg, err.message, false);
     }
@@ -191,7 +302,7 @@
     try {
       await api("DELETE", "/api/setup-my-device/video-stream/admin", { scope });
       await loadView(scope);
-      setMsg(cfgMsg, "Using Global.", true);
+      setMsg(cfgMsg, currentMode() === "selected" ? "Removed." : "Using Global.", true);
     } catch (err) {
       setMsg(cfgMsg, err.message, false);
     } finally {

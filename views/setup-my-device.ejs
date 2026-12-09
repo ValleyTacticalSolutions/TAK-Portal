@@ -437,8 +437,8 @@
       <section class="iosStep" id="videoStreamStep">
         <h3 class="iosStepHeading">Step 5: Video Streaming (ICU)</h3>
         <button type="button" class="btn tile" id="videoStreamQrBtn">
-          <span class="title">Scan Video Stream QR</span>
-          <span class="desc">Scan with the ICU plugin to fill in the stream server.</span>
+          <span class="title">Open In App or Scan Video Stream QR</span>
+          <span class="desc">Opens or scans in the ICU plugin to fill in the stream server.</span>
         </button>
       </section>
       <% } %>
@@ -1556,13 +1556,16 @@
       <div class="videoStreamQrLayout">
         <div class="videoStreamQrCol">
           <img id="videoStreamQrImg" class="videoStreamQrImg" alt="Video Stream QR Code" />
-          <button class="btn" type="button" id="videoStreamQrCopyBtn" disabled>Copy URL</button>
+          <div class="videoStreamQrActions">
+            <button class="btn success btnOpenInApp" type="button" id="videoStreamQrOpenBtn" disabled>Open In App</button>
+            <button class="btn" type="button" id="videoStreamQrCopyBtn" disabled>Copy URL</button>
+          </div>
         </div>
         <div class="videoStreamQrInfo">
           <h3>How to Scan</h3>
           <ol>
-            <li>In ATAK, open the ICU plugin settings.</li>
-            <li>Tap Scan QR and scan this code.</li>
+            <li>On the phone with ICU, tap Open In App.</li>
+            <li>Or in ATAK, open the ICU plugin settings, tap Scan QR and scan this code.</li>
           </ol>
           <div class="chips" id="videoStreamQrDetails"></div>
           <div id="videoStreamQrMsg" class="msg"></div>

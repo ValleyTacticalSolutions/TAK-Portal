@@ -136,6 +136,42 @@ async function call(method, p, req) {
     assert.strictEqual(svc.isAvailableFor(off, { agencySuffix: "" }), false);
   });
 
+  await check("Off / Selected / All: Off hides every stream, Selected ignores global, All falls back to global", () => {
+    const store = (mode) => ({
+      [svc.SETTINGS_KEY]: {
+        mode,
+        global: entry({ address: "global.example.org" }),
+        agencies: { hog: entry({ address: "hog.example.org" }) },
+      },
+    });
+    for (const sfx of ["hog", "mom", ""]) assert.strictEqual(svc.resolveEntryFor(store("false"), { agencySuffix: sfx }), null);
+    assert.strictEqual(svc.resolveEntryFor(store("selected"), { agencySuffix: "hog" }).address, "hog.example.org");
+    assert.strictEqual(svc.resolveEntryFor(store("selected"), { agencySuffix: "mom" }), null, "Selected: no global fallback");
+    assert.strictEqual(svc.resolveEntryFor(store("selected"), { agencySuffix: "" }), null);
+    assert.strictEqual(svc.resolveEntryFor(store("true"), { agencySuffix: "hog" }).address, "hog.example.org");
+    assert.strictEqual(svc.resolveEntryFor(store("true"), { agencySuffix: "mom" }).address, "global.example.org");
+    // Saved before the mode existed: derived from the streams.
+    assert.strictEqual(svc.readStore({ [svc.SETTINGS_KEY]: { global: entry({}) } }).mode, "true");
+    assert.strictEqual(svc.readStore({ [svc.SETTINGS_KEY]: { agencies: { hog: entry({}) } } }).mode, "selected");
+    assert.strictEqual(svc.readStore({}).mode, "false");
+    assert.deepStrictEqual(svc.summaryOf(store("selected")), { mode: "selected", globalOn: true, agencies: ["hog"] });
+
+    useMemorySettings({ [svc.SETTINGS_KEY]: { global: entry({}) } });
+    try {
+      assert.throws(() => svc.saveMode(settingsSvc, "maybe"), /Off, Selected or All/);
+      svc.saveScope(settingsSvc, "agency:hog", { enabled: true, address: "hog.example.org" });
+      assert.ok(!("mode" in mem[svc.SETTINGS_KEY]), "a derived mode is not pinned by a stream save");
+      assert.strictEqual(svc.saveMode(settingsSvc, "false"), "false");
+      assert.strictEqual(mem[svc.SETTINGS_KEY].mode, "false");
+      assert.ok(mem[svc.SETTINGS_KEY].global && mem[svc.SETTINGS_KEY].agencies.hog, "mode change keeps the streams");
+      svc.saveScope(settingsSvc, "agency:mom", { enabled: true, address: "mom.example.org" });
+      assert.strictEqual(mem[svc.SETTINGS_KEY].mode, "false", "an explicit mode survives stream saves");
+      assert.strictEqual(svc.isAvailableFor(mem, { agencySuffix: "hog" }), false);
+    } finally {
+      restoreSettings();
+    }
+  });
+
   await check("password is stored encrypted, kept on blank save, cleared on request, never masked out", () => {
     useMemorySettings({});
     try {
@@ -207,6 +243,19 @@ async function call(method, p, req) {
       r = await call("put", "/video-stream/admin", { authentikUser: agencyAdmin, body: { scope: "agency:hog", enabled: true, address: "http://bad" } });
       assert.strictEqual(r.statusCode, 400);
 
+      // Off / Selected / All is global-admin only.
+      r = await call("put", "/video-stream/admin/mode", { authentikUser: agencyAdmin, body: { mode: "true" } });
+      assert.strictEqual(r.statusCode, 403, "agency admin can't change the mode");
+      r = await call("put", "/video-stream/admin/mode", { authentikUser: standard, body: { mode: "true" } });
+      assert.strictEqual(r.statusCode, 403);
+      r = await call("put", "/video-stream/admin/mode", { authentikUser: { username: "dumbledore", isGlobalAdmin: true }, body: { mode: "nope" } });
+      assert.strictEqual(r.statusCode, 400);
+      r = await call("put", "/video-stream/admin/mode", { authentikUser: { username: "dumbledore", isGlobalAdmin: true }, body: { mode: "selected" } });
+      assert.strictEqual(r.statusCode, 200, JSON.stringify(r.body));
+      assert.strictEqual(mem[svc.SETTINGS_KEY].mode, "selected");
+      r = await call("get", "/video-stream/admin", { authentikUser: agencyAdmin });
+      assert.strictEqual(r.body.mode, "selected");
+
       // User side (portal login on): hog user gets the hog stream; mom user gets nothing (no global).
       mem.PORTAL_AUTH_ENABLED = "true";
       let localUser = { username: "hpotterhog", is_active: true, attributes: { agency: "hog" } };
@@ -230,6 +279,7 @@ async function call(method, p, req) {
 
       // Portal login off: the bootstrap visitor gets the global stream without a directory account.
       mem.PORTAL_AUTH_ENABLED = "false";
+      mem[svc.SETTINGS_KEY].mode = "true";
       usersSvc.getLocalUserForAuth = async () => null;
       r = await call("get", "/video-stream", { authentikUser: { username: "bootstrap", isGlobalAdmin: true } });
       assert.strictEqual(r.statusCode, 404, "no global stream yet");
@@ -275,6 +325,9 @@ async function call(method, p, req) {
     assert.match(view, /if \(videoStreamUi\.available\) \{ %>\s*<section class="iosStep" id="videoStreamStep">/);
     assert.ok(view.includes('id="videoStreamQrBtn"'));
     assert.ok(view.includes('id="videoStreamQrCopyBtn"'), "Copy URL button");
+    // Justin, Dec 9: tile reads "Open In App or Scan Video Stream QR" and the modal has Open In App.
+    assert.ok(view.includes('<span class="title">Open In App or Scan Video Stream QR</span>'));
+    assert.ok(view.includes('<button class="btn success btnOpenInApp" type="button" id="videoStreamQrOpenBtn" disabled>Open In App</button>'));
     assert.ok(view.includes('<script src="/setup-video-stream.js"></script>'));
     // Configuring moved to Settings > Supported TAK Clients (Justin, Dec 9).
     assert.ok(!view.includes("canConfigure"), "no admin flag on Setup My Device");
@@ -285,20 +338,35 @@ async function call(method, p, req) {
     const js = fs.readFileSync(path.join(root, "public", "setup-video-stream.js"), "utf8");
     assert.ok(js.includes("/api/setup-my-device/video-stream"), "QR is fetched on click");
     assert.ok(!js.includes("/video-stream/admin"), "user script has no admin calls");
+    assert.match(js, /qrOpen\.addEventListener\("click", \(\) => \{\s*if \(!streamUrl\) return;\s*window\.location\.href = streamUrl;/, "Open In App opens the stream link");
+    assert.match(js, /qrOpen\.disabled = !streamUrl/);
     const css = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
     assert.match(css, /@media \(max-width: 640px\) \{\s*\.videoStreamQrLayout \{\s*flex-wrap: wrap;/);
   });
 
   await check("Settings > Supported TAK Clients: Video Streaming / ICU after TAK Beacon in Android, with its own modal", () => {
     const view = fs.readFileSync(path.join(root, "views", "settings.ejs"), "utf8");
+    const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
     const android = view.indexOf('<h3 class="settings-allowed-client-platform">Android</h3>');
     const web = view.indexOf('<h3 class="settings-allowed-client-platform">Web Browser</h3>');
     const order = view.indexOf('data-allowed-client-order-input="android"');
     const section = view.indexOf("data-video-stream-section");
     assert.ok(android > 0 && section > order && section < web, "section sits in the Android block, below its client rows");
     assert.ok(view.indexOf('<div class="settings-auto-create-section" data-allowed-client-section-group="web">') > section);
-    assert.match(view, /<h4 class="settings-video-stream-heading">Video Streaming \/ ICU<\/h4>/);
-    assert.ok(view.includes('id="videoStreamSettingsOpenBtn">Configure Streams</button>'));
+    // Off / Selected / All on the Video Streaming / ICU row, Configure Streams under it only when on (Justin, Dec 9).
+    const sectionHtml = view.slice(section, view.indexOf('id="videoStreamSummaryJson"'));
+    assert.ok(sectionHtml.includes('<span class="settings-label"><span>Video Streaming / ICU</span></span>'));
+    assert.ok(sectionHtml.includes('aria-label="Video Streaming / ICU Availability"'));
+    assert.ok(sectionHtml.includes('[["false", "Off", "is-off-opt"], ["selected", "Selected", "is-selected-opt"], ["true", "All", "is-all-opt"]]'));
+    assert.ok(sectionHtml.includes('data-video-stream-mode-value="<%= opt[0] %>"'));
+    assert.ok(!sectionHtml.includes("data-client-mode-value"), "not wired to the client-row handler");
+    const toggleAt = sectionHtml.indexOf("data-video-stream-mode\n");
+    const configureAt = sectionHtml.indexOf("data-video-stream-configure");
+    assert.ok(toggleAt > 0 && configureAt > toggleAt, "Configure Streams sits under the toggle");
+    assert.ok(sectionHtml.includes('data-video-stream-configure<% if (vsMode === "false") { %> hidden<% } %>>'), "hidden while Off");
+    assert.ok(sectionHtml.includes('id="videoStreamSettingsOpenBtn">Configure Streams</button>'));
+    assert.ok(!view.includes("settings-video-stream-heading"), "old heading + summary row is gone");
+    assert.match(server, /videoStreamSummary: \(\(\) => \{\s*try \{\s*return require\("\.\/services\/videoStreamQr\.service"\)\.summaryOf\(settings\);/);
     // Own modal, outside the settings form (no nested forms), stacked above the settings modal.
     const formEnd = view.indexOf("</form>", view.indexOf('<form id="settingsForm"'));
     const overlay = view.indexOf('id="videoStreamConfigOverlay"');
@@ -311,11 +379,17 @@ async function call(method, p, req) {
     assert.ok(js.includes('$("videoStreamSettingsOpenBtn")'));
     assert.ok(js.includes('"/api/setup-my-device/video-stream/admin"'));
     assert.ok(js.includes("stopImmediatePropagation"), "Escape closes only the stream modal");
+    assert.ok(js.includes('"/api/setup-my-device/video-stream/admin/mode"'), "toggle saves the mode");
+    assert.match(js, /configureRow\.hidden = mode === "false";/, "Configure Streams shows only for Selected / All");
+    assert.match(js, /currentMode\(\) !== "selected" \|\| s\.scope !== "global"/, "Selected hides Global in the modal");
     const css = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
     assert.match(css, /\.videoStreamSettingsOverlay \{\s*z-index: 1300;/);
     assert.match(css, /\.settings-modal-overlay \{\s*z-index: 1200;/);
     assert.match(css, /\.videoStreamConfigGrid \{\s*grid-template-columns: 1fr;/);
-    assert.match(css, /\.settings-video-stream-row \.btn \{\s*flex: 1 1 100%;/);
+    assert.match(css, /\.settings-video-stream-configure\[hidden\] \{\s*display: none;/);
+    assert.match(css, /\.settings-video-stream-row \.settings-client-mode \{\s*flex: 1 1 100%;/, "toggle goes full width on phones");
+    assert.match(css, /\.settings-video-stream-configure \.btn \{\s*flex: 1 1 100%;\s*min-height: 44px;/);
+    assert.match(css, /\.videoStreamQrActions \.btn \{[^}]*min-height: 44px;/);
   });
 
   if (failures) {

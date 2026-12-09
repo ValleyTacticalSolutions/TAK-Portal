@@ -78,6 +78,7 @@
   const qrBtn = $("videoStreamQrBtn");
   const qrImg = $("videoStreamQrImg");
   const qrCopy = $("videoStreamQrCopyBtn");
+  const qrOpen = $("videoStreamQrOpenBtn");
   const qrMsg = $("videoStreamQrMsg");
   const qrDetails = $("videoStreamQrDetails");
   let streamUrl = "";
@@ -87,6 +88,7 @@
     qrBtn.addEventListener("click", async () => {
       streamUrl = "";
       qrCopy.disabled = true;
+      if (qrOpen) qrOpen.disabled = true;
       qrImg.removeAttribute("src");
       qrDetails.textContent = "";
       setMsg(qrMsg, "Loading…", true);
@@ -96,6 +98,7 @@
         streamUrl = data.url || "";
         qrImg.src = data.qrCode || "";
         qrCopy.disabled = !streamUrl;
+        if (qrOpen) qrOpen.disabled = !streamUrl;
         const chips = [String(data.protocol || "").toUpperCase(), data.address, data.port ? "Port " + data.port : ""];
         chips.filter(Boolean).forEach((t) => {
           const c = document.createElement("span");
@@ -108,6 +111,13 @@
         setMsg(qrMsg, err.message, false);
       }
     });
+    // Open In App: hand the stream link to the phone, which opens it in the app registered for it.
+    if (qrOpen) {
+      qrOpen.addEventListener("click", () => {
+        if (!streamUrl) return;
+        window.location.href = streamUrl;
+      });
+    }
     qrCopy.addEventListener("click", async () => {
       if (!streamUrl) return;
       await copyText(streamUrl);

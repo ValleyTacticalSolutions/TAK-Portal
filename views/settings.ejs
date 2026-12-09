@@ -3954,30 +3954,38 @@
             <input type="hidden" name="settings[ALLOWED_CLIENT_RECOMMENDED_ANDROID]" value="<%= recommendedAndroid %>" data-allowed-client-recommended-input="android" />
             <input type="hidden" name="settings[ALLOWED_CLIENT_ORDER_ANDROID]" value="<%= androidOrder.join(',') %>" data-allowed-client-order-input="android" />
             <%
-              // ICU video stream QR (#251): summary only; streams are edited in their own modal.
-              let videoStreamStore = (settings && settings.VIDEO_STREAM_QR) || null;
-              if (typeof videoStreamStore === "string") {
-                try { videoStreamStore = JSON.parse(videoStreamStore); } catch (_) { videoStreamStore = null; }
-              }
-              if (!videoStreamStore || typeof videoStreamStore !== "object") videoStreamStore = {};
-              const videoStreamGlobalOn = !!(videoStreamStore.global && videoStreamStore.global.enabled && videoStreamStore.global.address);
-              const videoStreamAgencyCount = (videoStreamStore.agencies && typeof videoStreamStore.agencies === "object")
-                ? Object.keys(videoStreamStore.agencies).length
-                : 0;
-              const videoStreamSummary = [
-                videoStreamGlobalOn ? "Global On" : "Global Off",
-                videoStreamAgencyCount ? videoStreamAgencyCount + (videoStreamAgencyCount === 1 ? " Agency" : " Agencies") : "",
-              ].filter(Boolean).join(" · ");
+              // ICU video stream QR (#251): Off / Selected / All here; streams are edited in their own modal.
+              const vsSummary = (typeof videoStreamSummary !== "undefined" && videoStreamSummary && typeof videoStreamSummary === "object")
+                ? videoStreamSummary
+                : { mode: "false", globalOn: false, agencies: [] };
+              const vsMode = ["false", "selected", "true"].includes(vsSummary.mode) ? vsSummary.mode : "false";
             %>
-            <div class="settings-video-stream-section" data-video-stream-section>
-              <h4 class="settings-video-stream-heading">Video Streaming / ICU</h4>
+            <div class="settings-video-stream-section" data-video-stream-section data-mode="<%= vsMode %>">
               <div class="settings-field settings-video-stream-row">
-                <span class="settings-label">
-                  <span>ICU Video Stream QR</span>
-                  <span class="settings-help settings-video-stream-status" id="videoStreamSettingsStatus"><%= videoStreamSummary %></span>
-                </span>
+                <span class="settings-label"><span>Video Streaming / ICU</span></span>
+                <div
+                  class="segmented settings-client-mode"
+                  role="radiogroup"
+                  aria-label="Video Streaming / ICU Availability"
+                  data-video-stream-mode
+                >
+                  <% [["false", "Off", "is-off-opt"], ["selected", "Selected", "is-selected-opt"], ["true", "All", "is-all-opt"]].forEach(function (opt) { %>
+                    <button
+                      type="button"
+                      role="radio"
+                      class="segBtn settings-client-mode-btn <%= opt[2] %><%= vsMode === opt[0] ? ' active' : '' %>"
+                      data-video-stream-mode-value="<%= opt[0] %>"
+                      aria-checked="<%= vsMode === opt[0] ? 'true' : 'false' %>"
+                      tabindex="<%= vsMode === opt[0] ? '0' : '-1' %>"
+                    ><%= opt[1] %></button>
+                  <% }); %>
+                </div>
+              </div>
+              <div class="settings-video-stream-configure" data-video-stream-configure<% if (vsMode === "false") { %> hidden<% } %>>
+                <span class="settings-help settings-video-stream-status" id="videoStreamSettingsStatus" aria-live="polite"></span>
                 <button type="button" class="btn" id="videoStreamSettingsOpenBtn">Configure Streams</button>
               </div>
+              <script type="application/json" id="videoStreamSummaryJson"><%- JSON.stringify(vsSummary).replace(/</g, "\\u003c") %></script>
             </div>
           </div>
 

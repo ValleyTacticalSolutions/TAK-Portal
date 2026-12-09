@@ -2071,6 +2071,14 @@ app.get("/settings", requirePermission("page.settings"), (req, res) => {
   defaultAgencyTypes: agencyTypesSvc.DEFAULT_AGENCY_TYPES,
   configurableAgencyTypes: agencyTypesSvc.getConfigurableAgencyTypes(settings),
   atakApk: atakApkSvc.getApkInfo(),
+  // Supported TAK Clients → Video Streaming / ICU Off / Selected / All (#251).
+  videoStreamSummary: (() => {
+    try {
+      return require("./services/videoStreamQr.service").summaryOf(settings);
+    } catch (_) {
+      return { mode: "false", globalOn: false, agencies: [] };
+    }
+  })(),
   // Supported TAK Clients → Selected Agencies picker (inactive ones too, so saved picks stay visible).
   clientAgencies: (() => {
     try {

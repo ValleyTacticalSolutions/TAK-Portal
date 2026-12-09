@@ -16,14 +16,21 @@
  * Path and stream name are never included: one shared QR sets up many phones,
  * and each phone keeps its own unique path/name.
  *
+ * Availability mode (Off / Selected / All in Settings > Supported TAK Clients):
+ *   "false"    nobody sees the QR
+ *   "selected" only agencies with their own stream (the global one is ignored)
+ *   "true"     every agency: its own stream, else the global one
+ * A store saved before the mode existed derives it (global on → All, any agency → Selected).
+ *
  * Stored in settings.json under VIDEO_STREAM_QR:
- *   { global: Entry|null, agencies: { <suffix>: Entry } }
+ *   { mode, global: Entry|null, agencies: { <suffix>: Entry } }
  *   Entry = { enabled, protocol, address, port, username, passwordEnc }
  * The password is encrypted with cryptoSecrets and never sent back to the admin form.
  */
 
 const SETTINGS_KEY = "VIDEO_STREAM_QR";
 const PROTOCOLS = ["rtsp", "rtmp", "srt"];
+const MODES = ["false", "selected", "true"];
 const MAX_USERNAME = 128;
 const MAX_PASSWORD = 256;
 const HOSTNAME_RE = /^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/;
@@ -61,7 +68,7 @@ function readStore(settings) {
       raw = null;
     }
   }
-  const out = { global: null, agencies: {} };
+  const out = { mode: "false", modeSet: false, global: null, agencies: {} };
   if (!raw || typeof raw !== "object") return out;
   out.global = normalizeEntry(raw.global);
   if (raw.agencies && typeof raw.agencies === "object" && !Array.isArray(raw.agencies)) {
@@ -71,7 +78,17 @@ function readStore(settings) {
       if (sfx && entry) out.agencies[sfx] = entry;
     }
   }
+  const mode = raw.mode == null ? "" : String(raw.mode).trim().toLowerCase();
+  if (MODES.includes(mode)) {
+    out.mode = mode;
+    out.modeSet = true;
+  } else if (isLive(out.global)) out.mode = "true";
+  else if (Object.values(out.agencies).some(isLive)) out.mode = "selected";
   return out;
+}
+
+function isLive(entry) {
+  return !!(entry && entry.enabled && entry.address);
 }
 
 function isIpv6(address) {
@@ -148,15 +165,17 @@ function decryptPassword(entry) {
 }
 
 /**
- * Entry that applies to a viewer: their home agency's entry if one exists,
- * otherwise the global one. Null when none applies, it is off, or has no address.
+ * Entry that applies to a viewer, by mode: Off → none; Selected → their home
+ * agency's entry only; All → their agency's entry if one exists, else the global one.
+ * Null when none applies, it is off, or has no address.
  */
 function resolveEntryFor(settings, viewer) {
   const store = readStore(settings);
+  if (store.mode === "false") return null;
   const sfx = normalizeSuffix(viewer && viewer.agencySuffix);
-  const entry = sfx && store.agencies[sfx] ? store.agencies[sfx] : store.global;
-  if (!entry || !entry.enabled || !entry.address) return null;
-  return entry;
+  const own = sfx ? store.agencies[sfx] : null;
+  const entry = own || (store.mode === "true" ? store.global : null);
+  return isLive(entry) ? entry : null;
 }
 
 function isAvailableFor(settings, viewer) {
@@ -230,7 +249,28 @@ function adminViewFor(settings, authUser, agencies) {
     if (s.scope === "global") configs.global = maskEntry(store.global);
     else configs[s.scope] = maskEntry(store.agencies[s.scope.slice("agency:".length)] || null);
   }
-  return { scopes, configs, globalConfigured: !!(store.global && store.global.enabled && store.global.address) };
+  return { mode: store.mode, scopes, configs, globalConfigured: isLive(store.global) };
+}
+
+/** Off / Selected / All summary for the Settings row: { mode, globalOn, agencies: [suffix] }. */
+function summaryOf(settings) {
+  const store = readStore(settings);
+  return {
+    mode: store.mode,
+    globalOn: isLive(store.global),
+    agencies: Object.keys(store.agencies).filter((k) => isLive(store.agencies[k])).sort(),
+  };
+}
+
+/** Save the Off / Selected / All mode. Throws on an unknown mode. */
+function saveMode(settingsSvc, mode) {
+  const m = String(mode == null ? "" : mode).trim().toLowerCase();
+  if (!MODES.includes(m)) throw new Error("Mode must be Off, Selected or All.");
+  const store = readStore(settingsSvc.getSettings() || {});
+  store.mode = m;
+  store.modeSet = true;
+  writeStore(settingsSvc, store);
+  return m;
 }
 
 function scopeSuffix(scope) {
@@ -238,9 +278,12 @@ function scopeSuffix(scope) {
   return s.startsWith("agency:") ? normalizeSuffix(s.slice("agency:".length)) : "";
 }
 
+// A derived mode (store saved before the mode existed) is not written, so it keeps following the streams.
 function writeStore(settingsSvc, store) {
   const current = settingsSvc.getSettings() || {};
-  settingsSvc.saveSettings({ ...current, [SETTINGS_KEY]: store });
+  const { mode, modeSet, ...rest } = store;
+  const out = modeSet ? { mode, ...rest } : rest;
+  settingsSvc.saveSettings({ ...current, [SETTINGS_KEY]: out });
 }
 
 /**
@@ -325,7 +368,10 @@ function cascadeAgencyDelete(suffix) {
 module.exports = {
   SETTINGS_KEY,
   PROTOCOLS,
+  MODES,
   readStore,
+  summaryOf,
+  saveMode,
   buildStreamUrl,
   resolveEntryFor,
   resolveStreamFor,
