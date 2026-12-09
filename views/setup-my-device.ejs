@@ -27,8 +27,8 @@
     }
     // ICU video stream QR (#251): available = the user's agency or global has one.
     const videoStreamUi = (typeof videoStream !== "undefined" && videoStream && typeof videoStream === "object")
-      ? { available: !!videoStream.available, canConfigure: !!videoStream.canConfigure }
-      : { available: false, canConfigure: false };
+      ? { available: !!videoStream.available }
+      : { available: false };
     function settingOn(key, defaultOn) {
       const raw = String((settings && settings[key]) || "").trim().toLowerCase();
       if (raw === "true") return true;
@@ -433,23 +433,13 @@
         </a>
       </section>
 
-      <% if (videoStreamUi.available || videoStreamUi.canConfigure) { %>
+      <% if (videoStreamUi.available) { %>
       <section class="iosStep" id="videoStreamStep">
         <h3 class="iosStepHeading">Step 5: Video Streaming (ICU)</h3>
-        <div class="<%= (videoStreamUi.available && videoStreamUi.canConfigure) ? 'grid2' : '' %>">
-          <% if (videoStreamUi.available) { %>
-          <button type="button" class="btn tile" id="videoStreamQrBtn">
-            <span class="title">Scan Video Stream QR</span>
-            <span class="desc">Scan with the ICU plugin to fill in the stream server.</span>
-          </button>
-          <% } %>
-          <% if (videoStreamUi.canConfigure) { %>
-          <button type="button" class="btn tile" id="videoStreamConfigBtn">
-            <span class="title">Configure Video Stream</span>
-            <span class="desc">Admins: set the stream server users get.</span>
-          </button>
-          <% } %>
-        </div>
+        <button type="button" class="btn tile" id="videoStreamQrBtn">
+          <span class="title">Scan Video Stream QR</span>
+          <span class="desc">Scan with the ICU plugin to fill in the stream server.</span>
+        </button>
       </section>
       <% } %>
     </div>
@@ -1582,70 +1572,6 @@
   </div>
 </div>
 <% } %>
-
-<% if (videoStreamUi.canConfigure) { %>
-<!-- Video Stream Config Modal (admins, #251) -->
-<div class="modalOverlay" id="videoStreamConfigOverlay" style="display:none;">
-  <div class="modal videoStreamConfigModal" role="dialog" aria-modal="true" aria-labelledby="videoStreamConfigTitle">
-    <div class="modalHeader">
-      <h2 id="videoStreamConfigTitle" style="margin:0;">Configure Video Stream</h2>
-      <button class="btn" id="videoStreamConfigCloseBtn" type="button">Close</button>
-    </div>
-    <div class="modalBody">
-      <form id="videoStreamConfigForm" class="videoStreamConfigForm" autocomplete="off">
-        <label for="videoStreamScope">Applies To</label>
-        <select id="videoStreamScope" name="scope"></select>
-        <small id="videoStreamScopeNote" class="muted"></small>
-
-        <label class="videoStreamToggle">
-          <input type="checkbox" id="videoStreamEnabled" name="enabled" />
-          <span>Show Video Stream QR</span>
-        </label>
-
-        <div class="videoStreamConfigGrid">
-          <div>
-            <label for="videoStreamProtocol">Protocol</label>
-            <select id="videoStreamProtocol" name="protocol">
-              <option value="rtsp">RTSP</option>
-              <option value="rtmp">RTMP</option>
-              <option value="srt">SRT</option>
-            </select>
-          </div>
-          <div>
-            <label for="videoStreamPort">Port</label>
-            <input id="videoStreamPort" name="port" inputmode="numeric" placeholder="8554" />
-          </div>
-        </div>
-
-        <label for="videoStreamAddress">Server Address</label>
-        <input id="videoStreamAddress" name="address" placeholder="video.example.org" />
-
-        <div class="videoStreamConfigGrid">
-          <div>
-            <label for="videoStreamUsername">Username</label>
-            <input id="videoStreamUsername" name="username" autocomplete="off" />
-          </div>
-          <div>
-            <label for="videoStreamPassword">Password</label>
-            <input id="videoStreamPassword" name="password" type="password" autocomplete="new-password" />
-          </div>
-        </div>
-        <label class="videoStreamToggle" id="videoStreamClearPasswordRow" style="display:none;">
-          <input type="checkbox" id="videoStreamClearPassword" />
-          <span>Remove Saved Password</span>
-        </label>
-
-        <div class="modalStickyFooter videoStreamConfigFooter row">
-          <span id="videoStreamConfigMsg" class="msg"></span>
-          <button class="btn" id="videoStreamUseGlobalBtn" type="button" style="display:none;">Use Global</button>
-          <button class="btn success" id="videoStreamSaveBtn" type="submit">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-<% } %>
-
-<% if (videoStreamUi.available || videoStreamUi.canConfigure) { %>
+<% if (videoStreamUi.available) { %>
 <script src="/setup-video-stream.js"></script>
 <% } %>

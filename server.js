@@ -1487,9 +1487,9 @@ app.get("/setup-my-device", async (req, res) => {
     console.warn("[setup-my-device] client visibility failed:", err?.message || err);
     clientVisibility = [];
   }
-  // ICU video stream QR (#251): shown when the user's agency (or global) has one;
-  // admins also get the Configure button. The URL itself is fetched on click.
-  let videoStream = { available: false, canConfigure: false };
+  // ICU video stream QR (#251): shown when the user's agency (or global) has one.
+  // Admins configure it in Settings > Supported TAK Clients. The URL is fetched on click.
+  let videoStream = { available: false };
   try {
     const videoStreamSvc = require("./services/videoStreamQr.service");
     const localUserForStream =
@@ -1499,7 +1499,6 @@ app.get("/setup-my-device", async (req, res) => {
         settingsSvc.getSettings() || {},
         clientVisibilitySvc.viewerFor(user, localUserForStream)
       ),
-      canConfigure: !!(user && (user.isGlobalAdmin || user.isAgencyAdmin)),
     };
   } catch (err) {
     console.warn("[setup-my-device] video stream check failed:", err?.message || err);

@@ -4405,9 +4405,46 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
 }
 
 /* Setup My Device: ICU video stream QR (#251) */
-#videoStreamStep .grid2 > .btn,
-#videoStreamStep > div > .btn {
+#videoStreamStep > .btn {
     min-width: 0;
+    width: 100%;
+}
+
+/* Settings > Supported TAK Clients > Android: Video Streaming / ICU (#251) */
+.settings-video-stream-section {
+    margin-top: 0.75rem;
+}
+
+.settings-video-stream-heading {
+    margin: 0 0 0.4rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.settings-video-stream-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+}
+
+.settings-video-stream-row .settings-label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.settings-video-stream-status {
+    margin: 0;
+}
+
+/* Opens over the Supported TAK Clients modal (settings modals sit at 1200). */
+.videoStreamSettingsOverlay {
+    z-index: 1300;
 }
 
 .videoStreamQrModal {
@@ -4518,5 +4555,10 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
 
     .videoStreamConfigFooter .btn {
         flex: 1 1 100%;
+    }
+
+    .settings-video-stream-row .btn {
+        flex: 1 1 100%;
+        min-height: 44px;
     }
 }

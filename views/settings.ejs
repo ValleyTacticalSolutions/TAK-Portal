@@ -3953,6 +3953,32 @@
             }); %>
             <input type="hidden" name="settings[ALLOWED_CLIENT_RECOMMENDED_ANDROID]" value="<%= recommendedAndroid %>" data-allowed-client-recommended-input="android" />
             <input type="hidden" name="settings[ALLOWED_CLIENT_ORDER_ANDROID]" value="<%= androidOrder.join(',') %>" data-allowed-client-order-input="android" />
+            <%
+              // ICU video stream QR (#251): summary only; streams are edited in their own modal.
+              let videoStreamStore = (settings && settings.VIDEO_STREAM_QR) || null;
+              if (typeof videoStreamStore === "string") {
+                try { videoStreamStore = JSON.parse(videoStreamStore); } catch (_) { videoStreamStore = null; }
+              }
+              if (!videoStreamStore || typeof videoStreamStore !== "object") videoStreamStore = {};
+              const videoStreamGlobalOn = !!(videoStreamStore.global && videoStreamStore.global.enabled && videoStreamStore.global.address);
+              const videoStreamAgencyCount = (videoStreamStore.agencies && typeof videoStreamStore.agencies === "object")
+                ? Object.keys(videoStreamStore.agencies).length
+                : 0;
+              const videoStreamSummary = [
+                videoStreamGlobalOn ? "Global On" : "Global Off",
+                videoStreamAgencyCount ? videoStreamAgencyCount + (videoStreamAgencyCount === 1 ? " Agency" : " Agencies") : "",
+              ].filter(Boolean).join(" · ");
+            %>
+            <div class="settings-video-stream-section" data-video-stream-section>
+              <h4 class="settings-video-stream-heading">Video Streaming / ICU</h4>
+              <div class="settings-field settings-video-stream-row">
+                <span class="settings-label">
+                  <span>ICU Video Stream QR</span>
+                  <span class="settings-help settings-video-stream-status" id="videoStreamSettingsStatus"><%= videoStreamSummary %></span>
+                </span>
+                <button type="button" class="btn" id="videoStreamSettingsOpenBtn">Configure Streams</button>
+              </div>
+            </div>
           </div>
 
           <h3 class="settings-allowed-client-platform">Web Browser</h3>
@@ -5704,6 +5730,68 @@
     </div>
 
   </form>
+
+  <!-- ICU Video Stream (#251): opened from Supported TAK Clients > Android. Outside the settings form; saves through its own API. -->
+  <div class="modalOverlay videoStreamSettingsOverlay" id="videoStreamConfigOverlay" style="display:none;" aria-hidden="true">
+    <div class="modal videoStreamConfigModal" role="dialog" aria-modal="true" aria-labelledby="videoStreamConfigTitle">
+      <div class="modalHeader">
+        <h2 id="videoStreamConfigTitle" style="margin:0;">Video Streaming / ICU</h2>
+        <button class="btn" id="videoStreamConfigCloseBtn" type="button">Close</button>
+      </div>
+      <div class="modalBody">
+        <form id="videoStreamConfigForm" class="videoStreamConfigForm" autocomplete="off">
+          <label for="videoStreamScope">Applies To</label>
+          <select id="videoStreamScope"></select>
+          <small id="videoStreamScopeNote" class="muted"></small>
+
+          <label class="videoStreamToggle">
+            <input type="checkbox" id="videoStreamEnabled" />
+            <span>Show Video Stream QR</span>
+          </label>
+
+          <div class="videoStreamConfigGrid">
+            <div>
+              <label for="videoStreamProtocol">Protocol</label>
+              <select id="videoStreamProtocol">
+                <option value="rtsp">RTSP</option>
+                <option value="rtmp">RTMP</option>
+                <option value="srt">SRT</option>
+              </select>
+            </div>
+            <div>
+              <label for="videoStreamPort">Port</label>
+              <input id="videoStreamPort" inputmode="numeric" placeholder="8554" />
+            </div>
+          </div>
+
+          <label for="videoStreamAddress">Server Address</label>
+          <input id="videoStreamAddress" placeholder="video.example.org" />
+
+          <div class="videoStreamConfigGrid">
+            <div>
+              <label for="videoStreamUsername">Username</label>
+              <input id="videoStreamUsername" autocomplete="off" />
+            </div>
+            <div>
+              <label for="videoStreamPassword">Password</label>
+              <input id="videoStreamPassword" type="password" autocomplete="new-password" />
+            </div>
+          </div>
+          <label class="videoStreamToggle" id="videoStreamClearPasswordRow" style="display:none;">
+            <input type="checkbox" id="videoStreamClearPassword" />
+            <span>Remove Saved Password</span>
+          </label>
+
+          <div class="modalStickyFooter videoStreamConfigFooter row">
+            <span id="videoStreamConfigMsg" class="msg"></span>
+            <button class="btn" id="videoStreamUseGlobalBtn" type="button" style="display:none;">Use Global</button>
+            <button class="btn success" id="videoStreamSaveBtn" type="submit">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script src="/settings-video-stream.js"></script>
 
   <div class="modalOverlay settings-modal-overlay" id="settingsModal-backup" data-settings-modal="backup" style="display:none;" aria-hidden="true">
     <div class="modal settings-modal settings-modal-backup" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle-backup">

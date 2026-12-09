@@ -269,21 +269,53 @@ async function call(method, p, req) {
     assert.ok(ren.includes('require("./videoStreamQr.service").cascadeAgencyRename'));
   });
 
-  await check("Setup My Device shows Step 5 tiles and modals behind the flags; no URL in the page", () => {
+  await check("Setup My Device shows only the user's Step 5 QR tile; no URL or admin form in the page", () => {
     const view = fs.readFileSync(path.join(root, "views", "setup-my-device.ejs"), "utf8");
     assert.match(view, /Step 5: Video Streaming \(ICU\)/);
-    assert.match(view, /if \(videoStreamUi\.available\) \{ %>\s*<button type="button" class="btn tile" id="videoStreamQrBtn"/);
-    assert.match(view, /if \(videoStreamUi\.canConfigure\) \{ %>\s*<button type="button" class="btn tile" id="videoStreamConfigBtn"/);
+    assert.match(view, /if \(videoStreamUi\.available\) \{ %>\s*<section class="iosStep" id="videoStreamStep">/);
+    assert.ok(view.includes('id="videoStreamQrBtn"'));
     assert.ok(view.includes('id="videoStreamQrCopyBtn"'), "Copy URL button");
     assert.ok(view.includes('<script src="/setup-video-stream.js"></script>'));
-    assert.ok(view.includes("modalStickyFooter videoStreamConfigFooter"));
+    // Configuring moved to Settings > Supported TAK Clients (Justin, Dec 9).
+    assert.ok(!view.includes("canConfigure"), "no admin flag on Setup My Device");
+    assert.ok(!view.includes("videoStreamConfig"), "no config button or modal on Setup My Device");
     const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
     assert.match(server, /videoStream = \{\s*available: videoStreamSvc\.isAvailableFor/);
+    assert.ok(!/canConfigure/.test(server));
     const js = fs.readFileSync(path.join(root, "public", "setup-video-stream.js"), "utf8");
     assert.ok(js.includes("/api/setup-my-device/video-stream"), "QR is fetched on click");
+    assert.ok(!js.includes("/video-stream/admin"), "user script has no admin calls");
     const css = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
     assert.match(css, /@media \(max-width: 640px\) \{\s*\.videoStreamQrLayout \{\s*flex-wrap: wrap;/);
+  });
+
+  await check("Settings > Supported TAK Clients: Video Streaming / ICU after TAK Beacon in Android, with its own modal", () => {
+    const view = fs.readFileSync(path.join(root, "views", "settings.ejs"), "utf8");
+    const android = view.indexOf('<h3 class="settings-allowed-client-platform">Android</h3>');
+    const web = view.indexOf('<h3 class="settings-allowed-client-platform">Web Browser</h3>');
+    const order = view.indexOf('data-allowed-client-order-input="android"');
+    const section = view.indexOf("data-video-stream-section");
+    assert.ok(android > 0 && section > order && section < web, "section sits in the Android block, below its client rows");
+    assert.ok(view.indexOf('<div class="settings-auto-create-section" data-allowed-client-section-group="web">') > section);
+    assert.match(view, /<h4 class="settings-video-stream-heading">Video Streaming \/ ICU<\/h4>/);
+    assert.ok(view.includes('id="videoStreamSettingsOpenBtn">Configure Streams</button>'));
+    // Own modal, outside the settings form (no nested forms), stacked above the settings modal.
+    const formEnd = view.indexOf("</form>", view.indexOf('<form id="settingsForm"'));
+    const overlay = view.indexOf('id="videoStreamConfigOverlay"');
+    assert.ok(overlay > formEnd, "modal is outside the settings form");
+    assert.ok(view.includes('class="modalOverlay videoStreamSettingsOverlay"'));
+    assert.ok(!/class="[^"]*settings-modal-overlay[^"]*" id="videoStreamConfigOverlay"/.test(view));
+    assert.ok(view.includes("modalStickyFooter videoStreamConfigFooter"));
+    assert.ok(view.includes('<script src="/settings-video-stream.js"></script>'));
+    const js = fs.readFileSync(path.join(root, "public", "settings-video-stream.js"), "utf8");
+    assert.ok(js.includes('$("videoStreamSettingsOpenBtn")'));
+    assert.ok(js.includes('"/api/setup-my-device/video-stream/admin"'));
+    assert.ok(js.includes("stopImmediatePropagation"), "Escape closes only the stream modal");
+    const css = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
+    assert.match(css, /\.videoStreamSettingsOverlay \{\s*z-index: 1300;/);
+    assert.match(css, /\.settings-modal-overlay \{\s*z-index: 1200;/);
     assert.match(css, /\.videoStreamConfigGrid \{\s*grid-template-columns: 1fr;/);
+    assert.match(css, /\.settings-video-stream-row \.btn \{\s*flex: 1 1 100%;/);
   });
 
   if (failures) {
