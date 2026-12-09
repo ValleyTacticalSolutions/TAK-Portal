@@ -1141,8 +1141,21 @@ router.post("/:userId/portal-role", express.json({ limit: "1mb" }), async (req, 
 router.post("/:userId/reset-password", async (req, res) => {
   try {
     const authUser = req.authentikUser || null;
+    const access = accessSvc.getAgencyAccess(authUser);
+
+    const { user, groupNames } = await loadGroupNamesForUserId(req.params.userId);
+    if (!user) return res.status(404).json({ error: "User not found." });
+
+    if (!access.isGlobalAdmin) {
+      if (!accessSvc.isUserInAllowedAgencies(authUser, user)) {
+        return res.status(403).json({ error: "You do not have access to that user." });
+      }
+      if (authzRoles.computePortalRolesFromGroupNames(groupNames).isGlobalAdmin) {
+        return res.status(403).json({ error: "You cannot reset a Global Admin's password." });
+      }
+    }
+
     await users.resetPassword(req.params.userId, req.body?.password);
-    const user = await users.getUserById(req.params.userId).catch(() => null);
 
     auditSvc.logEvent({
       actor: authUser,
