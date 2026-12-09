@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.8 - IN PROGRESS
+🔒 `Security` - Docker image updated to Node.js 26.15.0 security release (#267)<br>
 
 ### v2.1.7 - 12/8/26
 🎉 `New Feature` - Plugin Manager moves all plugins to a new ATAK version<br>

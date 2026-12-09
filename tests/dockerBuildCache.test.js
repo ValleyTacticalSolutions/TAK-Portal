@@ -48,6 +48,8 @@ console.log("dockerBuildCache.test.js: ok");
   const froms = dockerfile.split("\n").filter((l) => l.startsWith("FROM "));
   assert.strictEqual(froms.length, 3);
   for (const l of froms) assert.match(l, /^FROM node:26-alpine@sha256:[0-9a-f]{64}( AS \S+)?$/, `pinned by digest: ${l}`);
+  // Node 26.15.0 (Dec 9 security release) multi-arch index; the old 26.13.1 digest must not return.
+  for (const l of froms) assert.ok(l.includes("sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e"), `Node 26.15.0 index: ${l}`);
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   assert.strictEqual(pkg.engines.node, ">=26");
   const finalStage = dockerfile.slice(dockerfile.lastIndexOf("FROM "));

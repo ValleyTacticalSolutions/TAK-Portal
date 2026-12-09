@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Multi-stage so server/view-only edits skip map build and prod npm install.
 
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS map-build
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS map-build
 WORKDIR /usr/src/app
 RUN apk add --no-cache ca-certificates && update-ca-certificates
 COPY package.json package-lock.json ./
@@ -13,13 +13,13 @@ COPY scripts/generate-map-app.mjs scripts/build-map.mjs ./scripts/
 ENV NODE_ENV=production
 RUN npm run build:map
 
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS prod-deps
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS prod-deps
 WORKDIR /usr/src/app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
   npm ci --omit=dev --no-audit --no-fund
 
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 WORKDIR /usr/src/app
 # Patch base-image packages, and drop npm/corepack: nothing in the container runs them
 # (deps come from the prod-deps stage; the CMD below is plain node).
