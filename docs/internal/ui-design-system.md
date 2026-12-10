@@ -1,6 +1,6 @@
 # UI design system ("Airport Wayfinding")
 
-How the portal's shared look works: tokens, components and the rules that keep it consistent. The live map (`public/map.css`, `client/map/`) has its own styles and is out of scope.
+How the portal's shared look works: tokens, components and the rules that keep it consistent. The live map (`public/map.css`, `client/map/`) keeps its own stylesheet; its chrome is aligned to these tokens by the "Portal design alignment" block at the end of `map.css` (see **Live map chrome** below).
 
 ## Direction
 
@@ -87,9 +87,37 @@ Desktop renders at `zoom: 0.8`; phones get no zoom, so a `PHONE DENSITY` block (
 - **Wide tables:** at ≥991px `.listCardTableWrap` scrolls sideways inside its card, so the page never does, and header labels never wrap. Agencies (ten columns) and Data Sync still scroll a little at 991-1050px.
 - **Users list:** `.listCardTableWrap:has(> .usersListTable)` is a size container (`userslist`). Under 1240px of list width (at ≥991px) the table becomes one CSS grid with subgrid rows, two lines per user (username / name, agency / template, email / status, actions spanning both), header included, so sorting still works and columns line up. Above 1240px it is the normal table; at ≤990px the page's card layout takes over.
 
+## Agencies, Templates, Groups tables
+
+- Agencies (`.agenciesTable`) uses the same container-query pattern as Users: below 1500px of list width (desktop only) each agency is two lines, `name abbr county type [region] actions` over `ident state cabbr color [region] actions`. Header cells are placed by their `data-sort` value, so the optional Region column (`.hide-region-column`) just drops a track. Enable/Disable share a width (`.agency-active-toggle-btn`).
+- Every `.listCardTable` row is vertically centered. Templates and Groups keep their action buttons on one line at desktop widths; Templates tightens cell padding between 991px and 1150px.
+
+## Setup My Device
+
+- `.btn.tile` is an icon row: chip (`::before`), glyph (`::after`, picked by `--tile-icon`), title, description, and a muted chevron background. Glyphs come from what the tile does: download links, external links, `/plugins`, QR buttons (`scanQrBtn*`, `preferenceScanQrBtn*`, `data-custom-enroll/pref`), manual buttons (`manualLoginBtn*`, `preferenceManualBtn*`), and the four `.deviceTile-*` platforms.
+- "Recommended" is a `.tileBadge` span, never title text. The recommended download is an accent outline (`.btn.tile.success`), not a filled block. Tiles are exempt from the right-aligned primary rule.
+- The chosen device type gets `.is-selected` / `aria-pressed` from `markDeviceTile()` in the page script.
+- Steps are numbered circles on a rail: `.iosStepNum` wraps "Step N:" in the markup (kept for screen readers, visually hidden) and a CSS counter (`setupstep`, incremented on `.iosStep`) draws the number. A rail joins each numbered step to the next.
+- A step with two options (`.iosStep > .grid2`) is a choice, not two tasks: its heading gets a "Choose one" chip, the recommended tile (the one with `.tileBadge`) carries the accent while the other stays quiet, and the grid's own `::after` draws an "or" between them: a small "or" circle between side-by-side tiles, or centered between them when they stack.
+- App cards are containers (`setupapp`); the two options stack below 620px of card width.
+
+## CloudTAK Marketplace
+
+- Page CSS lives in the view's `<style>`. Filters are one segmented control (`.mp-filter-group`); the search label is visually hidden.
+- Cards: name, then "By maintainer · Repository" (accent link with an external glyph), description, notes, then a hairline footer with the extra-config status chip on the left and actions on the right. Install is a tinted accent button; Update / Reinstall are solid; Uninstall keeps the danger style. Installed cards get a faint green border.
+- `.mp-banner` is a boxed notice using the status tokens (`wait` info, `warn` warning, `error` danger).
+
+## Live map chrome
+
+The last block of `public/map.css` ("Portal design alignment") puts the map's top bar, panels and controls on the portal look without touching map rendering: portal font, `--radius-lg` corners, 34px top-bar controls (a taller basemap select used to push the bar down over the panel tabs), flat `--card` panels without blur, neutral hovers, and the disconnected banner on the status tokens. Accent **text** in `map.css` uses `--accent` (text-safe); fills and borders keep `--map-accent` (`--btn`). At ≥991px panels and the banner start at `top: 66px` (55px bar + 10px gap).
+
+## Sidebar sections
+
+Links inside a collapsible section (`.nav-section-links a`) are indented (22px) under the section label.
+
 ## Field details (all pages)
 
-The FIELD DETAILS section of `public/styles.css` gives every control one look so no page keeps a browser default or a one-off. Selectors are `body:not(.map-page)` (or `body`) so they out-rank page-local rules; **the live map (`body.map-page`) is out of scope and is excluded**.
+The FIELD DETAILS section of `public/styles.css` gives every control one look so no page keeps a browser default or a one-off. Selectors are `body:not(.map-page)` (or `body`) so they out-rank page-local rules; **the live map (`body.map-page`) is excluded** (its controls are styled in `map.css`).
 
 - **Dropdowns** (`select` without `multiple`/`size`): `appearance: none` with a drawn grey chevron (data-URI background). Page rules that set `background:` shorthand at higher specificity would drop it.
 - **Search boxes**: `input[type=search]` and text inputs whose placeholder starts with "Search" or "Filter" get a magnifier and `padding-left: 36px !important` (the phone input padding would otherwise cover it).
@@ -106,7 +134,7 @@ The page's main accent action (`.btn.success` outside table rows and card action
 
 Inside `@media (max-width: 640px)` in the PHONE DENSITY block:
 
-- **Record cards** (`.listCardTable`): one shared compact card look for every list: field labels inline before the value, 2px cell padding, and all actions on one row (`nowrap`, 12px text). The Users card is four lines (username + status, agency right; name, template right; email; actions). Its action strip keeps every icon and full label (pencil + Edit, QR + Enroll QR / Pref QR) at 11.5px, sized to each label so all five fit one row from 360px up; at 320px the strip wraps instead of clipping. Edit's pencil (`.userEditBtn::before`) shows on desktop too. About six records fit on a phone screen. Lists without their own named-area grid get name first, fields two per row, long values (email, description, groups, channels, target) on a full row, actions as a wrapping strip. Lists with their own `grid-template-areas` (`.usersListTable`, `.ac-user-table`, `.audit-log-table`, `.connected-clients-table`, `.data-packages-table`, `.data-sync-table-*`) keep their grid and only get the card look. Add a new named-area list to that `:not()` list, or the shared grid will fight its areas (cells overlap).
+- **Record cards** (`.listCardTable`): one shared compact card look for every list: field labels inline before the value, 2px cell padding, and all actions on one row (`nowrap`, 12px text). The Users card is four lines (username + status, agency right; name, template right; email; actions). Its action strip keeps every icon and full label (pencil + Edit, QR + Enroll QR / Pref QR) at 11.5px, sized to each label so all five fit one row from 360px up; at 320px the strip wraps instead of clipping. Edit's pencil (`.userEditBtn::before`) shows on desktop too. Disabled users keep every button in its normal slot: `views/users.ejs` renders invisible `.userQrSlot` spans where the QR pair would be, `.userToggleBtn` gives Enable and Disable one width, and from 341px the phone strip is a grid with fixed proportional columns (`47fr 77fr 68fr 52fr 46fr`). The QR click handler matches `button.userEnrollQrBtn` / `button.userPrefQrBtn` only, so the slots are inert. About six records fit on a phone screen. Lists without their own named-area grid get name first, fields two per row, long values (email, description, groups, channels, target) on a full row, actions as a wrapping strip. Lists with their own `grid-template-areas` (`.usersListTable`, `.ac-user-table`, `.audit-log-table`, `.connected-clients-table`, `.data-packages-table`, `.data-sync-table-*`) keep their grid and only get the card look. Add a new named-area list to that `:not()` list, or the shared grid will fight its areas (cells overlap).
 - **Create forms**: rows of labels (`.agencyCreateRow`, `.createEmailPwdRow`, `.templateTopRow`, `.createMaFields`, `.loc-create-row`, `.data-sync-create-top`, `.createForm.grid2/3`, `.createForm > .row` with 2+ labels) pair two per row; labels bottom-align their control; text areas, checkbox labels and non-label children span the row. Edit Agency / Edit Template editors get the same pairing via their ids.
 - **Users create form**: `.createEmailPwdRow` and `.createFinalRow` are `display: contents` on phones, so Template sits beside Radio Callsign. Groups: Channel Behavior spans the row when Hide From Agency Admins is hidden.
 - **Toolbars**: Channel Patch search + Select All / Clear All share a row; group filter buttons never wrap their text; pagination stays on one line.

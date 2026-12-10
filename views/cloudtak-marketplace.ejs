@@ -11,14 +11,16 @@
 
   <div class="card" style="margin-top:16px;">
     <div class="row mp-toolbar">
-      <label class="mp-search-label">Search
+      <label class="mp-search-label"><span class="mp-visually-hidden">Search</span>
         <input type="search" id="mpSearch" placeholder="Search Plugins…" />
       </label>
       <div class="row mp-toolbar-actions">
-        <button type="button" class="btn mp-filter-btn is-filter-on" id="mpFilterAll" data-mp-filter="all">All</button>
-        <button type="button" class="btn mp-filter-btn" id="mpFilterAvailable" data-mp-filter="available">Available</button>
-        <button type="button" class="btn mp-filter-btn" id="mpFilterNew" data-mp-filter="new">New</button>
-        <button type="button" class="btn mp-filter-btn" id="mpFilterInstalled" data-mp-filter="installed">Installed</button>
+        <div class="mp-filter-group" role="group" aria-label="Show plugins">
+          <button type="button" class="btn mp-filter-btn is-filter-on" id="mpFilterAll" data-mp-filter="all">All</button>
+          <button type="button" class="btn mp-filter-btn" id="mpFilterAvailable" data-mp-filter="available">Available</button>
+          <button type="button" class="btn mp-filter-btn" id="mpFilterNew" data-mp-filter="new">New</button>
+          <button type="button" class="btn mp-filter-btn" id="mpFilterInstalled" data-mp-filter="installed">Installed</button>
+        </div>
         <button type="button" class="btn" id="mpCheckUpdates">Check for Updates</button>
         <button type="button" class="btn qr" id="mpUpdateAll" style="display:none;">Queue All Updates</button>
       </div>
@@ -110,6 +112,11 @@
     gap: 12px;
     flex-wrap: wrap;
   }
+  @media (min-width: 991px) {
+    .mp-page-header {
+      padding-right: 52px;
+    }
+  }
   .mp-page-header h1 {
     margin: 0;
   }
@@ -146,14 +153,23 @@
   #mpSubmitPluginSend:disabled:hover {
     filter: none;
   }
+  .mp-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
   .mp-toolbar {
     flex-wrap: wrap;
-    gap: 12px;
-    align-items: flex-end;
+    gap: 10px;
+    align-items: center;
   }
   .mp-search-label {
     flex: 1;
-    min-width: 200px;
+    min-width: 220px;
+    margin: 0;
   }
   .mp-search-label input {
     width: 100%;
@@ -161,37 +177,58 @@
   .mp-toolbar-actions {
     gap: 8px;
     flex-wrap: wrap;
+    align-items: center;
   }
-  .mp-filter-btn:not(.is-filter-on) {
+  /* All / Available / New / Installed: one segmented control */
+  .mp-filter-group {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    background: var(--input-bg);
+  }
+  .mp-filter-group .mp-filter-btn {
+    min-height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius);
     background: transparent;
-    color: var(--text);
-    border-color: var(--line);
+    color: var(--muted);
     box-shadow: none;
   }
-  .mp-filter-btn:not(.is-filter-on):hover {
-    background: var(--hover);
+  .mp-filter-group .mp-filter-btn:hover:not(.is-filter-on) {
+    background: var(--hover-strong);
+    color: var(--text);
+  }
+  .mp-filter-group .mp-filter-btn.is-filter-on {
+    background: var(--btn-quiet);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
   }
   .marketplace-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 12px;
     margin-top: 16px;
   }
   .plugin-cards .plugin-card {
-    background: var(--raised);
+    background: var(--card);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    padding: 16px;
+    padding: 16px 16px 14px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    min-height: 220px;
-    box-shadow: var(--elevate);
-    transition: border-color 0.15s ease, transform 0.15s ease;
+    min-height: 200px;
+    box-shadow: none;
+    transition: border-color 150ms ease;
   }
   .plugin-cards .plugin-card:hover {
-    border-color: var(--glass-border);
-    transform: translateY(-1px);
+    border-color: var(--line-strong);
+  }
+  .plugin-cards .plugin-card:has(.plugin-version-pill.is-installed) {
+    border-color: color-mix(in srgb, var(--success) 30%, var(--line));
   }
   .plugin-cards .plugin-card-header {
     display: flex;
@@ -199,137 +236,183 @@
     align-items: flex-start;
     gap: 10px;
   }
+  /* Name on its own line, then "By maintainer · Repository" */
   .plugin-cards .plugin-title-block {
     min-width: 0;
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    row-gap: 3px;
   }
   .plugin-cards .plugin-name {
+    flex-basis: 100%;
     font-weight: 650;
-    font-size: 1rem;
+    font-size: 15.5px;
+    letter-spacing: -0.005em;
     line-height: 1.3;
     min-width: 0;
-  }
-  .plugin-cards .plugin-repo-link {
-    font-size: 0.8rem;
-    font-weight: 500;
     color: var(--text);
-    text-decoration: none;
-    border-bottom: 1px solid var(--line);
-    width: fit-content;
-  }
-  .plugin-cards .plugin-repo-link:hover {
-    border-bottom-color: var(--text);
   }
   .plugin-cards .plugin-by {
-    font-size: 0.8rem;
+    order: 2;
+    font-size: 12.5px;
     color: var(--muted);
+  }
+  .plugin-cards .plugin-repo-link {
+    order: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--accent);
+    text-decoration: none;
+    border: 0;
+  }
+  .plugin-cards .plugin-title-block:has(.plugin-repo-link) .plugin-by::after {
+    content: "·";
+    margin-left: 8px;
+  }
+  .plugin-cards .plugin-repo-link::after {
+    content: "";
+    width: 11px;
+    height: 11px;
+    background: currentColor;
+    -webkit-mask: var(--icon-external) center / contain no-repeat;
+    mask: var(--icon-external) center / contain no-repeat;
+  }
+  .plugin-cards .plugin-repo-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
   .plugin-cards .plugin-version-pill {
     flex-shrink: 0;
-    font-size: 0.68rem;
+    font-size: 11.5px;
     font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    padding: 3px 8px;
+    letter-spacing: 0;
+    text-transform: none;
+    font-variant-numeric: tabular-nums;
+    padding: 2px 8px;
     border-radius: 999px;
     background: var(--hover-strong);
     color: var(--muted);
+    white-space: nowrap;
   }
   .plugin-cards .plugin-version-pill.is-new {
-    background: color-mix(in srgb, var(--accent) 22%, transparent);
-    color: var(--text);
+    background: color-mix(in srgb, var(--btn) 22%, transparent);
+    color: var(--accent);
   }
   .plugin-cards .plugin-version-pill.is-installed {
-    background: color-mix(in srgb, var(--success) 22%, transparent);
+    background: color-mix(in srgb, var(--success) 18%, transparent);
     color: var(--ok-text);
   }
   .plugin-cards .plugin-version-pill.is-error {
-    background: color-mix(in srgb, var(--danger, #c44) 22%, transparent);
-    color: var(--danger, #c44);
+    background: color-mix(in srgb, var(--danger) 18%, transparent);
+    color: var(--bad-text);
   }
   .plugin-cards .plugin-version-pill.is-removed {
-    background: color-mix(in srgb, var(--warning, #d97706) 22%, transparent);
-    color: var(--text);
+    background: color-mix(in srgb, var(--warning) 18%, transparent);
+    color: var(--pending-text);
   }
   .plugin-cards .plugin-version-pill.is-progress {
-    background: color-mix(in srgb, #6b7280 22%, transparent);
-    color: var(--text);
+    background: color-mix(in srgb, var(--info-text) 16%, transparent);
+    color: var(--info-text);
   }
   .plugin-cards .plugin-desc {
-    font-size: 0.88rem;
-    line-height: 1.4;
-    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: color-mix(in srgb, var(--text) 82%, var(--muted));
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    min-height: 4.2em;
   }
   .plugin-cards .plugin-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 10px;
-    font-size: 0.8rem;
+    font-size: 12.5px;
     color: var(--muted);
   }
   .plugin-cards .plugin-meta a {
-    color: var(--text);
+    color: var(--accent);
     text-decoration: none;
-    border-bottom: 1px solid var(--line);
   }
   .plugin-cards .plugin-meta a:hover {
-    border-bottom-color: var(--text);
+    text-decoration: underline;
   }
   .plugin-cards .plugin-arch {
     display: inline-block;
     padding: 1px 8px;
-    border: 1px solid var(--line);
     border-radius: 999px;
-    font-size: 0.75rem;
+    font-size: 11.5px;
     font-weight: 600;
     white-space: nowrap;
   }
-  .plugin-cards .plugin-arch.arch-mobile { color: var(--ok, #15803d); border-color: currentColor; }
+  .plugin-cards .plugin-arch.arch-mobile {
+    color: var(--ok-text);
+    background: color-mix(in srgb, var(--success) 14%, transparent);
+  }
   .plugin-cards .plugin-update-blocked {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: 12.5px;
     line-height: 1.4;
-    color: var(--warn, #b45309);
+    color: var(--pending-text);
     overflow-wrap: anywhere;
     min-width: 0;
   }
   .plugin-cards .plugin-notes {
     margin: 0;
-    font-size: 0.78rem;
-    line-height: 1.4;
+    font-size: 12.5px;
+    line-height: 1.45;
     color: var(--muted);
   }
+  /* Footer: hairline, config status on the left, actions on the right */
   .plugin-cards .plugin-card-footer {
     margin-top: auto;
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
   }
   .plugin-cards .plugin-extra-config-btn {
-    width: 100%;
-    background: color-mix(in srgb, #c80 18%, transparent);
-    border-color: #c80;
-    color: var(--text);
+    margin-right: auto;
+    min-height: 30px;
+    padding: 0 10px 0 8px;
+    gap: 6px;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--warning) 16%, transparent);
+    color: var(--pending-text);
+    font-size: 12px;
+    font-weight: 600;
     white-space: normal;
     line-height: 1.25;
+    text-align: left;
+  }
+  .plugin-cards .plugin-extra-config-btn::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: currentColor;
   }
   .plugin-cards .plugin-extra-config-btn:hover {
-    background: color-mix(in srgb, #c80 28%, transparent);
+    background: color-mix(in srgb, var(--warning) 26%, transparent);
+    filter: none;
   }
   .plugin-cards .plugin-extra-config-btn.is-complete {
-    background: color-mix(in srgb, var(--success, #15803d) 22%, transparent);
-    border-color: var(--success, #15803d);
+    background: color-mix(in srgb, var(--success) 14%, transparent);
+    color: var(--ok-text);
   }
   .plugin-cards .plugin-extra-config-btn.is-complete:hover {
-    background: color-mix(in srgb, var(--success, #15803d) 32%, transparent);
+    background: color-mix(in srgb, var(--success) 24%, transparent);
   }
   .mp-caddy-deploy {
     display: flex;
@@ -395,12 +478,33 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    padding-top: 4px;
+    justify-content: flex-end;
+    margin-left: auto;
   }
   .plugin-cards .plugin-actions .btn {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     min-width: 0;
+    min-height: 34px;
     text-align: center;
+  }
+  /* Install: tinted accent. Update / Reinstall: solid (something to act on). */
+  .plugin-cards .plugin-actions .btn[data-install] {
+    background: color-mix(in srgb, var(--btn) 16%, var(--card));
+    border-color: color-mix(in srgb, var(--btn) 55%, transparent);
+    color: var(--accent);
+  }
+  .plugin-cards .plugin-actions .btn[data-install]:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--btn) 26%, var(--card));
+  }
+  .plugin-cards .plugin-actions .btn[data-update],
+  .plugin-cards .plugin-actions .btn[data-reinstall] {
+    background: var(--btn);
+    border-color: var(--btn);
+    color: var(--btn-text);
+  }
+  .plugin-cards .plugin-actions .btn[data-update]:hover:not(:disabled),
+  .plugin-cards .plugin-actions .btn[data-reinstall]:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--btn) 88%, #fff);
   }
   .mp-job-log {
     max-height: min(70vh, 640px);
@@ -499,19 +603,42 @@
   #mpDeployBtn:disabled:hover {
     filter: none;
   }
-  .mp-banner.wait {
-    border-color: #6b7280;
-    background: color-mix(in srgb, #6b7280 12%, transparent);
+  .mp-banner {
+    margin: 12px 0 0;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: var(--text);
+    font-size: 13.5px;
+    line-height: 1.45;
   }
-  .mp-banner.warn { border-color: #c80; }
+  .mp-banner.wait {
+    border-color: color-mix(in srgb, var(--info-text) 35%, transparent);
+    background: color-mix(in srgb, var(--info-text) 7%, var(--card));
+  }
+  .mp-banner.warn {
+    border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+    background: color-mix(in srgb, var(--warning) 8%, var(--card));
+  }
   .mp-banner.error {
-    border-color: #c0392b;
-    background: color-mix(in srgb, #c0392b 14%, transparent);
+    border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+    background: color-mix(in srgb, var(--danger) 8%, var(--card));
     color: var(--text);
     overflow-wrap: anywhere;
     min-width: 0;
   }
   .mp-banner.error a { color: inherit; text-decoration: underline; }
+  @media (max-width: 640px) {
+    .mp-toolbar-actions,
+    .mp-filter-group {
+      width: 100%;
+    }
+    .mp-filter-group .mp-filter-btn,
+    .mp-toolbar-actions > .btn {
+      flex: 1 1 0;
+    }
+  }
   @media (max-width: 990px) {
     .marketplace-grid { grid-template-columns: minmax(0, 1fr); }
     .mp-jobs-header {
@@ -1058,13 +1185,14 @@
         link.href = repoHref;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
-        link.textContent = "View Original Repository";
+        link.textContent = "Repository";
+        link.setAttribute("aria-label", "View original repository for " + (p.name || "plugin"));
         titleBlock.appendChild(link);
       }
       if (p.maintainer) {
         var by = document.createElement("div");
         by.className = "plugin-by";
-        by.textContent = "Plugin By: " + p.maintainer;
+        by.textContent = "By " + p.maintainer;
         titleBlock.appendChild(by);
       }
       el.querySelector(".plugin-desc").textContent = p.description || "";

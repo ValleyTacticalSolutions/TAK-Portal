@@ -124,7 +124,7 @@ assert.match(styles, /#createForm\.createForm\.grid2 > \.createFinalRow \{\s*dis
 assert.match(styles, /body \.btn\.success:not\(td \.btn\)[^{]*\{[^}]*margin-left: auto !important/, "primary action is right-aligned");
 // Users rows: centred cells, whole row opens Edit, phone strip uses icons.
 const usersView = fs.readFileSync(path.join(root, "views", "users.ejs"), "utf8");
-assert.match(styles, /body \.usersListTable tbody td \{\s*vertical-align: middle/, "Users cells centre on the button line");
+assert.match(styles, /body \.usersListTable tbody td,\s*body \.listCardTable tbody td \{\s*vertical-align: middle/, "Users cells centre on the button line");
 assert.match(usersView, /t\.closest\("button, a, input, select, textarea, label"\)[\s\S]{0,300}\.userEditBtn/, "clicking a Users row opens Edit");
 assert.match(usersView, /class="btn userEditBtn" type="button" aria-label="Edit"/, "Edit button keeps an accessible name");
 assert.match(styles, /body \.userActionsRow \.btn\.userEditBtn::before \{[^}]*var\(--icon-pencil\)/, "Edit shows a pencil next to its label");
@@ -157,6 +157,58 @@ assert.match(styles, /@container userslist \(max-width: 1240px\)[\s\S]*?grid-tem
 assert.match(styles, /"title agency email actions"\s*"name template status actions"/, "two-line Users row layout");
 assert.match(dashboard, /@media \(max-width: 1100px\)\{\s*\.gridTakStats:not\(\.connected-clients-row-expanded\)\{ grid-template-columns: 1fr 1fr/, "dashboard TAK stats stay two-up at mid widths");
 assert.doesNotMatch(styles, /@media \(max-width: 1100px\) \{\s*\.grid3,/, "shared grids keep four columns until 990px");
+
+// Disabled users keep every button in its normal slot: invisible QR slots, one toggle width,
+// fixed phone columns; the QR click handler only answers real buttons.
+assert.match(usersView, /<span class="btn success userEnrollQrBtn userQrSlot" aria-hidden="true">/, "disabled rows render an empty Enroll QR slot");
+assert.match(usersView, /closest\("button\.userEnrollQrBtn"\)/, "QR handler ignores the empty slots");
+assert.match(usersView, /\$\{toggleBtnClass\} userToggleBtn/, "Enable/Disable share a class");
+assert.match(styles, /body \.userActionsRow \.userQrSlot \{\s*visibility: hidden;/, "QR slots hold space but are invisible");
+assert.match(styles, /body \.userActionsRow \.btn\.userToggleBtn \{\s*min-width: 5\.9em/, "Enable and Disable share one width");
+assert.match(styles, /grid-template-columns: 47fr 77fr 68fr 52fr 46fr/, "phone action slots are fixed per row");
+
+// Agencies: two-line rows at mid widths (container query), headers follow; one toggle width.
+assert.match(styles, /container: agencieslist \/ inline-size/, "agencies list is a size container");
+assert.match(styles, /@container agencieslist \(max-width: 1500px\)/, "agencies go two-line at mid widths");
+assert.match(styles, /"name abbr county type actions"\s*"ident state cabbr color actions"/, "agencies two-line areas without region");
+assert.match(styles, /body \.agenciesTable \.agency-active-toggle-btn \{\s*min-width: 5\.9em/, "agency Enable/Disable share a width");
+assert.match(styles, /body \.usersListTable tbody td,\s*body \.listCardTable tbody td \{\s*vertical-align: middle/, "all list rows center their text");
+assert.match(styles, /body #templateListMsg\.msg\.ok/, "template count is muted, not green");
+assert.match(styles, /body \.templatesTable \.cardActionsRow,\s*body \.groupsListTable \.cardActionsRow \{\s*flex-wrap: nowrap/, "template and group actions stay on one line");
+
+// Setup My Device: icon rows, Recommended badge, tiles never pushed right, selected device type.
+const setupView = fs.readFileSync(path.join(root, "views", "setup-my-device.ejs"), "utf8");
+const customCard = fs.readFileSync(path.join(root, "views", "partials", "custom_client_card.ejs"), "utf8");
+assert.ok(!setupView.includes("(Recommended)") && !customCard.includes("(Recommended)"), "Recommended is a badge, not title text");
+assert.match(setupView, /<span class="tileBadge">Recommended<\/span>/, "setup page uses the Recommended badge");
+assert.match(setupView, /function markDeviceTile\(selected\)/, "chosen device type is marked");
+assert.match(styles, /:not\(\.userActionsRow \.btn\):not\(\.tile\) \{/, "tiles are exempt from the right-aligned primary rule");
+assert.match(styles, /body \.btn\.tile \{\s*--tile-icon: var\(--icon-chevron-right\);\s*display: grid;/, "tiles are icon rows");
+assert.match(styles, /body \.btn\.tile\.deviceTile\.is-selected \{/, "selected device tile style");
+assert.match(styles, /@container setupapp \(max-width: 620px\)/, "steps stack in narrow app cards");
+assert.match(setupView, /<span class="iosStepNum">Step 2:<\/span> Enroll your device/, "step numbers kept for screen readers");
+assert.match(styles, /counter-increment: setupstep;/, "steps are numbered circles");
+assert.match(styles, /body \.iosStep:has\(> \.grid2\) > \.iosStepHeading::after \{\s*content: "Choose one";/, "two-option steps say Choose one");
+assert.match(styles, /body \.iosStep > \.grid2::after \{\s*content: "or";/, "an 'or' sits between the two options");
+
+// Marketplace: segmented filters, quiet card meta, actions right, status-token banners.
+const marketView = fs.readFileSync(path.join(root, "views", "cloudtak-marketplace.ejs"), "utf8");
+assert.match(marketView, /<div class="mp-filter-group" role="group" aria-label="Show plugins">/, "filters are one segmented control");
+assert.match(marketView, /by\.textContent = "By " \+ p\.maintainer;/, "maintainer reads 'By X'");
+assert.match(marketView, /\.plugin-cards \.plugin-card-footer \{[^}]*justify-content: flex-end;[^}]*border-top: 1px solid var\(--line\);/, "card footer: hairline, actions right");
+assert.match(marketView, /\.mp-banner \{[^}]*border-radius: var\(--radius-lg\);/, "banners are boxed");
+assert.ok(!/#c80|#c0392b/.test(marketView), "marketplace uses status tokens, not hard-coded colors");
+
+// Section items are indented under their section label.
+assert.match(styles, /\.nav-section-links a \{\s*padding-left: 22px;/, "sidebar section items are indented");
+
+// Live map chrome follows the portal look: text-safe accent, 34px top bar, flat panels, status banner.
+assert.ok(!/^\s+color: var\(--map-accent\);/m.test(mapCss), "map accent text uses the text-safe --accent");
+assert.match(mapCss, /Portal design alignment/, "map.css has the alignment block");
+assert.match(mapCss, /\.map-hud \.map-basemap-picker \{\s*height: 34px;/, "top-bar controls are 34px");
+const align = mapCss.slice(mapCss.indexOf("Portal design alignment"));
+assert.match(align, /backdrop-filter: none;/, "map panels are flat");
+assert.match(align, /\.map-offline-banner \{[^}]*var\(--bad-text\)/, "disconnected banner uses status tokens");
 
 // Sidebar items carry the page's semibold weight, not default body weight.
 assert.match(styles, /\.sidebar a \{[^}]*font-weight: 600/, "sidebar items are semibold");

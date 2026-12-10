@@ -68,6 +68,7 @@ function settings({ theme }) {
     MOU_ENABLED: "true",
     LIVE_MAP_ENABLED: "true",
     CLOUDTAK_MARKETPLACE_ENABLED: "true",
+    CLOUDTAK_URL: "https://cloudtak.example.org",
     PORTAL_AUTH_ENABLED: "false",
   };
 }
@@ -108,7 +109,41 @@ const GROUPS = [
   { pk: "gi", id: "gi", name: "Incident Command", memberCount: 12 },
 ];
 
+// Agencies page rows: every column filled, mixed lengths, one disabled.
+const AGENCY_ROWS = [
+  ["Valley Fire Department", "VFD", "vfd", "Hamilton", "HML", "TN", "Fire", "Red"],
+  ["County Sheriff's Office", "CSO", "cso", "Hamilton", "HML", "TN", "Law Enforcement", "Dark Blue"],
+  ["Regional EMS", "REMS", "rems", "Marion", "MAR", "TN", "EMS", "White"],
+  ["Forbidden Forest Game & Wildlife", "FFGWD", "ffgwd", "", "", "FL", "Game Warden / NPS / Forestry", "Dark Green"],
+  ["Emergency Management", "OEM", "oem", "Hamilton", "HML", "TN", "Emergency Management", "Purple"],
+  ["Search and Rescue", "SAR", "sar", "Bradley", "BRA", "TN", "SAR", "Orange"],
+  ["Hogsmeade Police Department", "HPD", "hpd", "Hogwarts", "HOGW", "FL", "Law Enforcement", "Dark Blue"],
+  ["Gryffindor Fire Department", "GFD", "gfd", "Hogwarts", "HOGW", "FL", "Fire", "Red"],
+].map(([name, groupPrefix, suffix, county, countyAbbrev, state, type, color], i) => ({
+  id: `a${i}`, _id: `a${i}`, name, groupPrefix, suffix, county, countyAbbrev, state, type, color,
+  isActive: i !== 5, active: i !== 5, userCount: 4 + i * 3,
+}));
+
 const TEMPLATES = AGENCIES.map((a, i) => ({ id: `t${i}`, name: `${a.suffix.toUpperCase()} Responder`, agencySuffix: a.suffix, groups: [`${a.suffix.toUpperCase()} Ops`] }));
+
+const TEMPLATE_ROWS = AGENCY_ROWS.slice(0, 6).flatMap((a, i) => [
+  { _index: i * 2, name: `${a.groupPrefix} Responder`, agencySuffix: a.suffix, role: "Team Member", groups: [`${a.groupPrefix} Ops`, "County Common"], isDefault: true },
+  { _index: i * 2 + 1, name: `${a.groupPrefix} Command Staff`, agencySuffix: a.suffix, role: "Team Lead", groups: [`${a.groupPrefix} Ops`, `${a.groupPrefix} Command`, "Incident Command", "County Common"] },
+]);
+
+let MARKETPLACE = [];
+try {
+  const cat = require("../../../catalog/cloudtak-plugins.json");
+  MARKETPLACE = (cat.plugins || cat).slice(0, 9).map((x, i) => ({
+    ...x,
+    versionLabel: "v1." + (i + 2) + ".0",
+    installed: i % 3 === 0,
+    installedVersion: i % 3 === 0 ? "v1." + (i + 1) + ".0" : "",
+    updateAvailable: i === 3,
+    remoteVersion: "v1." + (i + 2) + ".0",
+    isNew: i === 1,
+  }));
+} catch (_) { /* catalog missing: page shows its empty state */ }
 
 const PAGES = {
   mou_sign: {
@@ -160,6 +195,15 @@ const PAGES = {
     agreementSummary: null,
   },
   users: { dataPackageAvailable: true, viewerAgencySuffix: "" },
+  "setup-my-device": {
+    clientVisibility: ["tak_aware", "tak_tracker", "itak", "atak", "tak_beacon", "live_map", "cloudtak", "data_package"],
+    takHost: "tak.example.org",
+    enrollQrBootstrap: null,
+    sshConfigured: true,
+    customClients: [],
+    atakApk: null,
+    agreementSummary: null,
+  },
   settings: {
     keys: Object.keys(EXAMPLE_SETTINGS).sort(),
     emailTemplates: [],
@@ -174,6 +218,11 @@ const PAGES = {
 };
 
 function page(view) {
+  if (view === "map") {
+    // Real asset URLs (map bundle, MapLibre, map.css) so the live map loads.
+    const assets = require("../../../services/mapPageAssets.service").getRenderLocals();
+    return { ...assets, mapStorageUserKey: "preview", defaultMapSource: "" };
+  }
   return PAGES[view] || {};
 }
 
@@ -183,6 +232,12 @@ function api(req) {
   if (p === "/api/users" || p.startsWith("/api/users/search")) return { users: USERS, results: USERS, items: USERS, total: USERS.length, page: 1, pageSize: 50 };
   if (p === "/api/users/meta") return { total: USERS.length, agencies: AGENCIES, templates: TEMPLATES };
   if (p === "/api/groups" || p.startsWith("/api/groups/search")) return { groups: GROUPS, results: GROUPS, items: GROUPS, total: GROUPS.length };
+  if (p === "/api/agencies/with-counts") return AGENCY_ROWS;
+  if (p === "/api/templates/current-template-counts") return { counts: Object.fromEntries(TEMPLATE_ROWS.map((t, i) => [t.name, 3 + i * 2])) };
+  if (p === "/api/templates") return TEMPLATE_ROWS;
+  if (p === "/api/cloudtak-marketplace/plugins") return { ok: true, plugins: MARKETPLACE };
+  if (p === "/api/cloudtak-marketplace/status") return { ok: true, busy: false, jobs: [], apiConnection: { ok: true } };
+  if (p === "/api/cloudtak-marketplace/jobs") return { ok: true, jobs: [] };
   if (p === "/api/agencies") return { agencies: AGENCIES, items: AGENCIES };
   if (p === "/api/templates") return { templates: TEMPLATES, items: TEMPLATES };
   if (p === "/api/regions") return { regions: [] };

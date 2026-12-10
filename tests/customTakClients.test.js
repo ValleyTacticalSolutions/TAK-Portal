@@ -72,7 +72,8 @@ const [card] = svc.normalizeCustomClients([
 const html = ejs.render(read("views", "partials", "custom_client_card.ejs"), { c: card });
 assert.ok(!/<script>alert/.test(html) && !/<img src=x/.test(html), "admin text is escaped");
 assert.ok(html.includes('data-custom-enroll="x1"') && html.includes('data-custom-pref="x1"'));
-assert.ok(html.includes("Step 1: Download") && html.includes("Step 2: Enroll") && html.includes("Step 3: Configure"));
+const htmlText = html.replace(/<[^>]+>/g, "");
+assert.ok(htmlText.includes("Step 1: Download") && htmlText.includes("Step 2: Enroll") && htmlText.includes("Step 3: Configure"));
 
 // --- wiring ---
 const server = read("server.js");

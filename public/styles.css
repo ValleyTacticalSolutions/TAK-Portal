@@ -771,8 +771,10 @@ body.stack-health-locked {
   opacity: 0;
 }
 
+/* Items inside a section sit indented under its label, so Users, Groups,
+   Templates and Agencies read as part of "Users & Groups". */
 .nav-section-links a {
-  padding-left: 10px;
+  padding-left: 22px;
   margin: 1px 0;
 }
 
@@ -1400,6 +1402,7 @@ body {
     --icon-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E");
     --icon-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
     --icon-pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z'/%3E%3Cpath d='M14.5 5.5l3 3'/%3E%3C/svg%3E");
+    --icon-chevron-right-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e96' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
     --icon-chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
     --icon-eye-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6'/%3E%3Cpath d='M9.9 9.9a3 3 0 0 0 4.2 4.2'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E");
 }
@@ -4669,7 +4672,7 @@ body .btn.btn-access:hover {
    block-level box so the same margin works in plain block flow. Row actions
    (tables, card strips) keep their place. Page rules that stretch the button
    full width on phones are overridden on purpose. */
-body .btn.success:not(td .btn):not(.cardActionsRow .btn):not(.userActionsRow .btn) {
+body .btn.success:not(td .btn):not(.cardActionsRow .btn):not(.userActionsRow .btn):not(.tile) {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4688,7 +4691,8 @@ body .btn.success ~ .msg:empty {
 
 /* Users table: text cells sit on the same centre line as the action
    buttons, and the whole row opens Edit (views/users.ejs). */
-body .usersListTable tbody td {
+body .usersListTable tbody td,
+body .listCardTable tbody td {
     vertical-align: middle;
 }
 
@@ -4955,6 +4959,7 @@ body .audit-date-control:focus-within {
 body #listMsg.msg.ok,
 body #maListMsg.msg.ok,
 body #agenciesListMsg.msg.ok,
+body #templateListMsg.msg.ok,
 body #agenciesListMsg {
     color: var(--muted);
     font-size: 13px;
@@ -5177,6 +5182,509 @@ body .listCardTableWrap:has(> .usersListTable) {
     }
 }
 
+/* Agencies list at mid widths: ten columns don't fit, so each agency
+   becomes two lines, like Users (header follows, sorting still works):
+     AGENCY        ABBREVIATION   COUNTY         TYPE    [REGION]  [actions]
+     Identifier    State          County abbrev  Color   [REGION]  [actions]
+   Sized by the list's own width (container query), not the window. */
+body .listCardTableWrap:has(> .agenciesTable) {
+    container: agencieslist / inline-size;
+}
+
+body .agenciesTable .agencyActionsRow {
+    flex-wrap: nowrap;
+}
+
+body .agenciesTable .agency-active-toggle-btn {
+    min-width: 5.9em;
+    justify-content: center;
+}
+
+@media (min-width: 991px) {
+    @container agencieslist (max-width: 1500px) {
+        body .agenciesTable {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto;
+            width: 100%;
+        }
+
+        body .agenciesTable.hide-region-column {
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.2fr) auto;
+        }
+
+        body .agenciesTable thead,
+        body .agenciesTable tbody {
+            display: contents;
+        }
+
+        body .agenciesTable tr {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: subgrid;
+            grid-template-areas:
+              "name abbr county type region actions"
+              "ident state cabbr color region actions";
+            column-gap: 16px;
+            row-gap: 3px;
+            align-items: center;
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        body .agenciesTable.hide-region-column tr {
+            grid-template-areas:
+              "name abbr county type actions"
+              "ident state cabbr color actions";
+        }
+
+        body .agenciesTable tr > th,
+        body .agenciesTable tr > td {
+            min-width: 0 !important;
+            max-width: none !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            overflow-wrap: anywhere;
+        }
+
+        body .agenciesTable thead tr {
+            padding-top: 6px;
+            padding-bottom: 8px;
+            row-gap: 4px;
+        }
+
+        body .agenciesTable thead th {
+            white-space: normal !important;
+        }
+
+        body .agenciesTable thead th[data-sort="name"],
+        body .agenciesTable .agencyNameCell { grid-area: name; }
+        body .agenciesTable thead th[data-sort="groupPrefix"],
+        body .agenciesTable .agencyAbbrCell { grid-area: abbr; }
+        body .agenciesTable thead th[data-sort="suffix"],
+        body .agenciesTable .agencySuffixCell { grid-area: ident; }
+        body .agenciesTable thead th[data-sort="county"],
+        body .agenciesTable .agencyCountyCell { grid-area: county; }
+        body .agenciesTable thead th[data-sort="countyAbbrev"],
+        body .agenciesTable .agencyCountyAbbrevCell { grid-area: cabbr; }
+        body .agenciesTable thead th[data-sort="state"],
+        body .agenciesTable .agencyStateCell { grid-area: state; }
+        body .agenciesTable thead th[data-sort="type"],
+        body .agenciesTable .agencyTypeCell { grid-area: type; }
+        body .agenciesTable thead th[data-sort="regionName"],
+        body .agenciesTable .agencyRegionCell { grid-area: region; }
+        body .agenciesTable thead th[data-sort="color"],
+        body .agenciesTable .agencyColorCell { grid-area: color; }
+        body .agenciesTable thead th.agencyActionsHeader,
+        body .agenciesTable .agencyActionsCell { grid-area: actions; }
+
+        body .agenciesTable .agencySuffixCell,
+        body .agenciesTable .agencyStateCell,
+        body .agenciesTable .agencyCountyAbbrevCell,
+        body .agenciesTable .agencyColorCell {
+            color: var(--muted);
+            font-size: 0.93em;
+        }
+
+        body .agenciesTable .agencyNameText {
+            white-space: normal;
+        }
+
+        body .agenciesTable tbody tr.emptyStateRow {
+            display: block;
+        }
+
+        body .agenciesTable tbody tr.emptyStateRow > td {
+            padding: 8px 0 !important;
+        }
+    }
+}
+
+/* ---------------------------------------------------------------------
+   SETUP MY DEVICE
+   Every choice is one row: icon chip, title + description, chevron.
+   "Recommended" is a badge (.tileBadge), the recommended download is an
+   accent outline, the chosen device type stays highlighted (.is-selected,
+   set by the page script). Steps stack into a list when the card is narrow.
+   --------------------------------------------------------------------- */
+body {
+    --icon-download: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 10l5 5 5-5M5 20h14'/%3E%3C/svg%3E");
+    --icon-external: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E");
+    --icon-keyboard: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='18' height='12' rx='2'/%3E%3Cpath d='M7 10h.01M11 10h.01M15 10h.01M7 14h10'/%3E%3C/svg%3E");
+    --icon-phone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='7' y='2.5' width='10' height='19' rx='2.5'/%3E%3Cpath d='M11 18.5h2'/%3E%3C/svg%3E");
+    --icon-tablet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='13' height='18' rx='2'/%3E%3Crect x='14' y='9' width='7' height='12' rx='1.5'/%3E%3Cpath d='M8.5 18h2'/%3E%3C/svg%3E");
+    --icon-globe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z'/%3E%3C/svg%3E");
+    --icon-monitor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='12' rx='2'/%3E%3Cpath d='M8 20h8M12 16v4'/%3E%3C/svg%3E");
+    --icon-plugin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3v4M15 3v4M7 7h10v5a5 5 0 0 1-10 0V7zM12 17v4'/%3E%3C/svg%3E");
+}
+
+body .btn.tile {
+    --tile-icon: var(--icon-chevron-right);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 16px;
+    grid-template-areas:
+      "icon title chev"
+      "icon desc chev";
+    column-gap: 14px;
+    row-gap: 2px;
+    align-items: center;
+    align-content: center;
+    width: 100%;
+    min-height: 68px;
+    margin: 0;
+    padding: 13px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: var(--text);
+    text-align: left;
+    text-decoration: none;
+    white-space: normal;
+    filter: none;
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+/* Chip, glyph and chevron: three layers that share the icon / chev cells. */
+body .btn.tile::before {
+    content: "";
+    grid-area: icon;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+body .btn.tile::after {
+    content: "";
+    grid-area: icon;
+    justify-self: center;
+    width: 19px;
+    height: 19px;
+    background: color-mix(in srgb, var(--accent) 72%, var(--text));
+    -webkit-mask: var(--tile-icon) center / contain no-repeat;
+    mask: var(--tile-icon) center / contain no-repeat;
+}
+
+body .btn.tile > .title {
+    grid-area: title;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text);
+}
+
+body .btn.tile > .desc {
+    grid-area: desc;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--muted);
+    opacity: 1;
+}
+
+body .btn.tile:not(.deviceTile) {
+    background-image: var(--icon-chevron-right-muted);
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    background-size: 14px;
+}
+
+body .btn.tile:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+    background-color: var(--raised);
+    filter: none;
+}
+
+body .btn.tile:active:not(:disabled) {
+    transform: scale(0.99);
+}
+
+/* Recommended download: outline and tint, not a lone filled block. */
+body .btn.tile.success {
+    border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+    background-color: color-mix(in srgb, var(--accent) 9%, var(--card));
+    color: var(--text);
+}
+
+body .btn.tile.success:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--accent) 15%, var(--card));
+}
+
+body .btn.tile.success > .desc {
+    color: var(--muted);
+}
+
+body .tileBadge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: color-mix(in srgb, var(--accent) 60%, var(--text));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.6;
+    vertical-align: 2px;
+    white-space: nowrap;
+}
+
+/* What each tile does picks its glyph. */
+body a.btn.tile { --tile-icon: var(--icon-download); }
+body #webFlow a.btn.tile,
+body a.btn.tile[target="_blank"]:not([href*="apps.apple.com"]):not([href*="play.google.com"]) { --tile-icon: var(--icon-external); }
+body a.btn.tile[href="/plugins"] { --tile-icon: var(--icon-plugin); }
+body .btn.tile[id^="scanQrBtn"],
+body .btn.tile[id^="preferenceScanQrBtn"],
+body .btn.tile[data-custom-enroll],
+body .btn.tile[data-custom-pref] { --tile-icon: var(--icon-qr); }
+body .btn.tile[id^="manualLoginBtn"],
+body .btn.tile[id^="preferenceManualBtn"] { --tile-icon: var(--icon-keyboard); }
+
+/* Device type chooser */
+body .btn.tile.deviceTile-ios { --tile-icon: var(--icon-phone); }
+body .btn.tile.deviceTile-android { --tile-icon: var(--icon-tablet); }
+body .btn.tile.deviceTile-web { --tile-icon: var(--icon-globe); }
+body .btn.tile.deviceTile-pc { --tile-icon: var(--icon-monitor); }
+
+body .btn.tile.deviceTile {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "icon title"
+      "icon desc";
+}
+
+body .btn.tile.deviceTile.is-selected {
+    border-color: var(--accent);
+    background-color: color-mix(in srgb, var(--accent) 10%, var(--card));
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+body .btn.tile.deviceTile.is-selected::before {
+    background: var(--accent);
+}
+
+body .btn.tile.deviceTile.is-selected::after {
+    background: var(--btn-text);
+}
+
+body #deviceSelectCard > div[class^="grid"] {
+    gap: 12px;
+}
+
+/* App cards: title, then steps as a quiet numbered list. */
+body .iosAppGroup {
+    container: setupapp / inline-size;
+}
+
+body .iosAppGroupTitle {
+    margin: 0 0 4px;
+    padding-bottom: 14px;
+    font-size: 18px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+body .iosStep {
+    gap: 10px;
+}
+
+body .iosStep + .iosStep {
+    margin-top: 20px;
+    padding-top: 0;
+    border-top: 0;
+}
+
+body .iosAppGroupTitle + .iosStep {
+    margin-top: 14px;
+}
+
+body .iosStepHeading {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+
+body .iosStep > .grid2 {
+    gap: 10px;
+}
+
+/* Numbered steps on a rail. "Step N:" stays in the markup for screen
+   readers (.iosStepNum, visually hidden); the circle shows the number. */
+body .iosAppGroup {
+    counter-reset: setupstep;
+}
+
+body .iosStepNum {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+body .iosStep:has(> .iosStepHeading .iosStepNum) {
+    position: relative;
+    padding-left: 42px;
+    counter-increment: setupstep;
+}
+
+body .iosStepHeading:has(.iosStepNum) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-height: 28px;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: var(--text);
+}
+
+body .iosStepHeading:has(.iosStepNum)::before {
+    content: counter(setupstep);
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--btn) 22%, var(--card));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--btn) 55%, transparent);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Rail joining one step's circle to the next */
+body .iosStep:has(> .iosStepHeading .iosStepNum):has(+ .iosStep > .iosStepHeading .iosStepNum)::after {
+    content: "";
+    position: absolute;
+    left: 13.5px;
+    top: 34px;
+    bottom: -16px;
+    width: 1px;
+    background: var(--line-strong);
+}
+
+/* A step with two options: "Choose one", recommended first, "or" between. */
+body .iosStep:has(> .grid2) > .iosStepHeading::after {
+    content: "Choose one";
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--hover-strong);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
+}
+
+body .iosStep > .grid2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: 10px;
+}
+
+body .iosStep > .grid2::after {
+    content: "or";
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+body .iosStep > .grid2 > :first-child { grid-column: 1; grid-row: 1; }
+body .iosStep > .grid2 > :nth-child(2) { grid-column: 3; grid-row: 1; }
+
+/* The recommended option carries the accent; the other stays quiet. */
+body .iosStep > .grid2 > .btn.tile:has(.tileBadge) {
+    border-color: color-mix(in srgb, var(--btn) 60%, transparent);
+    background-color: color-mix(in srgb, var(--btn) 8%, var(--card));
+}
+
+body .iosStep > .grid2 > .btn.tile:not(:has(.tileBadge)) {
+    background-color: transparent;
+}
+
+@container setupapp (max-width: 620px) {
+    /* Narrow card: options stack with an "or" rule between them. */
+    body .iosStep > .grid2 {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+    }
+
+    body .iosStep > .grid2::after {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: center;
+        width: 30px;
+        height: 30px;
+        margin: -2px 0;
+    }
+
+    body .iosStep > .grid2 > :first-child { grid-column: 1; grid-row: 1; }
+    body .iosStep > .grid2 > :nth-child(2) { grid-column: 1; grid-row: 3; }
+}
+
+@media (max-width: 640px) {
+    body .iosStep:has(> .iosStepHeading .iosStepNum) {
+        padding-left: 38px;
+    }
+}
+
+body .customClientInstructions {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body .btn.tile {
+        transition: none;
+    }
+
+    body .btn.tile:active:not(:disabled) {
+        transform: none;
+    }
+}
+
+/* Desktop list rows keep their action buttons on one line (Templates,
+   Groups); the name column wraps instead. */
+@media (min-width: 991px) {
+    body .templatesTable .cardActionsRow,
+    body .groupsListTable .cardActionsRow {
+        flex-wrap: nowrap;
+    }
+}
+
+@media (min-width: 991px) and (max-width: 1150px) {
+    body .templatesTable th,
+    body .templatesTable td {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+}
+
 /* Page-local accent leftovers mapped onto the button roles */
 body .btn.qrEmail,
 body .btn.btn-grey {
@@ -5277,6 +5785,21 @@ body .userActionsRow .btn.userPrefQrBtn {
     justify-content: center;
     gap: 6px;
     color: var(--accent);
+}
+
+/* Disabled users: the Enroll / Pref QR spots stay as invisible, same-size
+   slots, so Edit, Enable and Delete sit exactly where Edit, Disable and
+   Delete sit on active rows (views/users.ejs renders .userQrSlot). */
+body .userActionsRow .userQrSlot {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Enable and Disable share one width so Delete never moves. */
+body .userActionsRow .btn.userToggleBtn {
+    min-width: 5.9em;
+    justify-content: center;
+    text-align: center;
 }
 
 /* Edit carries a pencil the same way the QR pair carries its mark. */
@@ -5958,6 +6481,21 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     body .usersListTable .userActionsRow .btn::before {
         width: 11px !important;
         height: 11px !important;
+    }
+
+    /* Fixed proportional slots (Edit, Enroll QR, Pref QR, Enable/Disable,
+       Delete), so every row, active or disabled, lines up exactly. The very
+       narrowest phones keep the wrapping strip instead. */
+    @media (min-width: 341px) {
+        body .usersListTable .userActionsRow {
+            display: grid;
+            grid-template-columns: 47fr 77fr 68fr 52fr 46fr;
+        }
+
+        body .usersListTable .userActionsRow > * {
+            min-width: 0 !important;
+            width: auto !important;
+        }
     }
 
     @media (max-width: 380px) {

@@ -2,7 +2,7 @@
   "name": "tak-portal",
   "version": "2.1.8",
   "beta-version": "2.1.9",
-  "cloudtak-marketplace-version": "1.3.11",
+  "cloudtak-marketplace-version": "1.3.12",
   "description": "",
   "main": "server.js",
   "engines": {

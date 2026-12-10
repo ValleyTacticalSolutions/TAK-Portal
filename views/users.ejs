@@ -2106,8 +2106,8 @@ tbody.addEventListener("click", (e) => {
 
 // Event delegation for QR buttons in table
 tbody.addEventListener("click", async (e) => {
-  const enrollBtn = e.target && e.target.closest ? e.target.closest(".userEnrollQrBtn") : null;
-  const prefBtn = e.target && e.target.closest ? e.target.closest(".userPrefQrBtn") : null;
+  const enrollBtn = e.target && e.target.closest ? e.target.closest("button.userEnrollQrBtn") : null;
+  const prefBtn = e.target && e.target.closest ? e.target.closest("button.userPrefQrBtn") : null;
   if (!enrollBtn && !prefBtn) return;
 
   const userId = (enrollBtn || prefBtn).dataset.pk || (enrollBtn || prefBtn).dataset.userId || "";
@@ -2360,8 +2360,11 @@ function renderResults(users){
                 <button class="btn btn-access userPrefQrBtn" type="button"
                   data-pk="${pk}" data-username="${escapeHtml(u.username)}"
                   data-name="${escapeHtml(String(u.name || "").trim())}">Pref<span class="userBtnQrWord"> QR</span></button>
-              ` : ""}
-              <button class="${toggleBtnClass}" onclick="toggleUserFromTable('${pk}')"${selfLocked ? ` disabled title="${selfDisableTitle}"` : ""}>${toggleLabel}</button>
+              ` : `
+                <span class="btn success userEnrollQrBtn userQrSlot" aria-hidden="true">Enroll<span class="userBtnQrWord"> QR</span></span>
+                <span class="btn btn-access userPrefQrBtn userQrSlot" aria-hidden="true">Pref<span class="userBtnQrWord"> QR</span></span>
+              `}
+              <button class="${toggleBtnClass} userToggleBtn" onclick="toggleUserFromTable('${pk}')"${selfLocked ? ` disabled title="${selfDisableTitle}"` : ""}>${toggleLabel}</button>
               <button class="btn danger" onclick="deleteUserFromTable('${pk}')"${selfLocked ? ` disabled title="You cannot delete your own account."` : ""}>Delete</button>
             </div>
           `}
