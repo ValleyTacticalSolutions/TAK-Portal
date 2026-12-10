@@ -208,7 +208,7 @@ router.post("/jobs/unstage", (req, res) => {
 router.post("/jobs", (req, res) => {
   try {
     const kind = String((req.body && req.body.kind) || "").trim();
-    const allowed = new Set(["install", "update", "update-all", "uninstall", "refresh-catalog", "scan"]);
+    const allowed = new Set(["install", "update", "update-all", "uninstall", "refresh-catalog", "scan", "cloudtak-update"]);
     if (!allowed.has(kind)) {
       return res.status(400).json({ ok: false, error: "Unknown job kind" });
     }
@@ -217,7 +217,21 @@ router.post("/jobs", (req, res) => {
     if (req.body && req.body.dest) extra.dest = String(req.body.dest).trim();
     if (req.body && req.body.reinstall) extra.reinstall = true;
     const createdBy = username(req);
-    if (["install", "update", "update-all", "uninstall"].includes(kind) && busyChangeError(res)) return;
+    if (["install", "update", "update-all", "uninstall", "cloudtak-update"].includes(kind) && busyChangeError(res)) return;
+
+    if (kind === "cloudtak-update") {
+      if (!marketplace.isEnabled()) {
+        return res.status(400).json({ ok: false, error: "CloudTAK marketplace is not enabled." });
+      }
+      const job = marketplace.queueCloudtakUpdate(createdBy);
+      auditSvc.auditFromRequest(req, {
+        action: "CLOUDTAK_MARKETPLACE_JOB",
+        targetType: "cloudtak_plugin",
+        targetId: "cloudtak-update",
+        details: { kind, jobId: job.id, summary: "Queued CloudTAK update (git pull, re-apply plugins, rebuild)" },
+      });
+      return res.json({ ok: true, job });
+    }
 
     if (kind === "update-all") {
       const snap = marketplace.buildUiPlugins({ skipRemoteSha: true });

@@ -111,7 +111,7 @@ try {
   const svcSrc = fs.readFileSync(path.join(__dirname, "..", "services", "cloudtakMarketplace.service.js"), "utf8").replace(/\r\n/g, "\n");
   const routeSrc = fs.readFileSync(path.join(__dirname, "..", "routes", "cloudtakMarketplace.routes.js"), "utf8");
   assert.ok(typeof svc.queueCleanup === "function" && typeof svc.performCleanup === "function");
-  assert.match(svcSrc, /\["install", "update", "uninstall", "update-all", "cleanup"\]\.includes/, "cleanup counts as a change job");
+  assert.match(svcSrc, /\["install", "update", "uninstall", "update-all", "cleanup", "cloudtak-update"\]\.includes/, "cleanup counts as a change job");
   assert.match(svcSrc, /job\.kind === "cleanup"\) \{\n\s+const c = await performCleanup\(job\);[\s\S]{0,160}needsRebuild = true/, "cleanup rebuilds once when web or route files were removed");
   assert.match(routeSrc, /queueCleanup\(username\(req\)\)/);
   assert.ok(!/marketplace\.cleanLeftovers/.test(routeSrc), "the route no longer deletes inline");

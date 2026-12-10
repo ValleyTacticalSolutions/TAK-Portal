@@ -22,6 +22,7 @@
           <button type="button" class="btn mp-filter-btn" id="mpFilterInstalled" data-mp-filter="installed">Installed</button>
         </div>
         <button type="button" class="btn" id="mpCheckUpdates">Check for Updates</button>
+        <button type="button" class="btn" id="mpUpdateCloudtak" style="display:none;">Update CloudTAK</button>
         <button type="button" class="btn qr" id="mpUpdateAll" style="display:none;">Queue All Updates</button>
       </div>
     </div>
@@ -767,7 +768,7 @@
   function changeJobsBusy(jobs) {
     return (jobs || []).some(function (j) {
       return (j.status === "queued" || j.status === "running") &&
-        (j.kind === "install" || j.kind === "update" || j.kind === "uninstall" || j.kind === "update-all" || j.kind === "cleanup");
+        (j.kind === "install" || j.kind === "update" || j.kind === "uninstall" || j.kind === "update-all" || j.kind === "cleanup" || j.kind === "cloudtak-update");
     });
   }
 
@@ -1261,6 +1262,7 @@
   function progressLabel(job) {
     if (!job) return "";
     if (job.kind === "cleanup") return "Cleanup In Progress";
+    if (job.kind === "cloudtak-update") return "CloudTAK Update In Progress";
     return job.kind === "uninstall" ? "Uninstall In Progress" : "Install In Progress";
   }
 
@@ -1278,7 +1280,7 @@
     stagedJobs = (jobs || []).filter(function (j) { return j.status === "staged"; });
     activeJobs = (jobs || []).filter(function (j) {
       return (j.status === "queued" || j.status === "running") &&
-        (j.kind === "install" || j.kind === "update" || j.kind === "uninstall" || j.kind === "update-all" || j.kind === "cleanup");
+        (j.kind === "install" || j.kind === "update" || j.kind === "uninstall" || j.kind === "update-all" || j.kind === "cleanup" || j.kind === "cloudtak-update");
     });
     var card = $("mpQueueCard");
     var list = $("mpQueueList");
@@ -1595,6 +1597,19 @@
   refreshApiBanner();
   window.setInterval(refreshApiBanner, 120000);
 
+  // Update CloudTAK (#273): git pull with plugin changes restored and re-applied, then one rebuild.
+  var cloudtakUpdateArmedAt = 0;
+  function renderUpdateCloudtakBtn(status) {
+    var btn = $("mpUpdateCloudtak");
+    if (!btn) return;
+    var show = !!(status && status.enabled && status.ssh && status.ssh.configured);
+    if (jobBusy || !show) cloudtakUpdateArmedAt = 0;
+    btn.style.display = show ? "" : "none";
+    btn.disabled = jobBusy;
+    btn.textContent = cloudtakUpdateArmedAt ? "Confirm Update" : "Update CloudTAK";
+    btn.classList.toggle("danger", !!cloudtakUpdateArmedAt);
+  }
+
   function postJob(body) {
     return fetch("/api/cloudtak-marketplace/jobs", {
       method: "POST",
@@ -1661,6 +1676,7 @@
       }
       try {
         renderBanners(status, snap);
+        renderUpdateCloudtakBtn(status);
         renderQueue(status && status.jobs);
         renderCards();
         var logJobs = status && Array.isArray(status.logJobs)
@@ -1737,6 +1753,42 @@
         btn.disabled = false;
         btn.textContent = "Check for Updates";
       });
+  });
+  $("mpUpdateCloudtak").addEventListener("click", function () {
+    var btn = $("mpUpdateCloudtak");
+    if (!btn || jobBusy || btn.disabled) return;
+    if (!cloudtakUpdateArmedAt) {
+      var armedAt = Date.now();
+      cloudtakUpdateArmedAt = armedAt;
+      renderUpdateCloudtakBtn(lastStatus);
+      setMsg("Click Confirm Update to pull the latest CloudTAK and rebuild.");
+      window.setTimeout(function () {
+        if (cloudtakUpdateArmedAt !== armedAt) return;
+        cloudtakUpdateArmedAt = 0;
+        renderUpdateCloudtakBtn(lastStatus);
+      }, 8000);
+      return;
+    }
+    cloudtakUpdateArmedAt = 0;
+    btn.disabled = true;
+    postJob({ kind: "cloudtak-update" }).then(function (out) {
+      if (!out.ok) {
+        setMsg((out.json && out.json.error) || "CloudTAK update did not start", true);
+        loadAll();
+        return;
+      }
+      setMsg("CloudTAK update started.");
+      jobLogKey = "";
+      jobLogFullText = "";
+      jobLogPinned = true;
+      if ($("mpJobs")) $("mpJobs").textContent = "";
+      if ($("mpJobsMeta")) $("mpJobsMeta").textContent = "Starting…";
+      if ($("mpJobsCard")) $("mpJobsCard").style.display = "";
+      loadAll();
+    }).catch(function (err) {
+      setMsg((err && err.message) || "CloudTAK update did not start", true);
+      loadAll();
+    });
   });
   $("mpUpdateAll").addEventListener("click", function () {
     if (jobBusy || $("mpUpdateAll").disabled) return;

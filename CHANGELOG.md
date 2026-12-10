@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.10 - IN PROGRESS
+✨ `Enhancement` - Marketplace Update CloudTAK button keeps plugin changes across updates (#273)<br>
 
 ### v2.1.9 - 12/11/26
 🎉 `New Feature` - Appearance menu: per-device theme and accent, replaces color/font settings<br>
