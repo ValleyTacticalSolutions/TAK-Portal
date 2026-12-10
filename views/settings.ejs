@@ -4,7 +4,6 @@
 <main class="main settings-page">
   <h1>Settings</h1>
   <div id="settingsAutoSaveStatus" class="muted settings-autosave-status" aria-live="polite"></div>
-  <div id="legacyImportPageNotice" class="legacy-import-page-notice" role="status" aria-live="polite" hidden></div>
 
 <% if (typeof smsTest !== 'undefined' && smsTest === 'ok') { %>
   <div class="alert success" style="margin-top: 12px;">
@@ -228,7 +227,7 @@
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="cloudtak-marketplace">
           <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></span>
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">CloudTAK Plugin Marketplace (BETA)</span><span class="settings-hub-card-desc">Community CloudTAK plugins</span></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">CloudTAK Plugin Marketplace</span><span class="settings-hub-card-desc">Community CloudTAK plugins</span></span>
         </div>
       </div>
     </section>
@@ -584,7 +583,7 @@
             <h2 id="settingsModalTitle-portal-database">Portal database</h2>
             <span class="settings-help-tip">
               <button type="button" class="settings-help-btn" aria-label="Help" aria-expanded="false">?</button>
-              <span class="settings-help-popover">Read-only Postgres connection for DBeaver/psql. Changing .env after the volume exists does not rotate this password. If a 1.4.9 upgrade left agencies or other records empty, restore the migrated JSON backup and re-run the import from this same dialog.</span>
+              <span class="settings-help-popover">Read-only Postgres connection for DBeaver/psql. Changing .env after the volume exists does not rotate this password.</span>
             </span>
           </div>
           <button type="button" class="btn settings-modal-close" data-close-settings-modal aria-label="Close">Close</button>
@@ -660,30 +659,6 @@
             })();
           </script>
 
-          <hr class="legacy-import-divider" />
-          <h3 class="legacy-import-heading">1.4.9 data migration</h3>
-          <div id="legacyImportNotice" class="legacy-import-notice" role="status" aria-live="polite" hidden></div>
-          <p id="legacyImportStatus" class="muted backup-status" role="status">Checking JSON files…</p>
-          <div id="legacyImportProgressWrap" class="legacy-import-progress" hidden>
-            <div class="legacy-import-progress-bar" id="legacyImportProgressBar"></div>
-          </div>
-          <div class="backup-actions" style="margin-bottom:12px;">
-            <button type="button" class="btn danger" id="legacyImportRerunBtn">Restore backup and re-run import</button>
-          </div>
-          <div class="legacy-import-table-wrap">
-            <table class="legacy-import-table" id="legacyImportTable">
-              <thead>
-                <tr>
-                  <th>File</th>
-                  <th>JSON in data volume</th>
-                  <th>Migrated backup</th>
-                  <th>Last import</th>
-                </tr>
-              </thead>
-              <tbody id="legacyImportTableBody"></tbody>
-            </table>
-          </div>
-          <pre id="legacyImportReport" class="backup-report" hidden></pre>
         </div>
       </div>
     </div>
@@ -5449,7 +5424,7 @@
               </div>
             </div>
             <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn" id="cloudtakApiSaveBtn">Save API connection and test</button>
+              <button type="button" class="btn success" id="cloudtakApiSaveBtn">Save API connection and test</button>
               <span id="cloudtakApiMsg" class="settings-help" style="margin:0;min-width:0;overflow-wrap:anywhere;" role="status" aria-live="polite"></span>
             </div>
             <h3 style="margin:1rem 0 0.5rem;">SSH</h3>
@@ -5508,7 +5483,7 @@
             </select>
           </label>
               <div style="margin-top:0.75rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
-                <button type="button" class="btn" id="cloudtakMarketplaceSetupBtn">Save SSH, generate key, and test</button>
+                <button type="button" class="btn success" id="cloudtakMarketplaceSetupBtn">Save SSH, generate key, and test</button>
               </div>
               <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:0.75rem;">
                 <input type="file" id="cloudtakMarketplaceKeyFile" accept=".pem,.key,*" />
@@ -5590,7 +5565,7 @@
           </div>
           <p id="backupExportStatus" class="muted backup-status" role="status"></p>
           <div class="backup-actions">
-            <button type="button" class="btn" id="backupExportStartBtn">Start export</button>
+            <button type="button" class="btn success" id="backupExportStartBtn">Start export</button>
             <a id="backupExportDownload" class="btn" style="display:none;" href="#">Download</a>
           </div>
         </div>
@@ -6097,209 +6072,6 @@
     })();
   </script>
 
-  <script>
-    (function () {
-      var pollTimer = null;
-      var watching = false;
-      var modalOpen = false;
-      var statusEl = document.getElementById("legacyImportStatus");
-      var tbody = document.getElementById("legacyImportTableBody");
-      var report = document.getElementById("legacyImportReport");
-      var rerunBtn = document.getElementById("legacyImportRerunBtn");
-      var noticeEl = document.getElementById("legacyImportNotice");
-      var pageNotice = document.getElementById("legacyImportPageNotice");
-      var progressWrap = document.getElementById("legacyImportProgressWrap");
-      var progressBar = document.getElementById("legacyImportProgressBar");
-      if (!statusEl || !tbody) return;
-
-      function setStatus(text, isError) {
-        statusEl.textContent = text || "";
-        statusEl.style.color = isError ? "var(--danger, #ff3b3b)" : "";
-      }
-
-      function setNotice(text, kind) {
-        var show = !!text;
-        if (noticeEl) {
-          noticeEl.hidden = !show;
-          noticeEl.textContent = text || "";
-          noticeEl.className = "legacy-import-notice" + (kind ? " is-" + kind : "");
-        }
-        if (pageNotice) {
-          pageNotice.hidden = !show;
-          pageNotice.textContent = text || "";
-          pageNotice.className = "legacy-import-page-notice" + (kind ? " is-" + kind : "");
-        }
-      }
-
-      function setProgressBar(percent, visible) {
-        if (!progressWrap || !progressBar) return;
-        progressWrap.hidden = !visible;
-        var pct = Math.max(0, Math.min(100, Number(percent) || 0));
-        progressBar.style.width = pct + "%";
-      }
-
-      function bytesLabel(n) {
-        var bytes = Number(n) || 0;
-        if (bytes < 1024) return bytes + " B";
-        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-      }
-
-      function importLabel(file) {
-        if (file.importError) return "Error: " + file.importError;
-        if (file.importStatus === "ok") {
-          return "Imported " + (file.importRows || 0) + " row" + (file.importRows === 1 ? "" : "s");
-        }
-        if (file.importStatus) return file.importStatus;
-        return "Not imported";
-      }
-
-      function render(data) {
-        var files = (data && data.files) || [];
-        tbody.innerHTML = "";
-        files.forEach(function (file) {
-          var tr = document.createElement("tr");
-          function td(text) {
-            var cell = document.createElement("td");
-            cell.textContent = text;
-            tr.appendChild(cell);
-          }
-          td(file.name || "");
-          td(file.originalPresent ? "Present (" + bytesLabel(file.originalBytes) + ")" : "Missing");
-          td(file.latestBackup ? "Yes (" + (file.backupCount || 1) + ")" : "None");
-          td(importLabel(file));
-          tbody.appendChild(tr);
-        });
-        var progress = (data && data.progress) || {};
-        var phase = progress.phase || "";
-        if (phase === "running") {
-          var pct = Math.max(0, Math.min(100, Number(progress.percent) || 0));
-          var msg = progress.message || "Importing…";
-          if (progress.currentFile) msg += " (" + progress.currentFile + ")";
-          setStatus(pct + "% — " + msg);
-          setProgressBar(pct, true);
-          if (rerunBtn) rerunBtn.disabled = true;
-        } else if (phase === "failed") {
-          setStatus(progress.message || "Import failed", true);
-          setProgressBar(0, false);
-          if (rerunBtn) rerunBtn.disabled = !data.canRerun;
-          if (watching) setNotice(progress.message || "Data migration failed.", "error");
-        } else if (phase === "complete") {
-          setStatus(progress.message || "Import complete.");
-          setProgressBar(0, false);
-          if (rerunBtn) rerunBtn.disabled = !data.canRerun;
-          if (watching) setNotice("Data migration completed successfully.", "success");
-        } else {
-          setProgressBar(0, false);
-          if (!data.hasSource) {
-            setStatus("No leftover JSON files or migrated backups were found.");
-          } else {
-            setStatus("Ready. JSON still in the data volume is kept; missing files are restored from data/migrated/.");
-          }
-          if (rerunBtn) rerunBtn.disabled = !data.canRerun;
-        }
-      }
-
-      function shouldKeepPolling(phase) {
-        return watching || phase === "running";
-      }
-
-      function loadStatus() {
-        return fetch("/api/settings/legacy-import/status", {
-          headers: { Accept: "application/json" },
-          cache: "no-store"
-        }).then(function (res) {
-          return res.json().catch(function () { return {}; }).then(function (body) {
-            if (!res.ok) throw new Error(body.error || res.statusText || "Request failed");
-            return body;
-          });
-        }).then(function (data) {
-          var phase = data && data.progress && data.progress.phase;
-          render(data);
-          if (watching && (phase === "complete" || phase === "failed")) {
-            watching = false;
-          }
-          if (shouldKeepPolling(phase)) schedulePoll();
-          else stopPoll();
-          return data;
-        }).catch(function (err) {
-          setStatus(err.message || "Could not read migration status", true);
-          if (watching || modalOpen) schedulePoll();
-        });
-      }
-
-      function schedulePoll() {
-        if (pollTimer) return;
-        pollTimer = setTimeout(function () {
-          pollTimer = null;
-          loadStatus();
-        }, 1000);
-      }
-
-      function stopPoll() {
-        if (!pollTimer) return;
-        clearTimeout(pollTimer);
-        pollTimer = null;
-      }
-
-      if (rerunBtn) {
-        rerunBtn.addEventListener("click", function () {
-          if (!window.confirm("Restore migrated JSON backups and re-import them into Postgres? This replaces matching portal tables from those files.")) return;
-          rerunBtn.disabled = true;
-          watching = true;
-          setNotice("", "");
-          setProgressBar(1, true);
-          if (report) {
-            report.hidden = true;
-            report.textContent = "";
-          }
-          setStatus("Restoring backups and starting import…");
-          fetch("/api/settings/legacy-import/rerun", {
-            method: "POST",
-            headers: { Accept: "application/json", "Content-Type": "application/json" },
-            body: "{}"
-          }).then(function (res) {
-            return res.json().catch(function () { return {}; }).then(function (body) {
-              if (!res.ok) throw new Error(body.error || res.statusText || "Request failed");
-              return body;
-            });
-          }).then(function (body) {
-            var lines = (body.restore || []).map(function (row) {
-              var action = row.action === "kept_original"
-                ? "kept existing JSON"
-                : row.action === "replaced_empty"
-                  ? "replaced empty JSON from backup"
-                  : row.action === "restored"
-                    ? "restored from backup"
-                    : "no source";
-              return row.name + ": " + action + (row.from ? " (" + row.from + ")" : "");
-            });
-            if (report) {
-              report.textContent = lines.join("\n") || "Queued.";
-              report.hidden = false;
-            }
-            setStatus("Import queued. Watching progress…");
-            return loadStatus();
-          }).catch(function (err) {
-            watching = false;
-            rerunBtn.disabled = false;
-            setProgressBar(0, false);
-            setStatus(err.message || "Could not start import", true);
-            setNotice(err.message || "Could not start import", "error");
-          });
-        });
-      }
-
-      window.startLegacyImportStatus = function () {
-        modalOpen = true;
-        loadStatus();
-      };
-      window.stopLegacyImportStatus = function () {
-        modalOpen = false;
-        if (!watching) stopPoll();
-      };
-    })();
-  </script>
 
   <script>
   function wirePasswordToggle(inputId, toggleId) {
@@ -7431,7 +7203,6 @@
       function closeSettingsModal() {
         var wasMaintenance = openId === "tak-maintenance";
         var wasLiveMap = openId === "live-map";
-        var wasPortalDb = openId === "portal-database";
         if (openId === "allowed-client-devices" && typeof window.resetEmptySelectedClients === "function") {
           window.resetEmptySelectedClients();
         }
@@ -7456,9 +7227,6 @@
         if (wasLiveMap && typeof window.stopOpenAddressesPoll === "function") {
           window.stopOpenAddressesPoll();
         }
-        if (wasPortalDb && typeof window.stopLegacyImportStatus === "function") {
-          window.stopLegacyImportStatus();
-        }
       }
 
       function openSettingsModal(id) {
@@ -7477,9 +7245,6 @@
         }
         if (id === "live-map" && typeof window.startOpenAddressesPoll === "function") {
           window.startOpenAddressesPoll();
-        }
-        if (id === "portal-database" && typeof window.startLegacyImportStatus === "function") {
-          window.startLegacyImportStatus();
         }
         if (id === "cloudtak-marketplace" && typeof window.refreshCloudtakHostStatus === "function") {
           window.refreshCloudtakHostStatus();

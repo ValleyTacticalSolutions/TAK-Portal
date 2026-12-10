@@ -2775,7 +2775,6 @@ body.modal-open .sidebarToggle {
 
 .main.settings-page > h1,
 .main.settings-page > #settingsAutoSaveStatus,
-.main.settings-page > #legacyImportPageNotice,
 .main.settings-page > .alert,
 .main.settings-page > .settings-hub {
     width: 100%;
@@ -3251,79 +3250,6 @@ a.settings-hub-card:visited {
     border-radius: var(--radius);
     font-size: 12px;
     white-space: pre-wrap;
-}
-
-.legacy-import-table-wrap {
-    overflow: auto;
-    margin: 0.5rem 0 0.75rem;
-}
-
-.legacy-import-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.85rem;
-}
-
-.legacy-import-table th,
-.legacy-import-table td {
-    text-align: left;
-    vertical-align: top;
-    padding: 0.45rem 0.55rem;
-    border-bottom: 1px solid var(--line, #374151);
-}
-
-.legacy-import-table th {
-    font-weight: 650;
-    white-space: nowrap;
-}
-
-.legacy-import-divider {
-    border: 0;
-    border-top: 1px solid var(--line, #374151);
-    margin: 1.25rem 0 1rem;
-}
-
-.legacy-import-heading {
-    margin: 0 0 0.5rem;
-    font-size: 1.05rem;
-    font-weight: 650;
-}
-
-.legacy-import-progress {
-    height: 10px;
-    background: var(--line, #243040);
-    border-radius: 99px;
-    overflow: hidden;
-    margin: 0 0 0.75rem;
-}
-
-.legacy-import-progress-bar {
-    display: block;
-    height: 100%;
-    width: 0%;
-    background: var(--btn, #3b82f6);
-    transition: width 0.35s ease;
-}
-
-.legacy-import-notice,
-.legacy-import-page-notice {
-    margin: 0.75rem 0;
-    padding: 12px 14px;
-    border-radius: var(--radius);
-    font-weight: 700;
-    line-height: 1.35;
-}
-
-.legacy-import-notice.is-success,
-.legacy-import-page-notice.is-success {
-    background: #166534;
-    color: #fff;
-}
-
-.legacy-import-notice.is-error,
-.legacy-import-page-notice.is-error {
-    background: #991b1b;
-    color: #fff;
 }
 
 .portal-db-password-row {
@@ -5717,6 +5643,9 @@ body .btn.btn-grey:hover:not(:disabled) {
     filter: none;
 }
 
+/* Accent fill without the primary right-align: .btn-accent (dashboard
+   bookmarks, ATAK plugin downloads) and older one-off accent buttons. */
+body .btn.btn-accent,
 body .btn.maAddUser,
 body .btn.qrPacketBtn,
 body .mouSignMethodButton.is-active {
@@ -5726,6 +5655,7 @@ body .mouSignMethodButton.is-active {
     filter: none;
 }
 
+body .btn.btn-accent:hover:not(:disabled),
 body .btn.maAddUser:hover:not(:disabled),
 body .btn.qrPacketBtn:hover:not(:disabled) {
     background: color-mix(in srgb, var(--btn) 85%, #000 15%);
@@ -6878,20 +6808,6 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     body textarea[rows] {
         max-height: 40vh;
     }
-}
-
-/* Dashboard bookmarks wear the accent (per-device colour from the
-   appearance menu). Not .btn.success, so they don't get right-aligned. */
-body .btn.dashBookmark {
-    background: var(--btn);
-    border-color: var(--btn);
-    color: var(--btn-text);
-}
-
-body .btn.dashBookmark:hover {
-    background: color-mix(in srgb, var(--btn) 86%, var(--text));
-    border-color: color-mix(in srgb, var(--btn) 86%, var(--text));
-    color: var(--btn-text);
 }
 
 .settings-hub-card:hover .settings-hub-card-icon,

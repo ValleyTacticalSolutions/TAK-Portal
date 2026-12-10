@@ -218,10 +218,28 @@ assert.match(styles, /\.sidebar a\.active\s*\{[^}]*background:\s*var\(--btn\)/, 
 assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/, "reduced-motion block present");
 assert.doesNotMatch(styles, /\.sidebar a\.active::after/, "the open page has no trailing arrow in the sidebar");
 
-// 13. Dashboard bookmarks wear the accent.
+// 13. Accent where it matters: bookmarks, ATAK plugin downloads and each screen's main action.
 const dashboardView = fs.readFileSync(path.join(root, "views", "dashboard.ejs"), "utf8");
-assert.match(dashboardView, /class="btn dashBookmark" href="<%= bm\.url %>"/, "bookmarks carry .dashBookmark");
-assert.match(styles, /body \.btn\.dashBookmark \{[^}]*background: var\(--btn\);[^}]*color: var\(--btn-text\);/, "bookmarks use the accent fill");
+assert.match(dashboardView, /class="btn btn-accent" href="<%= bm\.url %>"/, "bookmarks carry .btn-accent");
+assert.match(styles, /body \.btn\.btn-accent,[^{]*\{[^}]*background: var\(--btn\);[^}]*color: var\(--btn-text\);/, ".btn-accent uses the accent fill");
+const pluginsView = fs.readFileSync(path.join(root, "views", "plugins.ejs"), "utf8");
+assert.match(pluginsView, /class="btn btn-accent" download>Download</, "ATAK plugin downloads are accent");
+const mainActions = {
+  "mutual-aid.ejs": /class="btn success" id="maCreateBtn"/,
+  "cloudtak-marketplace.ejs": /class="btn success" id="mpSubmitPluginSend"/,
+  "lookup.ejs": /class="btn success" id="submitLookupBtn"/,
+  "plugin-manager.ejs": /class="btn success" type="button" id="uploadPluginBtn"[\s\S]*class="btn success" type="button" id="downloadPluginBtn"/,
+  "settings.ejs": /class="btn success" id="cloudtakApiSaveBtn"[\s\S]*class="btn success" id="cloudtakMarketplaceSetupBtn"[\s\S]*class="btn success" id="backupExportStartBtn"/,
+};
+for (const [view, re] of Object.entries(mainActions)) {
+  const src = fs.readFileSync(path.join(root, "views", view), "utf8");
+  assert.match(src, re, `${view}: main action uses the accent`);
+}
+
+// Portal Database no longer shows the 1.4.9 data migration panel; the marketplace tile has no (BETA).
+assert.doesNotMatch(settingsView, /legacyImport|1\.4\.9 data migration/, "data migration panel removed from Settings");
+assert.doesNotMatch(styles, /legacy-import/, "data migration styles removed");
+assert.match(settingsView, /settings-hub-card-title">CloudTAK Plugin Marketplace</, "marketplace tile has no BETA label");
 
 // 14. Every Edit button has the pencil and every Members button the members mark.
 assert.match(styles, /--icon-members:\s*url\(/, "members icon token defined");

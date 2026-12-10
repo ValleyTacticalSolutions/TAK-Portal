@@ -262,7 +262,7 @@
       <h2>Bookmarks</h2>
       <div class="row" style="flex-wrap:wrap; gap:10px;">
         <% (bookmarks || []).forEach(function(bm) { %>
-          <a class="btn dashBookmark" href="<%= bm.url %>" target="_blank" rel="noopener noreferrer">
+          <a class="btn btn-accent" href="<%= bm.url %>" target="_blank" rel="noopener noreferrer">
             <%= bm.title %>
           </a>
         <% }); %>

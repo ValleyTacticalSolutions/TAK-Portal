@@ -43,6 +43,7 @@ Every legacy token name (`--glass-border`, `--elevate`, `--btn-shadow`, …) sta
 |---|---|---|
 | `.btn` | secondary | card surface, `--line-strong` border |
 | `.btn.success` | primary (Create, Save, Send) | `--btn` fill, `--btn-text` |
+| `.btn.btn-accent` | accent fill **without** the primary right-align (dashboard bookmarks, ATAK plugin Download on `/plugins`) | `--btn` fill, `--btn-text` |
 | `.btn.danger` | destructive | red outline and text, solid red on hover |
 | `.btn.warning`, `.btn.caution` | reversible risk (Disable, Skip) | amber outline and text |
 | `.btn.qr`, `.btn-access` | legacy one-off colours | secondary |
@@ -57,7 +58,7 @@ Every legacy token name (`--glass-border`, `--elevate`, `--btn-shadow`, …) sta
 - **Sidebar:** items are 600 weight with a slightly softer resting colour (full text colour on hover) so they match the page's semibold labels. Section toggles are uppercase muted labels with a drawn chevron (the `▾` glyph in markup is hidden with `font-size: 0`). The active link is the signage plate alone (no trailing arrow).
 - **Password eye** (`.passwordToggle`): a drawn SVG mask icon replaces the emoji, which scripts still set as text and CSS hides with `font-size: 0`. The slashed eye follows the `aria-label="Hide password"` the scripts already set.
 - **Page headers with top-right actions** (`.mouPageHeader`) get right padding at ≥991px so they clear the fixed theme toggle.
-- **Dashboard:** bookmarks are accent buttons (`.btn.dashBookmark`: `--btn` fill, `--btn-text`; deliberately not `.btn.success`, which the primary-action rule would right-align). Stat cards 2-up on phones, donut charts whose border, legend text and font come from the theme tokens (`themeColor()` in `views/dashboard.ejs`). Agency and type slices keep each agency's own team colour (data, matches the map).
+- **Dashboard:** bookmarks are accent buttons (`.btn-accent`, see Buttons). Stat cards 2-up on phones, donut charts whose border, legend text and font come from the theme tokens (`themeColor()` in `views/dashboard.ejs`). Agency and type slices keep each agency's own team colour (data, matches the map).
 - **Page radii:** page `<style>` blocks use `var(--radius)` / `var(--radius-lg)`; pills (`999px`) and circles stay round.
 - **Users status legend:** the Status cell gets a dot (green active, red disabled, grey no logins / web only); the phone badge is a bordered chip. Disabled rows are muted text only, never tinted. The list count line (`#msg.ok`) is muted on Users, since a count is not a success.
 - **Icons are drawn, not glyphs:** `--icon-arrow`, `--icon-menu`, `--icon-eye`, `--icon-eye-off`, `--icon-pencil`, `--icon-members` (SVG masks on `body`, painted with `currentColor`). The Menu button hides its `☰ Menu` text (`font-size: 0`) and restores "Menu" in `::after`; its accessible name is still the markup text.
@@ -132,6 +133,8 @@ The FIELD DETAILS section of `public/styles.css` gives every control one look so
 ## Primary action placement
 
 The page's main accent action (`.btn.success` outside table rows and card action strips) is always right-aligned via `margin-left:auto` + `width:fit-content` (`display:flex` so it works in block, flex and grid parents). Page rules that stretched it full width on phones are overridden on purpose.
+
+**Which buttons get the accent (audited 2.1.9):** the one action that completes the screen or dialog: Create / Save / Submit / Send / Upload, the Plugin Manager upload and URL download, the Mutual Aid create, the public Lookup, the CloudTAK API and SSH save-and-test, and Start export. Not: Next / pagination, Export CSV, Copy, Add Field / Add Row, Cancel, Test-only buttons, and Start import (it replaces data). Row buttons stay quiet except the Users enrollment pair.
 
 ## Phone layouts (all pages and modals)
 
