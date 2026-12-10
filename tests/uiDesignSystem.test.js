@@ -236,6 +236,33 @@ for (const [view, re] of Object.entries(mainActions)) {
   assert.match(src, re, `${view}: main action uses the accent`);
 }
 
+// Dashboard stat cards carry an icon chip; Disk Usage follows the status legend.
+const statLabels = dashboardView.match(/<div class="statLabel">[\s\S]*?<\/div>/g) || [];
+assert.strictEqual(statLabels.length, 8, "eight dashboard stat cards");
+for (const lab of statLabels) {
+  assert.match(lab, /<span class="statIcon" aria-hidden="true"><svg /, `stat card has an icon chip: ${lab.slice(-60)}`);
+}
+assert.match(dashboardView, /\.statIcon\{[^}]*var\(--accent\)/, "stat chips use the accent tint");
+assert.match(dashboardView, /#takDiskCard\[data-tone="warn"\] \.statIcon\{[^}]*var\(--pending-text\)/, "disk warn chip is amber");
+assert.match(dashboardView, /#takDiskCard\[data-tone="bad"\] \.statIcon\{[^}]*var\(--bad-text\)/, "disk bad chip is red");
+assert.ok((dashboardView.match(/if \(window\.syncDiskTone\) window\.syncDiskTone\(\);/g) || []).length >= 2, "live disk updates refresh the tone");
+{
+  const src = dashboardView.match(/window\.syncDiskTone = function \(\) \{[\s\S]*?\n    \};/);
+  assert.ok(src, "syncDiskTone defined");
+  const attrs = {};
+  const card = { setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; } };
+  const el = { textContent: "" };
+  const window = {};
+  const document = { getElementById: (id) => (id === "takDiskCard" ? card : id === "takDisk" ? el : null) };
+  new Function("window", "document", src[0])(window, document);
+  const toneFor = (text) => { el.textContent = text; window.syncDiskTone(); return attrs["data-tone"] || ""; };
+  assert.strictEqual(toneFor("42"), "", "42% is normal");
+  assert.strictEqual(toneFor("80%"), "warn", "80% is amber");
+  assert.strictEqual(toneFor("89.9"), "warn", "89.9% is amber");
+  assert.strictEqual(toneFor("90"), "bad", "90% is red");
+  assert.strictEqual(toneFor("--"), "", "unknown has no tone");
+}
+
 // Portal Database no longer shows the 1.4.9 data migration panel; the marketplace tile has no (BETA).
 assert.doesNotMatch(settingsView, /legacyImport|1\.4\.9 data migration/, "data migration panel removed from Settings");
 assert.doesNotMatch(styles, /legacy-import/, "data migration styles removed");
