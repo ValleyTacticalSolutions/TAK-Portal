@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.9 - IN PROGRESS
+✨ `Enhancement` - Make the pre-push hook run on macOS and skip Linux-only helper test there<br>
 
 ### v2.1.8 - 12/9/26
 🔒 `Security` - Agency admins can no longer change Global Admins or gain admin rights<br>
