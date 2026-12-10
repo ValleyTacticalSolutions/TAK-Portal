@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🎉 `New Feature` - Appearance menu: per-device theme and accent, replaces color/font settings<br>
 ✨ `Enhancement` - Make the pre-push hook run on macOS and skip Linux-only helper test there<br>
 ✨ `Enhancement` - Refreshed portal design: new layout, type and controls<br>
+🐛 `Bug Fix` - Redesign Setup My Device and Marketplace, fix list scaling, align live map chrome<br>
 
 ### v2.1.8 - 12/9/26
 🔒 `Security` - Agency admins can no longer change Global Admins or gain admin rights<br>
