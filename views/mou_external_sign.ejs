@@ -8,7 +8,7 @@
   <style>
     body { margin: 0; }
     .mouExternalWrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 40px; }
-    .mouSignatureCanvas { width: 100%; max-width: 520px; border: 1px solid rgba(148,163,184,.35); border-radius: 12px; background: #fff; touch-action: none; }
+    .mouSignatureCanvas { width: 100%; max-width: 520px; border: 1px solid rgba(148,163,184,.35); border-radius: var(--radius-lg); background: #fff; touch-action: none; }
     .mouSignMethodSwitch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .mouSignMethodButton.is-active { background: #7c3aed; border-color: #7c3aed; color: #fff; }
     .mouSignMethodPanel[hidden] { display: none !important; }
@@ -62,7 +62,7 @@
         <section class="card">
           <h2 style="margin-top:0;"><%= stream.title %></h2>
           <% if (String(contentType || "").toLowerCase() === "pdf") { %>
-            <iframe class="mouPdfFrame" src="<%= fileUrl %>" title="<%= stream.title %>" style="width:100%;min-height:70vh;border:0;border-radius:12px;"></iframe>
+            <iframe class="mouPdfFrame" src="<%= fileUrl %>" title="<%= stream.title %>" style="width:100%;min-height:70vh;border:0;border-radius:var(--radius-lg);"></iframe>
           <% } else { %>
             <div class="mouDocumentShell"><%- html %></div>
           <% } %>

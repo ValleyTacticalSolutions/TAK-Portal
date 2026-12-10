@@ -180,7 +180,7 @@
   .plugin-cards .plugin-card {
     background: var(--raised);
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     padding: 16px;
     display: flex;
     flex-direction: column;
@@ -353,7 +353,7 @@
   .mp-extra-config-item {
     padding: 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     background: var(--bg);
   }
   .mp-extra-config-title {
@@ -386,7 +386,7 @@
     white-space: pre-wrap;
     background: color-mix(in srgb, var(--text) 6%, transparent);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius);
   }
   .mp-extra-config-copy {
     margin-top: 8px;
@@ -409,7 +409,7 @@
     overscroll-behavior: contain;
     background: var(--panel, #111827);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 12px;
     margin: 0;
     white-space: pre-wrap;
@@ -464,7 +464,7 @@
     gap: 12px;
     padding: 8px 10px;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--bg);
     min-width: 0;
   }
@@ -546,7 +546,7 @@
       max-height: min(55vh, 420px);
       font-size: 11px;
       padding: 10px;
-      border-radius: 6px;
+      border-radius: var(--radius);
     }
     .mp-queue-item {
       flex-wrap: wrap;
@@ -634,7 +634,7 @@
   function setMsg(text, isError) {
     var el = $("mpMsg");
     el.textContent = text || "";
-    el.style.color = isError ? "#c44" : "";
+    el.style.color = isError ? "var(--bad-text)" : "";
   }
 
   function changeJobsBusy(jobs) {
@@ -802,7 +802,7 @@
         if (!out.ok) {
           btn.disabled = false;
           btn.textContent = idleLabel;
-          note.style.color = "#c44";
+          note.style.color = "var(--bad-text)";
           note.textContent = (out.json && (out.json.error || out.json.message)) || "Caddy update failed.";
           return;
         }
@@ -816,7 +816,7 @@
       }).catch(function (err) {
         btn.disabled = false;
         btn.textContent = idleLabel;
-        note.style.color = "#c44";
+        note.style.color = "var(--bad-text)";
         note.textContent = err.message || "Caddy update failed.";
       });
     });
@@ -889,7 +889,7 @@
     var el = $("mpSubmitPluginMsg");
     if (!el) return;
     el.textContent = text || "";
-    el.style.color = isError ? "#c44" : "";
+    el.style.color = isError ? "var(--bad-text)" : "";
   }
 
   function syncSubmitPluginButton() {

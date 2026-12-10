@@ -219,7 +219,7 @@
 <style>
   .data-sync-page .data-sync-lead { color: var(--muted); max-width: 72ch; line-height: 1.45; margin: 0.35rem 0 0 0; }
   .data-sync-page .data-sync-lead a { color: var(--btn); }
-  .data-sync-status.msg { margin-left: 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); }
+  .data-sync-status.msg { margin-left: 0; padding: 12px 14px; border-radius: var(--radius-lg); border: 1px solid var(--line); }
   .data-sync-status.bad { border-color: rgba(255,80,80,.45); background: rgba(255,80,80,.08); }
   .data-sync-status.ok { border-color: rgba(24,179,90,.35); background: rgba(24,179,90,.08); }
   .chk-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); user-select: none; cursor: pointer; }
@@ -487,7 +487,7 @@
         "password created created"
         "actions actions actions";
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: var(--radius-lg);
       background: var(--panel);
       overflow: hidden;
     }
@@ -500,7 +500,7 @@
         "updated updated updated"
         "actions actions actions";
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: var(--radius-lg);
       background: var(--panel);
       overflow: hidden;
     }

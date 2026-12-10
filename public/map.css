@@ -74,8 +74,8 @@ body.map-page {
   overflow: hidden;
 }
 
-@media (min-width: 1024px) {
-  /* Keep the same html zoom as the rest of the site (0.8). A different html
+@media (min-width: 991px) {
+  /* Keep the same html zoom as the rest of the site (0.8, from 991px). A different html
      zoom on the map is what left a squeezed / half sidebar after leaving. */
   body.map-page .app {
     height: 100% !important;

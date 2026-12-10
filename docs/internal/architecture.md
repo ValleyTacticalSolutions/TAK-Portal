@@ -67,7 +67,7 @@ All server-side HTTP goes through `guardedAxios` in `services/outboundUrl.js` (S
 
 ## Frontend
 
-- Server-rendered EJS (`views/`, `views/partials/`), one stylesheet `public/styles.css`, page scripts in `public/`.
+- Server-rendered EJS (`views/`, `views/partials/`), one stylesheet `public/styles.css`, page scripts in `public/`. Tokens, themes, branding overrides and component rules: [ui-design-system.md](ui-design-system.md).
 - The live map is a separate TypeScript/JS bundle: edit `client/map/legacy/*.js` and `client/map/*.ts`; `npm run build:map` runs `generate-map-app.mjs` (legacy → `client/map/ported/`) then `build-map.mjs` (→ `public/dist/`). Both outputs are generated and gitignored. See [live-map.md](live-map.md).
 
 ## Build, deploy, update

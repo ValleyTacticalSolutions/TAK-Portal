@@ -1068,7 +1068,7 @@
                   <span
                     class="email-template-badge"
                     data-badge="<%= tpl.idSafe %>"
-                    style="<%= tpl.overridden ? 'background:#2563eb;color:#fff;' : 'background:#e5e7eb;color:#374151;' %>padding:0.1rem 0.4rem;border-radius:999px;font-size:0.75rem;"
+                    style="<%= tpl.overridden ? 'background:var(--btn);color:var(--btn-text);' : 'background:var(--hover-strong);color:var(--text);' %>padding:0.1rem 0.4rem;border-radius:999px;font-size:0.75rem;"
                   >
                     <%= tpl.overridden ? "Custom" : "Default" %>
                   </span>
@@ -2472,95 +2472,6 @@
               </select>
               
             </label>
-            <label class="settings-field">
-              <span class="settings-label">
-                <span>Site-wide Font Family</span>
-                <span class="settings-help-tip">
-                  <button type="button" class="settings-help-btn" aria-label="Help" aria-expanded="false">?</button>
-                  <span class="settings-help-popover">Applies globally to the portal UI.</span>
-                </span>
-              </span>
-              <%
-                const fontOptions = [
-                  { label: "System UI", value: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif" },
-                  { label: "Arial", value: "Arial, Helvetica, sans-serif" },
-                  { label: "Helvetica", value: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
-                  { label: "Verdana", value: "Verdana, Geneva, sans-serif" },
-                  { label: "Trebuchet MS", value: '"Trebuchet MS", Helvetica, sans-serif' },
-                  { label: "Tahoma", value: "Tahoma, Geneva, sans-serif" },
-                  { label: "Georgia", value: "Georgia, serif" },
-                  { label: '"Times New Roman"', value: '"Times New Roman", Times, serif' },
-                  { label: "Garamond", value: "Garamond, serif" },
-                  { label: '"Palatino Linotype"', value: '"Palatino Linotype", "Book Antiqua", Palatino, serif' },
-                  { label: '"Courier New"', value: '"Courier New", Courier, monospace' },
-                  { label: "Lucida Console", value: '"Lucida Console", Monaco, monospace' }
-                ];
-                const defaultSiteFont = fontOptions[0].value;
-                const configuredSiteFont = String(settings.SITE_FONT_FAMILY || "");
-                const hasCustomSiteFont = fontOptions.some(function (f) { return f.value === configuredSiteFont; });
-                const resolvedSiteFont = hasCustomSiteFont
-                  ? configuredSiteFont
-                  : defaultSiteFont;
-                const selectedSiteFontLabel = (fontOptions.find(function (f) { return f.value === resolvedSiteFont; }) || fontOptions[0]).label;
-              %>
-              <input
-                type="hidden"
-                id="siteFontFamilySettingValue"
-                name="settings[SITE_FONT_FAMILY]"
-                value="<%= hasCustomSiteFont ? configuredSiteFont : '' %>"
-              />
-              <select id="siteFontFamilySelect">
-                <% fontOptions.forEach(function (font) { %>
-                  <option
-                    value="<%= font.value %>"
-                    <%= font.value === resolvedSiteFont ? "selected" : "" %>
-                  >
-                    <%= font.label %>
-                  </option>
-                <% }); %>
-              </select>
-              <div style="margin-top:.4rem;">
-                <button type="button" class="btn reset-default-btn" id="resetSiteFontFamilyBtn">Reset to default</button>
-              </div>
-              <div class="muted" style="font-size:0.8rem;margin-top:0.35rem;">
-                Preview: <span id="siteFontPreview" style="font-family:<%= resolvedSiteFont %>;"><%= selectedSiteFontLabel %> - The quick brown fox jumps over the lazy dog.</span>
-              </div>
-            </label>
-            <label class="settings-field">
-              <span class="settings-label">
-                <span>Primary Button Color</span>
-                <span class="settings-help-tip">
-                  <button type="button" class="settings-help-btn" aria-label="Help" aria-expanded="false">?</button>
-                  <span class="settings-help-popover">Sets the default color used for primary action buttons across the portal.</span>
-                </span>
-              </span>
-              <%
-                const defaultPrimaryButtonColor = defaultThemeMode === "light" ? "#1d4ed8" : "#2563eb";
-                const configuredPrimaryButtonColor = String(settings.PRIMARY_BUTTON_COLOR || "").trim();
-                const hasCustomPrimaryButtonColor = /^#[0-9a-fA-F]{6}$/.test(configuredPrimaryButtonColor);
-                const primaryButtonColor = hasCustomPrimaryButtonColor
-                  ? configuredPrimaryButtonColor
-                  : defaultPrimaryButtonColor;
-              %>
-              <div class="branding-color-row">
-                <input
-                  type="hidden"
-                  id="primaryButtonColorSettingValue"
-                  name="settings[PRIMARY_BUTTON_COLOR]"
-                  value="<%= hasCustomPrimaryButtonColor ? configuredPrimaryButtonColor : '' %>"
-                />
-                <input
-                  id="primaryButtonColorInput"
-                  type="color"
-                  value="<%= primaryButtonColor %>"
-                  aria-label="Primary button color"
-                />
-                <code id="primaryButtonColorValue"><%= primaryButtonColor %></code>
-                <span id="primaryButtonColorPreview" class="btn" style="pointer-events:none;">Primary Button</span>
-                <button type="button" class="btn reset-default-btn" id="resetPrimaryButtonColorBtn">Reset to default</button>
-              </div>
-              
-            </label>
             <% renderField("USERNAME_PREFIX_LABEL","Username Descriptor Text","Displayed on Users, Pending User Requests, Request Access, and the user CSV import template. Default: Badge Number / Username","Badge Number / Username"); %>
             <% renderField("BETA_MODE","Enable Beta Features","Shows in-development features for global admins (e.g. Getting Started). Also selects the update channel: on tracks the latest main branch; off updates to the last GitHub Release (including rolling back if you were on main). Settings and other data in the Docker volume are kept. Data Package, Locate Persons, and Data Sync are available regardless of this setting."); %>
             <% renderField("USER_PHONE_NUMBER_FIELD_ENABLED","User's Phone Number Field","When on, shows an optional phone number field on the Users create form and edit modal, the request access page, and the pending user request approve form (after radio callsign). Also includes a phone column in the user CSV import template. Stored on the Authentik user as attribute phone."); %>
@@ -2585,96 +2496,6 @@
                 });
               }
 
-              var colorInput = document.getElementById("primaryButtonColorInput");
-              var colorSettingInput = document.getElementById("primaryButtonColorSettingValue");
-              var colorValue = document.getElementById("primaryButtonColorValue");
-              var colorPreview = document.getElementById("primaryButtonColorPreview");
-              var colorResetBtn = document.getElementById("resetPrimaryButtonColorBtn");
-              var select = document.getElementById("siteFontFamilySelect");
-              var fontSettingInput = document.getElementById("siteFontFamilySettingValue");
-              var fontResetBtn = document.getElementById("resetSiteFontFamilyBtn");
-              var preview = document.getElementById("siteFontPreview");
-              var defaultSiteFontFamily = <%- JSON.stringify(defaultSiteFont) %>;
-              function getThemeDefaultButtonColor() {
-                var body = document.body;
-                if (!body) return "#2563eb";
-                if (body.classList.contains("theme-light")) return "#1d4ed8";
-                return "#2563eb";
-              }
-              function syncThemeColorVisuals() {
-                var themeColor = getThemeDefaultButtonColor();
-                if (colorResetBtn) {
-                  colorResetBtn.style.background = themeColor;
-                  colorResetBtn.style.borderColor = themeColor;
-                }
-                if (colorSettingInput && !String(colorSettingInput.value || "").trim() && colorInput) {
-                  colorInput.value = themeColor;
-                }
-              }
-              function updateColorValue() {
-                if (!colorInput || !colorValue) return;
-                colorValue.textContent = colorInput.value || "";
-                if (colorPreview) {
-                  var selectedColor = colorInput.value || getThemeDefaultButtonColor();
-                  colorPreview.style.background = selectedColor;
-                  colorPreview.style.borderColor = selectedColor;
-                }
-              }
-              function updatePreview() {
-                if (!select || !preview) return;
-                var value = select.value || "";
-                preview.style.fontFamily = value;
-              }
-              if (colorInput) {
-                colorInput.addEventListener("input", function () {
-                  if (colorSettingInput) {
-                    colorSettingInput.value = colorInput.value || "";
-                    colorSettingInput.dispatchEvent(new Event("change", { bubbles: true }));
-                  }
-                  updateColorValue();
-                });
-              }
-              if (colorResetBtn) {
-                colorResetBtn.addEventListener("click", function () {
-                  if (!colorInput) return;
-                  if (colorSettingInput) {
-                    colorSettingInput.value = "";
-                    colorSettingInput.dispatchEvent(new Event("change", { bubbles: true }));
-                  }
-                  syncThemeColorVisuals();
-                  updateColorValue();
-                });
-              }
-              if (select) {
-                select.addEventListener("change", function () {
-                  if (fontSettingInput) {
-                    fontSettingInput.value = select.value || "";
-                    fontSettingInput.dispatchEvent(new Event("change", { bubbles: true }));
-                  }
-                  updatePreview();
-                });
-              }
-              if (fontResetBtn) {
-                fontResetBtn.addEventListener("click", function () {
-                  if (!select) return;
-                  select.value = defaultSiteFontFamily;
-                  if (fontSettingInput) {
-                    fontSettingInput.value = "";
-                    fontSettingInput.dispatchEvent(new Event("change", { bubbles: true }));
-                  }
-                  updatePreview();
-                });
-              }
-              if (typeof MutationObserver !== "undefined" && document.body) {
-                var mo = new MutationObserver(function () {
-                  syncThemeColorVisuals();
-                  updateColorValue();
-                });
-                mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-              }
-              syncThemeColorVisuals();
-              updateColorValue();
-              updatePreview();
             })();
           </script>
         
@@ -5816,7 +5637,7 @@
           id="takMaintInProgress"
           role="status"
           aria-live="polite"
-          style="display:none;margin-top:.75rem;padding:.65rem .85rem;border-radius:8px;border:1px solid var(--line, #374151);background:rgba(255,102,0,0.14);font-weight:600;font-size:14px;line-height:1.4;"
+          style="display:none;margin-top:.75rem;padding:.65rem .85rem;border-radius:var(--radius);border:1px solid var(--line, #374151);background:rgba(255,102,0,0.14);font-weight:600;font-size:14px;line-height:1.4;"
         ></div>
         <div id="takMaintPanel" style="display:none;margin-top:1rem;">
           <div class="settings-label" style="margin-bottom:.35rem;">Status</div>
@@ -5825,7 +5646,7 @@
             <div class="settings-label" style="margin:0;">tail -f /opt/tak/logs/takserver-api.log</div>
             <button type="button" class="btn" id="takMaintCopyLogsBtn">Copy log</button>
           </div>
-          <pre id="takMaintLogPre" style="margin:0;max-height:360px;overflow:auto;padding:.75rem;background:var(--panel, #111827);border:1px solid var(--line, #374151);border-radius:8px;font-size:12px;line-height:1.35;white-space:pre-wrap;word-break:break-word;"></pre>
+          <pre id="takMaintLogPre" style="margin:0;max-height:360px;overflow:auto;padding:.75rem;background:var(--panel, #111827);border:1px solid var(--line, #374151);border-radius:var(--radius);font-size:12px;line-height:1.35;white-space:pre-wrap;word-break:break-word;"></pre>
         </div>
       </div>
     </div>

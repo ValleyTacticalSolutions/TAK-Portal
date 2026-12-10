@@ -169,7 +169,7 @@
 <style>
   .data-packages-page.main { min-width: 0; max-width: 100%; box-sizing: border-box; }
   .data-packages-page .card, .data-packages-page .data-packages-table-scroll { min-width: 0; max-width: 100%; box-sizing: border-box; }
-  .data-packages-status.msg { margin-left: 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); }
+  .data-packages-status.msg { margin-left: 0; padding: 12px 14px; border-radius: var(--radius-lg); border: 1px solid var(--line); }
   .data-packages-status.bad { border-color: rgba(255,80,80,.45); background: rgba(255,80,80,.08); }
   .data-packages-page .data-packages-create-top {
     display: grid;
@@ -187,7 +187,7 @@
     width: 100%;
     box-sizing: border-box;
   }
-  @media (max-width: 1000px) {
+  @media (max-width: 990px) {
     .data-packages-page .data-packages-create-top {
       grid-template-columns: 1fr;
       align-items: stretch;
@@ -401,7 +401,7 @@
         "expiration updated updated"
         "actions actions actions";
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: var(--radius-lg);
       background: var(--panel);
       overflow: hidden;
     }

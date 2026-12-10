@@ -347,12 +347,19 @@
             maintainAspectRatio: false,
             interaction: { mode: "nearest", intersect: true },
             layout: { padding: 16 },
-            elements: { arc: { hoverOffset: 8 } },
+            cutout: "62%",
+            elements: { arc: { hoverOffset: 6 } },
             plugins: {
               legend: {
                 display: !!showLegend,
                 position: "bottom",
-                labels: { boxWidth: 14, boxHeight: 14, padding: 12, font: { size: 15 } }
+                labels: {
+                  boxWidth: 12,
+                  boxHeight: 12,
+                  padding: 14,
+                  color: themeColor("--text", "#eef1f3"),
+                  font: { size: 15, family: themeFont() }
+                }
               },
               tooltip: {
                 callbacks: {
@@ -372,18 +379,34 @@
             }
           };
         }
+        // Chart chrome follows the portal theme tokens (styles.css).
+        function themeColor(name, fallback) {
+          try {
+            var v = getComputedStyle(document.body).getPropertyValue(name).trim();
+            return v || fallback;
+          } catch (e) {
+            return fallback;
+          }
+        }
+        function themeFont() {
+          try {
+            return getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
+          } catch (e) {
+            return "system-ui, sans-serif";
+          }
+        }
         function createPieChart(canvasId, labels, data, colors) {
           var canvas = document.getElementById(canvasId);
           if (!canvas) return;
           var showLegend = labels.length > 0 && labels.length <= LEGEND_MAX_ITEMS;
           new Chart(canvas, {
-            type: "pie",
+            type: "doughnut",
             data: {
               labels: labels,
               datasets: [{
                 data: data,
                 backgroundColor: colors,
-                borderColor: "#ffffff",
+                borderColor: themeColor("--card", "#181b1f"),
                 borderWidth: 2
               }]
             },
@@ -1708,56 +1731,65 @@
   .grid3{
     display:grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px; /* tightened */
+    gap: 12px;
   }
   .grid4{
     display:grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
+    gap: 12px;
   }
-  @media (max-width: 1100px){
-    .grid3{ grid-template-columns: 1fr; }
+  /* Breakpoints sit at 990 / 768: above 990 the desktop 80% scale leaves
+     more layout room than the window width suggests. */
+  @media (max-width: 990px){
     .grid4{ grid-template-columns: 1fr 1fr; }
   }
+  @media (max-width: 768px){
+    .grid3{ grid-template-columns: 1fr; }
+  }
   @media (max-width: 640px){
-    .grid4{ grid-template-columns: 1fr; }
+    .grid4{ grid-template-columns: 1fr 1fr; }
+    .grid4 .statValue{ font-size: 32px; }
+    .gridTakStats:not(.connected-clients-row-expanded){ grid-template-columns: 1fr 1fr; align-items: stretch; }
+    .gridTakStats:not(.connected-clients-row-expanded) > *, .gridTakStats:not(.connected-clients-row-expanded) .card{ height: 100%; }
+    .gridTakStats .statValue{ font-size: 32px; }
   }
 
   .gridTakStats{
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
+    gap: 12px;
     align-items: flex-start;
   }
   .gridTakStatsAgencyOnly{
     display: grid;
     grid-template-columns: 1fr;
-    gap: 5px;
+    gap: 12px;
     align-items: flex-start;
     width: 100%;
   }
   .dashboardAgencyStats{
-    gap: 5px;
+    gap: 12px;
   }
   .grid1{
     display: grid;
     grid-template-columns: 1fr;
-    gap: 5px;
+    gap: 12px;
   }
   .gridTakStats.connected-clients-row-expanded{
     grid-template-columns: 3fr 1fr 1fr 1fr;
   }
   @media (max-width: 1100px){
-    .gridTakStats{ grid-template-columns: 1fr; }
+    .gridTakStats:not(.connected-clients-row-expanded){ grid-template-columns: 1fr 1fr; align-items: stretch; }
+    .gridTakStats:not(.connected-clients-row-expanded) > *, .gridTakStats:not(.connected-clients-row-expanded) .card{ height: 100%; }
     .gridTakStats.connected-clients-row-expanded{ grid-template-columns: 1fr; }
   }
 
   .grid2{
     display:grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px; /* tightened */
+    gap: 12px;
   }
-  @media (max-width: 1100px){
+  @media (max-width: 768px){
     .grid2{ grid-template-columns: 1fr; }
   }
 
@@ -1783,25 +1815,20 @@
   /* Tighter vertical spacing between dashboard rows */
   .main .gridTight{ margin-top: 16px !important; }
 
-  /* Slightly refreshed card feel */
-  .card{
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--elevate);
-    border-radius: 16px;
-  }
-
-  .stat{ padding: 12px; } /* slightly tighter */
+  .stat{ padding: 14px 16px; }
 
   .statLabel{
-    font-size: 18px;
+    font-size: 14px;
+    font-weight: 700;
     color: var(--muted);
-    margin-bottom: 8px; /* tighter */
+    margin-bottom: 10px;
   }
   .statValue{
-    font-size: 48px;
-    font-weight: 800;
+    font-size: 40px;
+    font-weight: 700;
     line-height: 1;
     letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
   }
   .statHint{
     margin-top: 8px; /* tighter */
@@ -1811,10 +1838,9 @@
 
   /* Chart titles */
   .cardTitle{
-    font-size:18px;
+    font-size: 17px;
     margin: 0 0 10px 0;
-    font-weight: 900;
-    letter-spacing: -0.01em;
+    font-weight: 700;
   }
 
   /* Chart.js owns canvas size. Forcing CSS width/height on the canvas
@@ -1827,32 +1853,6 @@
     margin: 0 auto;
   }
 
-  .maBanner{
-    padding: 12px 14px;
-    border-radius: 12px;
-    font-weight: 800;
-    color: #ffffff;
-    margin-bottom: 10px;
-  }
-  .maBannerIncident{ background: #992525; }
-  .maBannerEvent{ background: #995725; }
-  .channelPatchBanner{ background: #995725; }
-  .userReqBanner{
-    padding: 12px 14px;
-    border-radius: 12px;
-    font-weight: 800;
-    color: #ffffff;
-    background: #1a49af;
-    display:block;
-  }
-  .mouPendingBanner{
-    padding: 12px 14px;
-    border-radius: 12px;
-    font-weight: 800;
-    color: #ffffff;
-    background: #995725;
-    display: block;
-  }
 
   #connectedClientsStatCard[role="button"]:hover { border-color: color-mix(in srgb, var(--btn) 42%, var(--line)); }
   .connected-clients-expanded { padding: 12px; }
@@ -1890,7 +1890,7 @@
         "username tak"
         "battery role";
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: var(--radius-lg);
       background: var(--panel);
       overflow: hidden;
       cursor: pointer;
@@ -1968,7 +1968,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    border-radius: 8px;
+    border-radius: var(--radius);
     overflow: hidden;
     border: 1px solid var(--line);
     background: var(--input-bg);

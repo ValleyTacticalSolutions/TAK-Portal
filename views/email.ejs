@@ -46,7 +46,7 @@
     <div id="emailAgencyPane">
       <label class="email-dropdown-label">Agencies</label>
       <div id="emailAgencyDropdown" class="email-dropdown filter-multiselect">
-        <button type="button" class="btn filter-toggle email-dropdown-toggle" id="emailAgencyToggle">Select agencies ▾</button>
+        <button type="button" class="btn filter-toggle email-dropdown-toggle" id="emailAgencyToggle">Select agencies</button>
         <div class="filter-menu email-dropdown-menu">
           <div class="filter-menu-inner">
             <input type="text" id="emailAgencySearch" class="email-dropdown-search" placeholder="Search..." />
@@ -65,7 +65,7 @@
     <div id="emailGroupsPane" style="display:none;">
       <label class="email-dropdown-label">Groups</label>
       <div id="emailGroupDropdown" class="email-dropdown filter-multiselect">
-        <button type="button" class="btn filter-toggle email-dropdown-toggle" id="emailGroupToggle">Select groups ▾</button>
+        <button type="button" class="btn filter-toggle email-dropdown-toggle" id="emailGroupToggle">Select groups</button>
         <div class="filter-menu email-dropdown-menu">
           <div class="filter-menu-inner">
             <input type="text" id="emailGroupSearch" class="email-dropdown-search" placeholder="Search..." />
@@ -83,7 +83,7 @@
     <div id="emailUsersPane" style="display:none;">
       <label class="email-dropdown-label">Users</label>
       <div id="emailUserDropdown" class="email-dropdown filter-multiselect">
-        <button type="button" class="btn filter-toggle email-dropdown-toggle" id="emailUserToggle">Select users ▾</button>
+        <button type="button" class="btn filter-toggle email-dropdown-toggle" id="emailUserToggle">Select users</button>
         <div class="filter-menu email-dropdown-menu">
           <div class="filter-menu-inner">
             <input type="text" id="emailUserSearch" class="email-dropdown-search" placeholder="Search..." />
@@ -169,9 +169,9 @@
   overflow: hidden;
   flex-direction: column;
   background: var(--card, #111827);
-  border: 1px solid rgba(255,255,255,.08);
-  border-radius: 8px;
-  box-shadow: 0 12px 30px rgba(0,0,0,.6);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--elevate-lg);
   padding: 0;
   display: none;
 }
@@ -188,7 +188,7 @@
   box-sizing: border-box;
   padding: 6px 10px;
   border: 1px solid rgba(255,255,255,.15);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--input-bg, rgba(0,0,0,.2));
   color: inherit;
   font-size: 13px;
@@ -357,15 +357,15 @@
     function updateEmailDropdownLabels() {
       if (emailAgencyToggle && USE_AGENCY_PICKER) {
         const n = selectedAgencySuffixesSet.size;
-        emailAgencyToggle.textContent = n ? n + " agency" + (n === 1 ? "" : " agencies") + " selected ▾" : "Select agencies ▾";
+        emailAgencyToggle.textContent = n ? n + " agency" + (n === 1 ? "" : " agencies") + " selected" : "Select agencies";
       }
       if (emailGroupToggle) {
         const n = selectedGroupIdsSet.size;
-        emailGroupToggle.textContent = n ? n + " group" + (n === 1 ? "" : " groups") + " selected ▾" : "Select groups ▾";
+        emailGroupToggle.textContent = n ? n + " group" + (n === 1 ? "" : " groups") + " selected" : "Select groups";
       }
       if (emailUserToggle) {
         const n = selectedUsernamesSet.size;
-        emailUserToggle.textContent = n ? n + " user" + (n === 1 ? "" : " users") + " selected ▾" : "Select users ▾";
+        emailUserToggle.textContent = n ? n + " user" + (n === 1 ? "" : " users") + " selected" : "Select users";
       }
     }
 

@@ -28,6 +28,7 @@ How TAK Portal works inside: design rules, traps found in production, and where 
 | [cloudtak-marketplace.md](cloudtak-marketplace.md) | CloudTAK Plugin Marketplace: install paths (api / hybrid / legacy), catalog fields, bundles, jobs, uninstall, SSH/root access, helper, troubleshooting | `cloudtakMarketplace.*`, `cloudtakBundle.service.js`, `catalog/`, `host-helpers/` |
 | [plugin-manager.md](plugin-manager.md) | ATAK Plugin Manager: manifest and build model, replace rules, TAKwerx/TAK.gov sources, updates, moving to a new ATAK version, OTA sync | `plugins.*`, `takwerxPlugins.service.js`, `pluginVersionPlan.service.js`, `pluginUpdateSync.service.js`, `views/plugin-manager.ejs` |
 | [plugin-manager-takwerx.md](plugin-manager-takwerx.md) | Plugin Manager TAKwerx catalog: GitHub discovery, shared disk cache, rate-limit handling | `takwerxPlugins.service.js` |
+| [ui-design-system.md](ui-design-system.md) | Shared look: tokens, themes, branding overrides, button roles, fonts, preview harness | `public/styles.css`, `views/partials/header.ejs`, `views/partials/sidebar.ejs`, `public/fonts/`, `scripts/ui-preview/` |
 | [marketplace-api-path-handoff.md](marketplace-api-path-handoff.md) | Historical design handoff for the API-first installer. `cloudtak-marketplace.md` wins where they differ. | |
 
 Not yet documented in depth (read source, then add a file here): email/SMS (`email*.js`, `sms.service.js`), audit log, dashboard stats, custom iconsets, OpenAddresses, templates/email variables (`docs/email-template-variables.md` covers variables).

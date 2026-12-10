@@ -73,59 +73,58 @@
   <body
     class="theme-<%= brandTheme || 'dark' %><%= typeof bodyExtraClass !== 'undefined' && bodyExtraClass ? ' ' + bodyExtraClass : '' %>"
     <% if (typeof mapStorageUserKey !== "undefined" && mapStorageUserKey) { %>data-map-user="<%= mapStorageUserKey %>"<% } %>
-    <% if (primaryButtonColor || siteFontFamily) { %>
-      style="<% if (primaryButtonColor) { %>--btn:<%= primaryButtonColor %>;<% } %><% if (siteFontFamily) { %>--site-font:<%= siteFontFamily %>;<% } %>"
-    <% } %>
   >
 
-    <!-- Theme toggle (per-device) -->
+    <!-- Saved appearance (theme-toggle.js): apply before first paint -->
+    <script>
+      (function () {
+        try {
+          var b = document.body;
+          var t = localStorage.getItem("tak-portal-theme");
+          if (t === "dark" || t === "light") {
+            b.classList.remove("theme-dark", "theme-light", "theme-dark-blue");
+            b.classList.add("theme-" + t);
+          }
+          var a = localStorage.getItem("tak-portal-accent");
+          if (/^#[0-9a-f]{6}$/i.test(a || "")) {
+            b.dataset.siteBtn = b.style.getPropertyValue("--btn").trim();
+            b.dataset.siteBtnText = b.style.getPropertyValue("--btn-text").trim();
+            var n = parseInt(a.slice(1), 16), ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (c) {
+              c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+            });
+            var L = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+            b.style.setProperty("--btn", a);
+            b.style.setProperty("--btn-text", L > 0.179 ? "#14171a" : "#ffffff");
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Appearance menu button (per-device theme + accent; theme-toggle.js) -->
     <button
       id="themeToggle"
       class="theme-toggle"
       type="button"
-      title="Toggle theme"
-      aria-label="Toggle theme"
+      title="Appearance"
+      aria-label="Appearance"
     >
-      <!-- Sun icon (light mode) -->
+      <!-- Sliders icon: the button opens the appearance menu -->
       <svg
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
         width="1em"
         height="1em"
-        fill="currentColor"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
         stroke-linecap="round"
-        class="theme-toggle__icon theme-toggle__icon--sun"
-        viewBox="0 0 32 32"
-      >
-        <clipPath id="theme-toggle__sun__cutout">
-          <path d="M0-5h30a1 1 0 0 0 9 13v24H0Z" />
-        </clipPath>
-        <g clip-path="url(#theme-toggle__sun__cutout)">
-          <circle cx="16" cy="16" r="9.34" />
-          <g stroke="currentColor" stroke-width="1.5">
-            <path d="M16 5.5v-4" />
-            <path d="M16 30.5v-4" />
-            <path d="M1.5 16h4" />
-            <path d="M26.5 16h4" />
-            <path d="m23.4 8.6 2.8-2.8" />
-            <path d="m5.7 26.3 2.9-2.9" />
-            <path d="m5.8 5.8 2.8 2.8" />
-            <path d="m23.4 23.4 2.9 2.9" />
-          </g>
-        </g>
-      </svg>
-
-      <!-- Moon icon (dark mode) -->
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-        width="1em"
-        height="1em"
-        fill="currentColor"
         viewBox="0 0 24 24"
-        class="theme-toggle__icon theme-toggle__icon--moon"
+        class="theme-toggle__icon theme-toggle__icon--sliders"
       >
-        <path d="M21 12.79A9 9 0 0 1 12.21 3 7 7 0 1 0 21 12.79Z" />
+        <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
+        <circle cx="15" cy="6" r="2" />
+        <circle cx="9" cy="12" r="2" />
+        <circle cx="17" cy="18" r="2" />
       </svg>
     </button>
 

@@ -52,25 +52,6 @@ const {
 
 const app = express();
 
-const FONT_FAMILY_OPTIONS = new Set([
-  "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
-  'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-  "Arial, Helvetica, sans-serif",
-  '"Helvetica Neue", Helvetica, Arial, sans-serif',
-  "Verdana, Geneva, sans-serif",
-  '"Trebuchet MS", Helvetica, sans-serif',
-  "Tahoma, Geneva, sans-serif",
-  "Georgia, serif",
-  '"Times New Roman", Times, serif',
-  "Garamond, serif",
-  '"Palatino Linotype", "Book Antiqua", Palatino, serif',
-  '"Courier New", Courier, monospace',
-  '"Lucida Console", Monaco, monospace',
-]);
-
-const DEFAULT_SITE_FONT_FAMILY =
-  "system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
-
 // Expose version to all EJS views (e.g. sidebar).
 // `version` stays the last stable release so update checks and 1.4.9 installs
 // are unchanged. `beta-version` is only present on post-stable builds.
@@ -106,6 +87,9 @@ async function refreshAppUpdateLocals() {
 app.use(express.json({ limit: "25mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
+// Fonts also under /public/* so anonymous public pages (request access, locator)
+// get them through the documented Caddy public bypass, which allows /public/*.
+app.use("/public/fonts", express.static(path.join(__dirname, "public", "fonts"), { maxAge: "30d" }));
 // Rate limit every route below (static assets above are exempt).
 app.use(require("./services/rateLimit").createApiRateLimiter());
 app.use("/branding", express.static(path.join(__dirname, "data", "branding")));
@@ -298,16 +282,8 @@ app.use((req, res, next) => {
     const defaultTheme = String(settings?.DEFAULT_THEME_MODE || "dark")
       .trim()
       .toLowerCase();
-    const rawPrimaryButtonColor = String(
-      settings?.PRIMARY_BUTTON_COLOR || ""
-    ).trim();
-    const primaryButtonColor = /^#[0-9a-fA-F]{6}$/.test(rawPrimaryButtonColor)
-      ? rawPrimaryButtonColor
-      : "";
-    const rawSiteFontFamily = String(settings?.SITE_FONT_FAMILY || "").trim();
-    const siteFontFamily = FONT_FAMILY_OPTIONS.has(rawSiteFontFamily)
-      ? rawSiteFontFamily
-      : "";
+    // PRIMARY_BUTTON_COLOR / SITE_FONT_FAMILY from older versions are ignored:
+    // the accent is per device (appearance menu) and the font is fixed.
     res.locals.settings = settings || {};
     res.locals.teamColorLabels = prefPkgSvc.buildTeamColorLabelMap(settings || {});
     res.locals.roleLabels = prefPkgSvc.buildRoleLabelMap(settings || {});
@@ -321,8 +297,6 @@ app.use((req, res, next) => {
         .toUpperCase() || "TAK";
     res.locals.serverAbbrev = serverAbbrev;
     res.locals.portalTitle = `${serverAbbrev} Portal`;
-    res.locals.primaryButtonColor = primaryButtonColor;
-    res.locals.siteFontFamily = siteFontFamily;
     res.locals.currentPath = (req.path || "/").replace(/\/+$/, "") || "/";
     res.locals.pageTitle = pageTitleForPath(
       res.locals.currentPath,
@@ -339,8 +313,6 @@ app.use((req, res, next) => {
     res.locals.brandLogoUrl = "";
     res.locals.serverAbbrev = "TAK";
     res.locals.portalTitle = "TAK Portal";
-    res.locals.primaryButtonColor = "";
-    res.locals.siteFontFamily = "";
     res.locals.currentPath = (req.path || "/").replace(/\/+$/, "") || "/";
     res.locals.pageTitle = pageTitleForPath(
       res.locals.currentPath,
