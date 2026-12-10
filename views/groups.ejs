@@ -1417,10 +1417,10 @@ function renderGroups(){
       <td class="groupActionsCell cardActionsCell">
         <div class="groupActionsRow cardActionsRow">
           ${editable ? `
-            <button class="btn" type="button"
+            <button class="btn btn-edit" type="button"
               onclick="editGroupName('${esc(g.pk)}')">Edit</button>
           ` : ``}
-          <button class="btn btn-access" type="button"
+          <button class="btn btn-access btn-members" type="button"
             onclick="openGroupMembers('${esc(g.pk)}')">Members</button>
           ${locked ? `<span class="muted">Actions Hidden</span>` : editable ? `
             <button class="btn danger" type="button"

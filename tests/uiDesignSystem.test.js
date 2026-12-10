@@ -216,5 +216,49 @@ assert.match(styles, /\.sidebar a \{[^}]*font-weight: 600/, "sidebar items are s
 // 12. You-are-here plate and reduced motion.
 assert.match(styles, /\.sidebar a\.active\s*\{[^}]*background:\s*var\(--btn\)/, "active nav uses the signage plate");
 assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/, "reduced-motion block present");
+assert.doesNotMatch(styles, /\.sidebar a\.active::after/, "the open page has no trailing arrow in the sidebar");
+
+// 13. Dashboard bookmarks wear the accent.
+const dashboardView = fs.readFileSync(path.join(root, "views", "dashboard.ejs"), "utf8");
+assert.match(dashboardView, /class="btn dashBookmark" href="<%= bm\.url %>"/, "bookmarks carry .dashBookmark");
+assert.match(styles, /body \.btn\.dashBookmark \{[^}]*background: var\(--btn\);[^}]*color: var\(--btn-text\);/, "bookmarks use the accent fill");
+
+// 14. Every Edit button has the pencil and every Members button the members mark.
+assert.match(styles, /--icon-members:\s*url\(/, "members icon token defined");
+assert.match(styles, /body \.btn\.btn-edit::before,\s*body \.btn\.btn-members::before \{[^}]*var\(--icon-pencil\)/, "Edit buttons show the pencil");
+assert.match(styles, /body \.btn\.btn-members::before \{[^}]*var\(--icon-members\)/, "Members buttons show the members mark");
+const editViews = {
+  "agencies.ejs": /class="btn btn-edit" type="button"\s*onclick="openEditAgency/,
+  "groups.ejs": /class="btn btn-edit" type="button"\s*onclick="editGroupName/,
+  "templates.ejs": /class="btn btn-edit" type="button" onclick="editTemplate/,
+  "mutual-aid.ejs": /class="btn btn-edit" type="button" data-act="edit"/,
+  "data-package.ejs": /bEdit\.className = "btn btn-edit";/,
+  "data-sync.ejs": /bEdit\.className = "btn btn-edit";/,
+  "channel-patch.ejs": /class="btn btn-edit cp-editBtn"/,
+  "locate.ejs": /addBtn\(wrap, "Edit", function \(\) \{ beginEdit\(loc\); \}, "btn-edit"\)/,
+  "mou_list.ejs": /class="btn btn-edit" type="button" data-overlay-target/,
+  "settings.ejs": /class="btn btn-edit" data-custom-client-edit/,
+  "integrations.ejs": /class=\\"btn btn-edit\\" type=\\"button\\" data-action=\\"edit\\"/,
+  "access-control.ejs": /class=\\"btn success btn-edit ac-edit-btn\\"/,
+};
+for (const [view, re] of Object.entries(editViews)) {
+  const src = fs.readFileSync(path.join(root, "views", view), "utf8");
+  assert.match(src, re, `${view}: Edit button carries .btn-edit`);
+}
+for (const view of ["groups.ejs", "mutual-aid.ejs"]) {
+  const src = fs.readFileSync(path.join(root, "views", view), "utf8");
+  assert.match(src, /class="btn btn-access btn-members"/, `${view}: Members button carries .btn-members`);
+}
+
+// 15. Settings hub is an icon grid: every tile has an icon chip and a description.
+const hubTiles = settingsView.match(/<(?:div|a)\b[^>]*class="settings-hub-card"[^>]*>[\s\S]*?<\/(?:div|a)>/g) || [];
+assert.ok(hubTiles.length >= 27, "settings hub tiles found");
+for (const tile of hubTiles) {
+  assert.match(tile, /class="settings-hub-card-icon" aria-hidden="true"><svg /, "hub tile has an icon chip");
+  assert.match(tile, /class="settings-hub-card-desc">[^<]+</, "hub tile has a description");
+}
+assert.match(styles, /\.settings-hub-grid \{[^}]*repeat\(auto-fill, minmax\(min\(100%, 250px\), 1fr\)\)/, "hub tiles fill the row on desktop");
+assert.match(styles, /\.main\.settings-page > \.settings-hub \{[^}]*max-width: 1240px/, "hub uses the desktop width");
+assert.match(settingsView, /\[sectionTitle, cardDesc, sectionHelp/, "hub search matches tile descriptions");
 
 console.log("uiDesignSystem: ok");

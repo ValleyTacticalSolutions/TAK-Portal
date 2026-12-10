@@ -51,13 +51,16 @@ Every legacy token name (`--glass-border`, `--elevate`, `--btn-shadow`, …) sta
 
 ## Other shared components
 
-- **Sidebar:** items are 600 weight with a slightly softer resting colour (full text colour on hover) so they match the page's semibold labels. Section toggles are uppercase muted labels with a drawn chevron (the `▾` glyph in markup is hidden with `font-size: 0`). The active link is the signage plate with a `→`.
+- **Edit and Members buttons:** every Edit button on the site (Users keeps `.userEditBtn`; everywhere else add `.btn-edit`) shows the pencil, and every Members button (`.btn-members`) a two-person mark, both drawn by `::before` masks. Buttons built in page scripts set the class there (`bEdit.className`, Locate `addBtn(..., "btn-edit")`). Phone card strips shrink the mark to 11px; under 380px a five-button strip (Mutual Aid) drops the marks so labels fit. New Edit/Members buttons must carry the class (`tests/uiDesignSystem.test.js` lists the views).
+- **Settings hub:** an organized icon grid. Each `.settings-hub-card` holds `.settings-hub-card-icon` (inline SVG on the Setup My Device chip look: accent 14% tint) and `.settings-hub-card-main` (title + one-line `.settings-hub-card-desc` taken from that dialog's help text). The grid is `repeat(auto-fill, minmax(250px, 1fr))` in a 1240px column (about four across on desktop); the search box stays 560px. Hub search also matches descriptions. Add an icon and description when adding a tile.
+
+- **Sidebar:** items are 600 weight with a slightly softer resting colour (full text colour on hover) so they match the page's semibold labels. Section toggles are uppercase muted labels with a drawn chevron (the `▾` glyph in markup is hidden with `font-size: 0`). The active link is the signage plate alone (no trailing arrow).
 - **Password eye** (`.passwordToggle`): a drawn SVG mask icon replaces the emoji, which scripts still set as text and CSS hides with `font-size: 0`. The slashed eye follows the `aria-label="Hide password"` the scripts already set.
 - **Page headers with top-right actions** (`.mouPageHeader`) get right padding at ≥991px so they clear the fixed theme toggle.
-- **Dashboard:** stat cards 2-up on phones, donut charts whose border, legend text and font come from the theme tokens (`themeColor()` in `views/dashboard.ejs`). Agency and type slices keep each agency's own team colour (data, matches the map).
+- **Dashboard:** bookmarks are accent buttons (`.btn.dashBookmark`: `--btn` fill, `--btn-text`; deliberately not `.btn.success`, which the primary-action rule would right-align). Stat cards 2-up on phones, donut charts whose border, legend text and font come from the theme tokens (`themeColor()` in `views/dashboard.ejs`). Agency and type slices keep each agency's own team colour (data, matches the map).
 - **Page radii:** page `<style>` blocks use `var(--radius)` / `var(--radius-lg)`; pills (`999px`) and circles stay round.
 - **Users status legend:** the Status cell gets a dot (green active, red disabled, grey no logins / web only); the phone badge is a bordered chip. Disabled rows are muted text only, never tinted. The list count line (`#msg.ok`) is muted on Users, since a count is not a success.
-- **Icons are drawn, not glyphs:** `--icon-arrow`, `--icon-menu`, `--icon-eye`, `--icon-eye-off` (SVG masks on `body`, painted with `currentColor`). The Menu button hides its `☰ Menu` text (`font-size: 0`) and restores "Menu" in `::after`; its accessible name is still the markup text.
+- **Icons are drawn, not glyphs:** `--icon-arrow`, `--icon-menu`, `--icon-eye`, `--icon-eye-off`, `--icon-pencil`, `--icon-members` (SVG masks on `body`, painted with `currentColor`). The Menu button hides its `☰ Menu` text (`font-size: 0`) and restores "Menu" in `::after`; its accessible name is still the markup text.
 - **Status notices** (`.userReqBanner`, `.maBanner`, `.maBannerIncident`, `.channelPatchBanner`, `.mouPendingBanner`): neutral card, tone-coloured dot and border; linked ones get a `→`. Defined in `styles.css` with `body` selectors so they beat older page-local copies.
 - **Settings toggles** (`.settings-toggle`): on = `--success`, off = neutral `--line-strong` (off is a setting, not an alarm).
 - **MOU tables:** signed/pending rows colour the Status cell text, not the row.
@@ -138,7 +141,7 @@ Inside `@media (max-width: 640px)` in the PHONE DENSITY block:
 - **Create forms**: rows of labels (`.agencyCreateRow`, `.createEmailPwdRow`, `.templateTopRow`, `.createMaFields`, `.loc-create-row`, `.data-sync-create-top`, `.createForm.grid2/3`, `.createForm > .row` with 2+ labels) pair two per row; labels bottom-align their control; text areas, checkbox labels and non-label children span the row. Edit Agency / Edit Template editors get the same pairing via their ids.
 - **Users create form**: `.createEmailPwdRow` and `.createFinalRow` are `display: contents` on phones, so Template sits beside Radio Callsign. Groups: Channel Behavior spans the row when Hide From Agency Admins is hidden.
 - **Toolbars**: Channel Patch search + Select All / Clear All share a row; group filter buttons never wrap their text; pagination stays on one line.
-- **Settings hub**: two tiles per row.
+- **Settings hub**: two compact icon tiles per row (chip on top, title, description clamped to two lines).
 - **Modals**: 8px from the edges, scroll inside themselves (sticky header and action bar stay visible). Full-screen editors (Edit Group, Members, Edit Agency, Edit Template, Mutual Aid) keep their own full-screen `#id` rules. The Users edit dialog deliberately scrolls its overlay instead (see its comments in `views/users.ejs`).
 
 ## Fonts

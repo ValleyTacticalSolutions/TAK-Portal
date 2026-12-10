@@ -876,7 +876,7 @@
 
     var bEdit = document.createElement("button");
     bEdit.type = "button";
-    bEdit.className = "btn";
+    bEdit.className = "btn btn-edit";
     bEdit.textContent = "Edit";
     bEdit.disabled = !hash || !!isArchived;
     bEdit.addEventListener("click", function () { openEditPackage(hash, title); });

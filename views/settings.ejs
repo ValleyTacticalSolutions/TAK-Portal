@@ -41,13 +41,16 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="authentik">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Authentik</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3M18.5 4.5l2 2"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Authentik</span><span class="settings-hub-card-desc">Connection, API token and prefixes</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="portal-access">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Portal Access Control</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Portal Access Control</span><span class="settings-hub-card-desc">Login, public URLs and admin groups</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="password-policy">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Password Policy</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 12h.01M12 12h.01M17 12h.01"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Password Policy</span><span class="settings-hub-card-desc">Rules for new and reset passwords</span></span>
         </div>
       </div>
     </section>
@@ -59,11 +62,13 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="tak-server">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Connection &amp; Certificates</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Connection &amp; Certificates</span><span class="settings-hub-card-desc">Marti URL, certificates and SSH</span></span>
         </div>
         <% if (typeof takSshMaintenanceVisible !== "undefined" && takSshMaintenanceVisible) { %>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="tak-maintenance">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Maintenance</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Maintenance</span><span class="settings-hub-card-desc">TAK logs, restart and reboot</span></span>
         </div>
         <% } %>
       </div>
@@ -76,18 +81,22 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="email">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Email</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Email</span><span class="settings-hub-card-desc">SMTP and notification options</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="sms">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">SMS</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">SMS</span><span class="settings-hub-card-desc">Twilio or Brevo text alerts</span></span>
         </div>
         <% if (typeof emailTemplates !== "undefined" && Array.isArray(emailTemplates) && emailTemplates.length) { %>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="email-templates">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Email Templates</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Email Templates</span><span class="settings-hub-card-desc">Notification email bodies</span></span>
         </div>
         <% } %>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="mou">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">MOU</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m9 15 2 2 4-4"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">MOU</span><span class="settings-hub-card-desc">Workflow, reminders and limits</span></span>
         </div>
       </div>
     </section>
@@ -99,28 +108,36 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="branding">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Branding &amp; Appearance</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.2-4-7.7-9-7.7z"/><path d="M7.5 11.5h.01M9.5 7.5h.01M14.5 7.5h.01"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Branding &amp; Appearance</span><span class="settings-hub-card-desc">Server name, logo and beta features</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="callsign">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Callsign Format</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="12" rx="2"/><path d="M8 9 17 3M8 15h.01M12 15h4M12 18h4"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Callsign Format</span><span class="settings-hub-card-desc">How callsigns are displayed</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="live-map">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Live Map</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Live Map</span><span class="settings-hub-card-desc">Map page, basemap and address search</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="bookmarks">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Dashboard Bookmarks</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Dashboard Bookmarks</span><span class="settings-hub-card-desc">Dashboard links for global admins</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="auto-create-groups">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Auto Create Groups / Channels</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Auto Create Groups / Channels</span><span class="settings-hub-card-desc">Groups made with each new agency</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="auto-create-data-sync">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Auto Create Data Sync Missions</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Auto Create Data Sync Missions</span><span class="settings-hub-card-desc">Missions made with each new agency</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="allowed-client-devices">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Supported TAK Clients</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Supported TAK Clients</span><span class="settings-hub-card-desc">Apps shown on Setup My Device</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="request-access">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Request Access Page</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Request Access Page</span><span class="settings-hub-card-desc">Public form, agency requests, hCaptcha</span></span>
         </div>
       </div>
     </section>
@@ -141,17 +158,20 @@
       <div class="settings-hub-grid">
         <% if (_settingsPerm("page.audit_log")) { %>
         <a href="/audit-log" class="settings-hub-card">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Audit Log</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Audit Log</span><span class="settings-hub-card-desc">History of portal changes</span></span>
         </a>
         <% } %>
         <% if (_settingsPerm("page.plugin_manager")) { %>
         <a href="/plugin-manager" class="settings-hub-card">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">ATAK Plugin Manager</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4M15 3v4M7 7h10v5a5 5 0 0 1-10 0V7zM12 17v4"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">ATAK Plugin Manager</span><span class="settings-hub-card-desc">ATAK plugins and updates</span></span>
         </a>
         <% } %>
         <% if (_settingsPerm("page.access_control")) { %>
         <a href="/access-control" class="settings-hub-card">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Access Control</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Access Control</span><span class="settings-hub-card-desc">Roles and permissions</span></span>
         </a>
         <% } %>
       </div>
@@ -165,16 +185,20 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="agency-types">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Agency Types</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Agency Types</span><span class="settings-hub-card-desc">Types in the Agencies dropdown</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="regions">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Regions</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Regions</span><span class="settings-hub-card-desc">Named regions by state or county</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="deployment-packet-colors">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Colors / Teams</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7 6.3 8.4a8 8 0 1 0 11.4 0z"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Colors / Teams</span><span class="settings-hub-card-desc">Team colors for deployment packets</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="deployment-packet-roles">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Roles</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16a3 3 0 0 1 6 0M14 10h4M14 14h3"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Roles</span><span class="settings-hub-card-desc">Role labels for deployment packets</span></span>
         </div>
       </div>
     </section>
@@ -186,10 +210,12 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="portal-database">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Connection</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Connection</span><span class="settings-hub-card-desc">Read-only Postgres access</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="backup">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Import / Export</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Import / Export</span><span class="settings-hub-card-desc">Export or import portal data</span></span>
         </div>
       </div>
     </section>
@@ -201,7 +227,8 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="cloudtak-marketplace">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">CloudTAK Plugin Marketplace (BETA)</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">CloudTAK Plugin Marketplace (BETA)</span><span class="settings-hub-card-desc">Community CloudTAK plugins</span></span>
         </div>
       </div>
     </section>
@@ -3670,7 +3697,7 @@
                 </span>
                 <% if (custom) { %>
                   <span class="settings-custom-client-actions" data-custom-client-actions>
-                    <button type="button" class="btn" data-custom-client-edit>Edit</button>
+                    <button type="button" class="btn btn-edit" data-custom-client-edit>Edit</button>
                     <button type="button" class="btn danger" data-custom-client-remove>Remove</button>
                   </span>
                 <% } %>
@@ -7652,6 +7679,8 @@
             var sectionTitle = "";
             var titleEl = card.querySelector(".settings-hub-card-title");
             if (titleEl) sectionTitle = cleanText(titleEl.textContent);
+            var descEl = card.querySelector(".settings-hub-card-desc");
+            var cardDesc = descEl ? cleanText(descEl.textContent) : "";
             var modal = document.getElementById("settingsModal-" + modalId);
             if (!modal) return;
 
@@ -7691,7 +7720,7 @@
                 sectionTitle: sectionTitle,
                 label: sectionTitle,
                 key: "",
-                haystack: [sectionTitle, sectionHelp, modalId.replace(/-/g, " ")].join(" ").toLowerCase(),
+                haystack: [sectionTitle, cardDesc, sectionHelp, modalId.replace(/-/g, " ")].join(" ").toLowerCase(),
                 fieldIndex: -1,
                 sectionOnly: true,
               });
@@ -7701,6 +7730,8 @@
           hub.querySelectorAll("a.settings-hub-card[href]").forEach(function (card) {
             var titleEl = card.querySelector(".settings-hub-card-title");
             var sectionTitle = titleEl ? cleanText(titleEl.textContent) : "";
+            var linkDescEl = card.querySelector(".settings-hub-card-desc");
+            var linkDesc = linkDescEl ? cleanText(linkDescEl.textContent) : "";
             var href = card.getAttribute("href") || "";
             if (!sectionTitle || !href) return;
             items.push({
@@ -7709,7 +7740,7 @@
               sectionTitle: sectionTitle,
               label: sectionTitle,
               key: "",
-              haystack: [sectionTitle, href.replace(/[\/_-]+/g, " ")].join(" ").toLowerCase(),
+              haystack: [sectionTitle, linkDesc, href.replace(/[\/_-]+/g, " ")].join(" ").toLowerCase(),
               fieldIndex: -1,
               sectionOnly: true,
             });
