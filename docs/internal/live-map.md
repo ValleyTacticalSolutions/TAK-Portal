@@ -11,7 +11,18 @@ The map is the most performance-sensitive area. Pipeline: **TAK Server CoT → `
 - Mission attachments in the Contents list are links that open `/api/map/missions/:name/attachment/:hash` in a new tab (`missionAttachment.service.js`): only hashes the mission lists are served; pdf/images/text/audio/video open inline, everything else (html, svg, unknown) downloads; nosniff + sandbox CSP on all but PDF.
 - Missions/packages overlays: `missionGeo`, `missionKml`, `missionRaster`, `missionContents.util`, `missionCotConvert.mjs`, `packageGeo.service.js`; routes `/api/map/missions*` and `/api/map/packages*`. Only images with location data (entry corners/bounds or GeoTIFF georef) become map overlays; `resolveRasterPlacement` never falls back to the mission bbox. Non-placed images come back as `meta.attachments` and the mission Contents menu lists them without a map toggle (#203).
 - Geocode search: `geocode.service.js` and self-hosted `openaddresses.service.js` (SQLite FTS5 via `node:sqlite`; needs an OpenAddresses token; the zip is deleted after import).
-- Route guards: `requireMapAccess`, `requireLiveMapEnabled` (`LIVE_MAP_ENABLED`, default true); geofence admin endpoints are global-admin only.
+- Route guards: `requireMapAccess` (any signed-in user; `/api/map` needs no page permission), `requireLiveMapEnabled` (`LIVE_MAP_ENABLED`, default true); geofence and `/debug/*` endpoints are global-admin only (`requireGeofenceGlobalAdmin`, `requireMapGlobalAdmin`).
+
+### Access scoping (admin cert, so the portal filters)
+
+The stream and every Marti call use the portal's admin identity, so each route must cut results down to the viewer. Global Admins are unscoped (`resolveMapScopeKeys` returns `null`); everyone else gets the channel base keys of their Authentik groups plus managed mutual-aid channels.
+
+- Markers and shapes: `/markers`, `/geojson`, `/geojson/viewport`, `/stream`, `/state` (`liveShapes`, `markerCount`) and `/cot-raw` all filter with `markerInMapScope` / `featureInMapScope`. `/cot-raw` answers 404 for an out-of-scope uid or callsign, the same as a missing one.
+- `selected` / `locked` uids come from the request, so in `mapRender.markerVisible` they skip only the enabled-channel and bounds filters, **never** `scopeChannelKeys`.
+- Packages: `/packages` lists `dataSyncAccess.listDataPackagesForUser()` rows; every `/packages/:hash/*` route calls `assertMapPackageAllowed()` (wraps `assertDataPackageAllowed`, 403, pass remembered 60 s per user + groups + hash so raster tiles don't refetch the list) before fetching anything.
+- Missions: `assertMissionReadable(…, MAP_MISSION_ACCESS)` on every mission route.
+- **Known limit:** which channel a stream CoT belongs to is inferred (`resolveGroupsForMarker`), because TAK sends no per-CoT group. Weak signals (callsign match, `relatedUids`, source hints, OUT-only fallback in `subscriptionPublishGroups`) can put a marker in the wrong channel and show it to that channel's members. Not yet fixed.
+- Tests: `tests/mapScopeLeaks.test.js`. Add every new `/api/map` read route there.
 
 `GET /api/map/stream` is the SSE endpoint; `/state`, `/markers`, `/geojson` are the polling/resync endpoints.
 
@@ -49,6 +60,8 @@ Publishes live locator positions as EUD-style SA on the same TLS stream, optiona
 | Geofence fires repeatedly | membership grace too short / store flush lost | `OFFLINE_GRACE_MS`, `geofence.store` |
 | Map JS change has no effect | forgot `npm run build:map` or edited `ported/` | rebuild; edit `legacy/` |
 | Memory growth | raw CoT cache unbounded or per-marker raw XML | `MAP_COT_RAW_CACHE_MAX` |
+| Non-admin sees a marker/package from a channel they're not in | (Old) `/cot-raw`, `/packages*`, `/state` shapes and `?selected=` skipped scope | Fixed; see "Access scoping". If it still happens on `/geojson`, the marker's channel was mis-inferred (`resolveGroupsForMarker`) |
+| Package overlay 403 on the map | user isn't in any of the package's `groups` | expected; same rule as Data Packages |
 
 ## Where the code lives
 

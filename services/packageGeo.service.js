@@ -96,9 +96,16 @@ function slimPackageForMap(pkg) {
   };
 }
 
-async function listMapPackages() {
-  const data = await dataPackagesSvc.listDataPackages({});
-  const items = Array.isArray(data.items) ? data.items : [];
+/**
+ * Map overlay picker rows. Pass `items` already filtered to the viewer's access
+ * (dataSyncAccess.listDataPackagesForUser); without it every package is listed.
+ */
+async function listMapPackages(options = {}) {
+  let items = options.items;
+  if (!Array.isArray(items)) {
+    const data = await dataPackagesSvc.listDataPackages({});
+    items = Array.isArray(data.items) ? data.items : [];
+  }
   return items.filter(isMapVisibleDataPackage).map(slimPackageForMap).filter((p) => p.hash);
 }
 

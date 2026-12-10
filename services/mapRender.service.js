@@ -125,7 +125,9 @@ function markerVisible(marker, options) {
   const keys = markerChannelKeys(marker);
   const scopeChannelKeys = options?.scopeChannelKeys;
 
-  if (!isPriority && scopeChannelKeys !== null && scopeChannelKeys !== undefined) {
+  // Access scope applies to selected/locked markers too: those uids come from the
+  // request, so letting them bypass scope would expose any marker by uid.
+  if (scopeChannelKeys !== null && scopeChannelKeys !== undefined) {
     if (scopeChannelKeys.size === 0) return false;
     if (!keys.length) return false;
     if (!keys.some((k) => scopeChannelKeys.has(k))) return false;
