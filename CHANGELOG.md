@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Refreshed portal design: new layout, type and controls<br>
 🐛 `Bug Fix` - Redesign Setup My Device and Marketplace, fix list scaling, align live map chrome<br>
 🔒 `Security` - Update protobufjs to fix three moderate advisories<br>
+⬆️ `Dependency Update` - protobufjs updated to 8.8.1 for two denial-of-service fixes<br>
 
 ### v2.1.8 - 12/9/26
 🔒 `Security` - Agency admins can no longer change Global Admins or gain admin rights<br>

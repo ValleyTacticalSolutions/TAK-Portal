@@ -99,4 +99,8 @@ assert.ok(!/<script/i.test(emailTemplates.htmlToText("<scr<script></script>ipt>a
 const mou = fs.readFileSync(path.join(root, "views", "mou_list.ejs"), "utf8");
 assert.match(mou, /editVersionKey\.replace\(\/\\\\\/g/, "backslashes are escaped before quotes");
 
+const lock = JSON.parse(fs.readFileSync(path.join(root, "package-lock.json"), "utf8"));
+const pb = lock.packages["node_modules/protobufjs"].version.split(".").map(Number);
+assert.ok(pb[0] > 8 || (pb[0] === 8 && pb[1] >= 8), "protobufjs must be >= 8.8.0 (Dependabot #3, #5)");
+
 console.log("securityWave3 ok");
