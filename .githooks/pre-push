@@ -3,9 +3,18 @@
 # Installed by `npm ci` / `npm install` (the "prepare" script sets core.hooksPath).
 # Emergency bypass: git push --no-verify
 # GUI git clients (VS Code Source Control) can start without Node on PATH, e.g. right
-# after a per-user Node install. Look in the usual Windows locations before giving up.
+# after a per-user Node install, or with Node from nvm (macOS GUI apps don't load the
+# shell profile). Look in the usual Windows, nvm and Homebrew locations before giving up.
 if ! command -v npm >/dev/null 2>&1; then
+  nvm_bin=""
+  for d in "$HOME"/.nvm/versions/node/v*/bin; do
+    [ -x "$d/npm" ] && nvm_bin="$d"
+  done
   for d in \
+    "${NVM_BIN:-}" \
+    "$nvm_bin" \
+    "/opt/homebrew/bin" \
+    "/usr/local/bin" \
     "$LOCALAPPDATA"/Programs/node-*-win-x64 \
     "$LOCALAPPDATA/Programs/nodejs" \
     "$PROGRAMFILES/nodejs" \
