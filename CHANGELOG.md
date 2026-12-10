@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Refreshed portal design: new layout, type and controls<br>
 ✨ `Enhancement` - Settings shown as an icon grid; edit and members buttons get icons<br>
 🐛 `Bug Fix` - Redesign Setup My Device and Marketplace, fix list scaling, align live map chrome<br>
+🐛 `Bug Fix` - Marketplace shows each plugin's latest GitHub release version<br>
 🔒 `Security` - Update protobufjs to fix three moderate advisories<br>
 🔒 `Security` - Live Map and Data Packages limit packages and markers to user's channels<br>
 ⬆️ `Dependency Update` - protobufjs updated to 8.8.1 for two denial-of-service fixes<br>

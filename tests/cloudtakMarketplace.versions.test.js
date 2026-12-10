@@ -86,6 +86,73 @@ fs.rmSync(ct, { recursive: true, force: true });
     axios.get = realGet;
     m.remoteVersionCache.clear();
   }
+
+  // Latest release counts too: authors often cut releases without bumping package.json
+  // (crosstak: package.json 0.1.0, release v0.6.2) or have no package.json at all.
+  {
+    const realGet2 = axios.get;
+    const redirect = (location) => ({ status: 302, headers: { location } });
+    axios.get = async (url) => {
+      const u = new URL(url);
+      if (u.hostname === "raw.githubusercontent.com") {
+        if (u.pathname === "/o/stale/main/plugin/package.json") return { data: { version: "0.1.0" } };
+        if (u.pathname === "/o/ahead/main/package.json") return { data: { version: "5.0.1" } };
+        throw Object.assign(new Error("404"), { response: { status: 404 } });
+      }
+      if (u.hostname === "github.com") {
+        if (u.pathname === "/o/stale/releases/latest") return redirect("https://github.com/o/stale/releases/tag/v0.6.2");
+        if (u.pathname === "/o/nopkg/releases/latest") return redirect("https://github.com/o/nopkg/releases/tag/v2.2.1");
+        if (u.pathname === "/o/ahead/releases/latest") return redirect("https://github.com/o/ahead/releases/tag/v5.0.0");
+        // Renamed repo: GitHub redirects to the new repo's /releases/latest first.
+        if (u.pathname === "/o/old-name/releases/latest") return { status: 301, headers: { location: "https://github.com/o/new-name/releases/latest" } };
+        if (u.pathname === "/o/new-name/releases/latest") return redirect("https://github.com/o/new-name/releases/tag/v1.0.1");
+        if (u.pathname === "/o/norel/releases/latest") return redirect("https://github.com/o/norel/releases");
+        if (u.pathname === "/o/offsite/releases/latest") return redirect("https://evil.example/o/x/releases/tag/v9.9.9");
+        if (u.pathname === "/o/down/releases/latest") throw Object.assign(new Error("boom"), { response: { status: 500 } });
+      }
+      throw new Error("unexpected " + url);
+    };
+    try {
+      m.remoteVersionCache.clear();
+      m.latestReleaseCache.clear();
+      const mk = (r) => ({ repo: `https://github.com/o/${r}.git`, ref: "main" });
+      assert.strictEqual(await m.remoteVersionForPlugin(mk("stale")), "0.6.2", "release newer than package.json wins");
+      assert.strictEqual(await m.remoteVersionForPlugin(mk("nopkg")), "2.2.1", "release alone gives a version");
+      assert.strictEqual(await m.remoteVersionForPlugin(mk("ahead")), "5.0.1", "package.json ahead of the release still wins");
+      assert.strictEqual(await m.remoteVersionForPlugin(mk("old-name")), "1.0.1", "renamed repo redirect is followed");
+      assert.strictEqual(await m.remoteVersionForPlugin(mk("norel")), "", "repo without releases");
+      assert.strictEqual(await m.latestReleaseVersion(mk("offsite")), "", "redirects off github.com are ignored");
+      assert.strictEqual(await m.latestReleaseVersion(mk("down")), "", "GitHub error gives no version");
+      assert.ok(!m.latestReleaseCache.has("o/down"), "errors are not cached");
+      // Installed-commit lookups read only package.json at that commit.
+      assert.strictEqual(await m.remoteVersionForPlugin(mk("stale"), Date.now(), "abc1234"), "");
+      assert.strictEqual(m.higherPluginVersion("1.10.0", "1.9.0"), "1.10.0");
+      assert.strictEqual(m.higherPluginVersion("", "v2.0.0"), "2.0.0");
+
+      // SSH install at the current commit: the Installed pill shows the release version, not the
+      // never-bumped package.json version from the host. Behind the commit: keeps the host version.
+      let headSha = "abc1234567";
+      const prevGet = axios.get;
+      axios.get = async (url, cfg) => {
+        if (/api\.github\.com\/repos\/o\/stale\/commits\//.test(url)) return { data: { sha: headSha } };
+        return prevGet(url, cfg);
+      };
+      const legacyRow = () => ({ id: "stale", installed: true, installedVersion: "0.1.0", scan: { gitHead: "abc1234567" }, catalog: mk("stale") });
+      let [row] = await m.enrichUpdateShas([legacyRow()], "14.6.0");
+      assert.strictEqual(row.updateAvailable, false);
+      assert.strictEqual(row.remoteVersion, "0.6.2");
+      assert.strictEqual(row.versionLabel, "v0.6.2", "installed at HEAD shows the latest release");
+      headSha = "def9876543";
+      [row] = await m.enrichUpdateShas([legacyRow()], "14.6.0");
+      assert.strictEqual(row.updateAvailable, true);
+      assert.strictEqual(row.versionLabel, "v0.1.0", "older install keeps its own version");
+      assert.match(row.versionTitle, /latest v0\.6\.2/);
+    } finally {
+      axios.get = realGet2;
+      m.remoteVersionCache.clear();
+      m.latestReleaseCache.clear();
+    }
+  }
   console.log("cloudtakMarketplace versions tests passed");
 })().catch((e) => {
   console.error(e);

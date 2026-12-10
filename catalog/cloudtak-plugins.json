@@ -116,7 +116,7 @@
       "id": "d4h",
       "name": "D4H",
       "description": "Connect CloudTAK with D4H.",
-      "repo": "https://github.com/clptak/cloudtak-plugin-d4h.git",
+      "repo": "https://github.com/clptak/cloudtak-plugin-d4h-personnel.git",
       "added": "2026-09-20",
       "maintainer": "clptak",
       "web": { "dest": "d4h" },

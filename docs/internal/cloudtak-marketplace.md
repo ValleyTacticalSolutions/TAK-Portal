@@ -131,7 +131,7 @@ All Marketplace changes run as jobs in one batch (`runChangeBatch()`). Uninstall
 
 **Uninstall**: delete the plugin from CloudTAK by bundle name. If the `installed.json` row is missing, the catalog `bundle.name` is used. No SSH, unless the host scan still shows old files and no row exists. With no API connection, Uninstall of any plugin with a bundle (api or hybrid, except the migration's `keepBundle` cleanup) fails with "Set the API connection … Nothing was changed." and keeps the row (#247). If the delete itself fails (502 or another 5xx, unreachable, a rejected token), the job fails with "Could not remove <name> from CloudTAK (<reason>). Nothing was changed." and keeps the row; a restart-looking error is retried for about 30s first (`retryWhileRestarting()`, #259).
 
-**Update Available**: the version in CloudTAK's plugin list (`GET /api/plugin`) is compared with the newest release that has the named asset. Git SHAs are not used. The card also offers an update when the plugin is missing from CloudTAK (it was removed outside the Portal) or still recorded as an SSH install (migration). When `package.json` in the repo is newer than any release bundle, the card says the bundle is still pending and does not offer the update yet.
+**Update Available**: the version in CloudTAK's plugin list (`GET /api/plugin`) is compared with the newest release that has the named asset. Git SHAs are not used. The card also offers an update when the plugin is missing from CloudTAK (it was removed outside the Portal) or still recorded as an SSH install (migration). When the repo's latest version (see "Card version" below) is newer than any release bundle, the card says the bundle is still pending and does not offer the update yet.
 
 A failed API-only install never runs the SSH rollback, because nothing was written to the host.
 
@@ -160,6 +160,15 @@ If the bundle can't be published, the plugin stays a plain SSH install with its 
 ### legacy path
 
 The SSH install is unchanged. Clone the repo on the CloudTAK host, copy web and routes into the checkout, align and patch CloudTAK so it builds, then rebuild the image. Update Available compares the installed commit SHA with the repo's. Don't add features here. Plugins leave this path by declaring a `bundle`.
+
+### Card version (all paths)
+
+The version on a card (`remoteVersion`, the grey/New pill and "latest vX" in the tooltip) comes from `remoteVersionForPlugin()`: the **higher** of the repo's `package.json` version at the catalog ref (root, then `plugin/`) and the latest GitHub release tag (`latestReleaseVersion()`). Many plugin authors cut releases without bumping `package.json` (crosstak: 0.1.0 vs v0.6.2), or have none (print, cellphone, skydio), so `package.json` alone showed stale or missing versions.
+
+- `latestReleaseVersion()` reads the website's `/releases/latest` redirect (no API quota). A renamed repo first redirects to its new `/releases/latest`; up to 3 hops are followed, github.com only. A redirect to `/releases` means no release. Cached 10 minutes; errors other than 404 are not cached.
+- With an installed-commit SHA (`refOverride`) only `package.json` at that commit is read.
+- SSH installs: the host scan reads the copy's own `package.json`. When the installed SHA matches the ref's current commit (no update), the Installed pill shows the higher of that and `remoteVersion`, since the install already contains the latest release.
+- On the api path the update target is the higher of `remoteVersion` and the release bundle's version.
 
 ## `installed.json` rows
 
@@ -296,6 +305,7 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | Uninstall says Complete with only "Refreshing plugin status...", but the bundle is still listed in CloudTAK | API connection was empty, so the bundle delete was skipped and the row dropped. | Fixed (#247): Uninstall now refuses with "Set the API connection … Nothing was changed." Set the connection, then uninstall. |
 | Plugin image (about 2 GB, `cloudtak-cloudtak-<plugin>`) or `*-run-*` Created containers left after uninstall | Removal by image ID failed: other containers or tags still referenced it. | Fixed (#217): leftovers and the image name are removed too. Older Portal: remove the image on the host by hand. |
 | `Found orphan containers (cloudtak-print)` | A plugin container outlived its overlay file. | Uninstall now removes declared service containers; if the plugin is already gone, run `docker rm -f <name>` on the host. |
+| Card shows an old version (e.g. v0.1.0) although the plugin has newer releases | Before this fix only `package.json` was read, and the author never bumped it. A renamed repo (d4h → `cloudtak-plugin-d4h-personnel`) also needs its catalog `repo` updated. | Fixed: `remoteVersionForPlugin()` also uses the latest release. Update the catalog `repo` when GitHub reports a rename. |
 | `No phone bundle exists for the latest version yet` | No release at or above `bundle.minVersion` has the exact asset. | Cut the release; check the asset name. |
 | `Could not check the plugin's releases (GitHub API rate limit reached …)` | GitHub API and website both unreachable. | Wait and retry; the API limit is 60 an hour per IP. |
 | Cards for basemaps, channels, chats, connections, contacts, debugger, features, files, history, iconsets, `index.spec.ts`, `index.ts`, … | CloudTAK 14.5+ core plugins in `app/src/plugins` read as host plugins. | Fixed: `ctak_is_core_path` (see "CloudTAK's own plugin folders"). The cards go after the next scan. Never uninstall one on an older Portal: it would delete CloudTAK code. |
@@ -311,6 +321,7 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 
 | Topic | Functions (file) |
 |---|---|
+| Card version | `remoteVersionForPlugin()`, `latestReleaseVersion()`, `higherPluginVersion()`, `pluginVersionBubble()`, `enrichUpdateShas()` |
 | Path rule, bundle lookup and publish | `installPath()`, `declaresBundle()`, `lookupReleaseBundle()`, `findReleaseBundle()`, `publishPlugin()`, `unpublishPlugin()` (`services/cloudtakBundle.service.js`) |
 | Catalog load and merge | `normalizeBundle()`, `normalizeCatalog()`, `mergeCatalogPlugin()`, `loadCatalog()` (`services/cloudtakMarketplace.service.js`) |
 | Auto-detect hybrid → api | `effectivePlugin()`, `hostHalfGoneAtRelease()`, `hostInputPaths()`, `remoteHostShaForPlugin()` |
@@ -326,7 +337,7 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | CloudTAK API and infra-TAK token | `services/cloudtakApi.service.js`, `importInfratakApiConnection()`, `parseInfratakApiConnection()` |
 | Helper | `host-helpers/marketplace-helper` (`cmd_reclaim`, `cmd_cloudtak_api`, …) |
 | Page | `views/cloudtak-marketplace.ejs` (`loadAll()`, `renderCards()`); SSH settings in `views/settings.ejs` (`formatCloudtakSshResult()`) |
-| Tests | `tests/cloudtakApi.test.js` (API, bundles, install paths, removed plugins, root access, reclaim), `tests/cloudtakMarketplace.minVersion.test.js` (catalog and paths), `tests/cloudtakMarketplace.test.js` (containers, staging), `tests/cloudtakMarketplace.replayUninstall.test.js` (Replay leftovers, core-file restore, stale routes), `tests/cloudtakMarketplace.issue178.test.js` (helper refresh), `tests/cloudtakMarketplace.issue225.test.js` and `tests/cloudtakMarketplace.issue259.test.js` (API restart retries, failed uninstall delete), `tests/marketplaceHelper.*.test.js` (helper) |
+| Tests | `tests/cloudtakMarketplace.versions.test.js` (card version, latest release), `tests/cloudtakApi.test.js` (API, bundles, install paths, removed plugins, root access, reclaim), `tests/cloudtakMarketplace.minVersion.test.js` (catalog and paths), `tests/cloudtakMarketplace.test.js` (containers, staging), `tests/cloudtakMarketplace.replayUninstall.test.js` (Replay leftovers, core-file restore, stale routes), `tests/cloudtakMarketplace.issue178.test.js` (helper refresh), `tests/cloudtakMarketplace.issue225.test.js` and `tests/cloudtakMarketplace.issue259.test.js` (API restart retries, failed uninstall delete), `tests/marketplaceHelper.*.test.js` (helper) |
 
 ## Adding a plugin: checklist
 
