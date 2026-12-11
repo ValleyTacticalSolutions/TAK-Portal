@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
+### v2.1.10 - IN PROGRESS
+
 ### v2.1.9 - 12/11/26
 🎉 `New Feature` - Appearance menu: per-device theme and accent, replaces color/font settings<br>
 ✨ `Enhancement` - Make the pre-push hook run on macOS and skip Linux-only helper test there<br>
