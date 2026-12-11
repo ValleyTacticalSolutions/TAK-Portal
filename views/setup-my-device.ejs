@@ -25,6 +25,10 @@
     function clientVisible(appId) {
       return visibleClientIds.has(appId);
     }
+    // ICU video stream QR (#251): available = the user's agency or global has one.
+    const videoStreamUi = (typeof videoStream !== "undefined" && videoStream && typeof videoStream === "object")
+      ? { available: !!videoStream.available }
+      : { available: false };
     function settingOn(key, defaultOn) {
       const raw = String((settings && settings[key]) || "").trim().toLowerCase();
       if (raw === "true") return true;
@@ -428,6 +432,16 @@
           <span class="desc">Open the Plugins page to download and install ATAK plugins to improve your experience.</span>
         </a>
       </section>
+
+      <% if (videoStreamUi.available) { %>
+      <section class="iosStep" id="videoStreamStep">
+        <h3 class="iosStepHeading">Step 5: Video Streaming (ICU)</h3>
+        <button type="button" class="btn tile" id="videoStreamQrBtn">
+          <span class="title">Open In App or Scan Video Stream QR</span>
+          <span class="desc">Opens or scans in the ICU plugin to fill in the stream server.</span>
+        </button>
+      </section>
+      <% } %>
     </div>
       <% } else if (appId === "tak_beacon") { %>
     <div class="card iosAppGroup">
@@ -1543,3 +1557,37 @@
     if (url) copyToClipboard(url);
   });
 </script>
+<% if (videoStreamUi.available) { %>
+<!-- Video Stream QR Modal (ICU, #251) -->
+<div class="modalOverlay" id="videoStreamQrOverlay" style="display:none;">
+  <div class="modal videoStreamQrModal" role="dialog" aria-modal="true" aria-labelledby="videoStreamQrTitle">
+    <div class="modalHeader">
+      <h2 id="videoStreamQrTitle" style="margin:0;">Video Stream QR Code</h2>
+      <button class="btn" id="videoStreamQrCloseBtn" type="button">Close</button>
+    </div>
+    <div class="modalBody">
+      <div class="videoStreamQrLayout">
+        <div class="videoStreamQrCol">
+          <img id="videoStreamQrImg" class="videoStreamQrImg" alt="Video Stream QR Code" />
+          <div class="videoStreamQrActions">
+            <button class="btn success btnOpenInApp" type="button" id="videoStreamQrOpenBtn" disabled>Open In App</button>
+            <button class="btn" type="button" id="videoStreamQrCopyBtn" disabled>Copy URL</button>
+          </div>
+        </div>
+        <div class="videoStreamQrInfo">
+          <h3>How to Scan</h3>
+          <ol>
+            <li>On the phone with ICU, tap Open In App.</li>
+            <li>Or in ATAK, open the ICU plugin settings, tap Scan QR and scan this code.</li>
+          </ol>
+          <div class="chips" id="videoStreamQrDetails"></div>
+          <div id="videoStreamQrMsg" class="msg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+<% if (videoStreamUi.available) { %>
+<script src="/setup-video-stream.js"></script>
+<% } %>

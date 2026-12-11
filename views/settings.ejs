@@ -3776,6 +3776,61 @@
             }); %>
             <input type="hidden" name="settings[ALLOWED_CLIENT_RECOMMENDED_ANDROID]" value="<%= recommendedAndroid %>" data-allowed-client-recommended-input="android" />
             <input type="hidden" name="settings[ALLOWED_CLIENT_ORDER_ANDROID]" value="<%= androidOrder.join(',') %>" data-allowed-client-order-input="android" />
+            <%
+              // ICU video stream QR (#251): Off / Selected / All here; Configure Streams sits inline with the label (like Upload APK) and opens its own modal.
+              const vsSummary = (typeof videoStreamSummary !== "undefined" && videoStreamSummary && typeof videoStreamSummary === "object")
+                ? videoStreamSummary
+                : { mode: "false", selectedAgencies: [], globalOn: false, agencies: [] };
+              const vsMode = ["false", "selected", "true"].includes(vsSummary.mode) ? vsSummary.mode : "false";
+            %>
+            <div class="settings-video-stream-section" data-video-stream-section data-mode="<%= vsMode %>">
+              <div class="settings-field settings-video-stream-row">
+                <span class="settings-label">
+                  <span>Video Streaming / ICU</span>
+                  <span class="settings-video-stream-configure" data-video-stream-configure<% if (vsMode === "false") { %> hidden<% } %>>
+                    <button type="button" class="btn settings-atak-apk-btn" id="videoStreamSettingsOpenBtn">Configure Streams</button>
+                    <span class="settings-help settings-video-stream-status" id="videoStreamSettingsStatus" aria-live="polite"></span>
+                  </span>
+                </span>
+                <div
+                  class="segmented settings-client-mode"
+                  role="radiogroup"
+                  aria-label="Video Streaming / ICU Availability"
+                  data-video-stream-mode
+                >
+                  <% [["false", "Off", "is-off-opt"], ["selected", "Selected", "is-selected-opt"], ["true", "All", "is-all-opt"]].forEach(function (opt) { %>
+                    <button
+                      type="button"
+                      role="radio"
+                      class="segBtn settings-client-mode-btn <%= opt[2] %><%= vsMode === opt[0] ? ' active' : '' %>"
+                      data-video-stream-mode-value="<%= opt[0] %>"
+                      aria-checked="<%= vsMode === opt[0] ? 'true' : 'false' %>"
+                      tabindex="<%= vsMode === opt[0] ? '0' : '-1' %>"
+                    ><%= opt[1] %></button>
+                  <% }); %>
+                </div>
+              </div>
+              <div class="settings-client-agencies" data-video-stream-agencies<% if (vsMode !== "selected") { %> hidden<% } %>>
+                <div class="ma-multiselect-wrap">
+                  <div class="ma-multiselect filter-multiselect">
+                    <button type="button" class="btn filter-toggle ma-multiselect-toggle">Select agencies</button>
+                    <div class="filter-menu">
+                      <div class="filter-menu-inner">
+                        <input type="text" class="ma-multiselect-search" placeholder="Search agencies…" autocomplete="off" aria-label="Search Agencies" />
+                        <div class="ma-multiselect-list"></div>
+                        <div class="ma-multiselect-actions">
+                          <button type="button" class="btn link-btn ma-multiselect-select-all">Select All</button>
+                          <button type="button" class="btn link-btn ma-multiselect-clear">Clear</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ma-multiselect-summary muted"></div>
+                </div>
+                <p class="settings-help settings-client-agencies-empty" data-video-stream-agencies-empty hidden>No agencies selected, so no one sees video streaming.</p>
+              </div>
+              <script type="application/json" id="videoStreamSummaryJson"><%- JSON.stringify(vsSummary).replace(/</g, "\\u003c") %></script>
+            </div>
           </div>
 
           <h3 class="settings-allowed-client-platform">Web Browser</h3>
@@ -5528,6 +5583,63 @@
 
   </form>
 
+  <!-- ICU Video Stream (#251): opened from Supported TAK Clients > Android. Outside the settings form; saves through its own API. -->
+  <div class="modalOverlay videoStreamSettingsOverlay" id="videoStreamConfigOverlay" style="display:none;" aria-hidden="true">
+    <div class="modal videoStreamConfigModal" role="dialog" aria-modal="true" aria-labelledby="videoStreamConfigTitle">
+      <div class="modalHeader">
+        <h2 id="videoStreamConfigTitle" style="margin:0;">Video Streaming / ICU</h2>
+        <button class="btn" id="videoStreamConfigCloseBtn" type="button">Close</button>
+      </div>
+      <div class="modalBody">
+        <form id="videoStreamConfigForm" class="videoStreamConfigForm" autocomplete="off">
+          <label for="videoStreamScope">Applies To</label>
+          <select id="videoStreamScope"></select>
+          <small id="videoStreamScopeNote" class="muted"></small>
+
+          <div class="videoStreamConfigGrid">
+            <div>
+              <label for="videoStreamProtocol">Protocol</label>
+              <select id="videoStreamProtocol">
+                <option value="rtsp">RTSP</option>
+                <option value="rtmp">RTMP</option>
+                <option value="srt">SRT</option>
+              </select>
+            </div>
+            <div>
+              <label for="videoStreamPort">Port</label>
+              <input id="videoStreamPort" inputmode="numeric" placeholder="8554" />
+            </div>
+          </div>
+
+          <label for="videoStreamAddress">Server Address</label>
+          <input id="videoStreamAddress" placeholder="video.example.org" />
+
+          <div class="videoStreamConfigGrid">
+            <div>
+              <label for="videoStreamUsername">Username</label>
+              <input id="videoStreamUsername" autocomplete="off" />
+            </div>
+            <div>
+              <label for="videoStreamPassword">Password</label>
+              <input id="videoStreamPassword" type="password" autocomplete="new-password" />
+            </div>
+          </div>
+          <label class="videoStreamToggle" id="videoStreamClearPasswordRow" style="display:none;">
+            <input type="checkbox" id="videoStreamClearPassword" />
+            <span>Remove Saved Password</span>
+          </label>
+
+          <div class="modalStickyFooter videoStreamConfigFooter row">
+            <span id="videoStreamConfigMsg" class="msg"></span>
+            <button class="btn" id="videoStreamUseGlobalBtn" type="button" style="display:none;">Use Global</button>
+            <button class="btn success" id="videoStreamSaveBtn" type="submit">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script src="/settings-video-stream.js"></script>
+
   <div class="modalOverlay settings-modal-overlay" id="settingsModal-backup" data-settings-modal="backup" style="display:none;" aria-hidden="true">
     <div class="modal settings-modal settings-modal-backup" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle-backup">
       <div class="modalHeader">
@@ -7205,6 +7317,9 @@
         var wasLiveMap = openId === "live-map";
         if (openId === "allowed-client-devices" && typeof window.resetEmptySelectedClients === "function") {
           window.resetEmptySelectedClients();
+        }
+        if (openId === "allowed-client-devices" && typeof window.resetEmptyVideoStream === "function") {
+          window.resetEmptyVideoStream();
         }
         if (!openId) {
           document.querySelectorAll(".settings-modal-overlay").forEach(function (el) {

@@ -6059,6 +6059,212 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     }
 }
 
+/* Setup My Device: ICU video stream QR (#251) */
+#videoStreamStep > .btn {
+    min-width: 0;
+    width: 100%;
+}
+
+/* Settings > Supported TAK Clients > Android: Video Streaming / ICU (#251).
+   Off / Selected / All like the client rows; Configure Streams sits inline with the label once on. */
+.settings-video-stream-section {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+}
+
+.settings-video-stream-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.settings-video-stream-row .settings-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* Selected: the same agency dropdown as the client rows, with no drag-handle indent. */
+.settings-video-stream-section .settings-client-agencies {
+    margin-left: 0;
+}
+
+.settings-video-stream-section [hidden] {
+    display: none;
+}
+
+/* Inline with the row label, like Upload APK on the ATAK row (Justin, Dec 9). */
+.settings-video-stream-configure {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-left: 0.15rem;
+    min-width: 0;
+    font-weight: 400;
+}
+
+.settings-video-stream-configure[hidden] {
+    display: none;
+}
+
+.settings-video-stream-status {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.settings-video-stream-status.is-warning {
+    color: var(--warning, #c2410c);
+}
+
+/* Opens over the Supported TAK Clients modal (settings modals sit at 1200). */
+.videoStreamSettingsOverlay {
+    z-index: 1300;
+}
+
+.videoStreamQrModal {
+    width: min(720px, 96vw);
+}
+
+.videoStreamQrLayout {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.videoStreamQrCol {
+    flex: 0 0 280px;
+    max-width: 100%;
+    text-align: center;
+}
+
+.videoStreamQrActions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.videoStreamQrActions .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    white-space: nowrap;
+}
+
+.videoStreamQrActions .btn.btnOpenInApp {
+    flex: 1.55 1 0;
+}
+
+.videoStreamQrImg {
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    height: auto;
+    border-radius: 14px;
+    margin: 0 auto;
+}
+
+.videoStreamQrInfo {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.videoStreamQrInfo h3 {
+    margin-top: 0;
+}
+
+.videoStreamQrInfo ol {
+    margin: 6px 0 10px;
+    padding-left: 1.25rem;
+}
+
+.videoStreamConfigModal {
+    width: min(620px, 96vw);
+}
+
+.videoStreamConfigForm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.videoStreamConfigForm input:not([type="checkbox"]),
+.videoStreamConfigForm select {
+    width: 100%;
+    min-width: 0;
+}
+
+.videoStreamConfigGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.videoStreamConfigGrid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.videoStreamToggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.videoStreamConfigFooter {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.videoStreamConfigFooter .msg {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+@media (max-width: 640px) {
+    .videoStreamQrLayout {
+        flex-wrap: wrap;
+    }
+
+    .videoStreamQrCol {
+        flex: 1 1 100%;
+    }
+
+    .videoStreamConfigGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .videoStreamConfigFooter .btn {
+        flex: 1 1 100%;
+    }
+
+    .settings-video-stream-row {
+        flex-wrap: wrap;
+    }
+
+    .settings-video-stream-row .settings-client-mode {
+        flex: 1 1 100%;
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .settings-video-stream-row .settings-client-mode .settings-client-mode-btn {
+        flex: 1 1 0;
+        min-height: 44px;
+    }
+
+    .settings-video-stream-configure .btn {
+        min-height: 44px;
 /* Respect reduced-motion: keep state changes, drop movement */
 /* ======================
    APPEARANCE MENU (theme-toggle.js)

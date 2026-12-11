@@ -51,6 +51,8 @@ Route use: `requirePermission("page.x")` in `server.js` returns 403 JSON for `/a
 
 Setup My Device client cards are also agency-scoped (Off / Selected Agencies / All Agencies), with the signed-in download/enroll endpoints enforcing it: see users-agencies-groups.md, "Supported TAK Clients per agency".
 
+The ICU video stream admin API (`/api/setup-my-device/video-stream/admin`) sits under the no-permission Setup My Device prefix, so it checks the role itself: global admins only (`requireStreamAdmin()`, `videoStreamQr.editableScopesFor()`). Its UI is in Settings (page.settings), but the API does not rely on that: see users-agencies-groups.md, "Video Stream QR for ICU".
+
 **Agency scoping is separate from permissions.** Having `page.users` does not mean access to every agency's users: agency admins are limited by `allowedAgencySuffixes` inside route/service code (`accessSvc`). When adding an endpoint that reads or mutates users, groups or agencies, enforce both the page permission and the agency scope.
 
 ### Acting on another user (scoped admins)
