@@ -306,4 +306,11 @@ assert.match(styles, /\.settings-hub-grid \{[^}]*repeat\(auto-fill, minmax\(min\
 assert.match(styles, /\.main\.settings-page > \.settings-hub \{[^}]*max-width: 1240px/, "hub uses the desktop width");
 assert.match(settingsView, /\[sectionTitle, cardDesc, sectionHelp/, "hub search matches tile descriptions");
 
+// 16. Blue notice banners follow the accent; amber/red ones keep fixed status colours.
+assert.match(styles, /body \.userReqBanner \{\s*--tone: var\(--accent\);/, "user request notice follows the accent");
+assert.match(marketView, /\.mp-banner\.wait \{[^}]*var\(--accent\)[^}]*var\(--accent\)/, "Marketplace wait banner follows the accent");
+assert.doesNotMatch(marketView, /\.mp-banner\.wait \{[^}]*--info-text/, "Marketplace wait banner is not fixed blue");
+assert.match(styles, /body \.maBannerIncident \{\s*--tone: var\(--danger\);/, "incident banner stays red");
+assert.match(marketView, /\.mp-banner\.warn \{[^}]*var\(--warning\)/, "warn banner stays amber");
+
 console.log("uiDesignSystem: ok");

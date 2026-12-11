@@ -62,7 +62,7 @@ Every legacy token name (`--glass-border`, `--elevate`, `--btn-shadow`, …) sta
 - **Page radii:** page `<style>` blocks use `var(--radius)` / `var(--radius-lg)`; pills (`999px`) and circles stay round.
 - **Users status legend:** the Status cell gets a dot (green active, red disabled, grey no logins / web only); the phone badge is a bordered chip. Disabled rows are muted text only, never tinted. The list count line (`#msg.ok`) is muted on Users, since a count is not a success.
 - **Icons are drawn, not glyphs:** `--icon-arrow`, `--icon-menu`, `--icon-eye`, `--icon-eye-off`, `--icon-pencil`, `--icon-members` (SVG masks on `body`, painted with `currentColor`). The Menu button hides its `☰ Menu` text (`font-size: 0`) and restores "Menu" in `::after`; its accessible name is still the markup text.
-- **Status notices** (`.userReqBanner`, `.maBanner`, `.maBannerIncident`, `.channelPatchBanner`, `.mouPendingBanner`): neutral card, tone-coloured dot and border; linked ones get a `→`. Defined in `styles.css` with `body` selectors so they beat older page-local copies.
+- **Status notices** (`.userReqBanner`, `.maBanner`, `.maBannerIncident`, `.channelPatchBanner`, `.mouPendingBanner`): neutral card, tone-coloured dot and border; linked ones get a `→`. Blue (info) notices (`.userReqBanner`, Marketplace `.mp-banner.wait`) use `--accent`, so they follow the personal accent; amber, red and yellow notices keep their fixed status colours. Defined in `styles.css` with `body` selectors so they beat older page-local copies.
 - **Settings toggles** (`.settings-toggle`): on = `--success`, off = neutral `--line-strong` (off is a setting, not an alarm).
 - **MOU tables:** signed/pending rows colour the Status cell text, not the row.
 
@@ -109,7 +109,7 @@ Desktop renders at `zoom: 0.8`; phones get no zoom, so a `PHONE DENSITY` block (
 
 - Page CSS lives in the view's `<style>`. Filters are one segmented control (`.mp-filter-group`); the search label is visually hidden.
 - Cards: name, then "By maintainer · Repository" (accent link with an external glyph), description, notes, then a hairline footer with the extra-config status chip on the left and actions on the right. Install is a tinted accent button; Update / Reinstall are solid; Uninstall keeps the danger style. Installed cards get a faint green border.
-- `.mp-banner` is a boxed notice using the status tokens (`wait` info, `warn` warning, `error` danger).
+- `.mp-banner` is a boxed notice using the status tokens (`wait` accent, `warn` warning, `error` danger).
 
 ## Live map chrome
 

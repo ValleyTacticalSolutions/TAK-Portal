@@ -5922,8 +5922,9 @@ body .maBannerIncident {
     --tone: var(--danger);
 }
 
+/* Blue (info) notices follow the accent; amber/red tones stay fixed. */
 body .userReqBanner {
-    --tone: var(--info-text);
+    --tone: var(--accent);
 }
 
 body tr.row-disabled,
