@@ -243,9 +243,14 @@ assert.deepStrictEqual(
         },
       },
     }
-  ).sort(),
-  ["tak_Aircraft Known", "tak_TBI Alpha"].sort(),
-  "one patched clone attributes to every destination channel"
+  ),
+  [mapMeta.UNASSIGNED_GROUP],
+  "a channel-patch tag never puts a marker in the patch's destination channels"
+);
+assert.strictEqual(
+  mapMeta.setPatchDestAugmenter,
+  undefined,
+  "no hook adds channel-patch destinations to a marker's groups"
 );
 
 console.log("mapMeta.test.js OK");

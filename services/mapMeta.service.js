@@ -1886,52 +1886,19 @@ function classifyMarkerOrigin(marker) {
 }
 
 /**
- * Channel-patch rebroadcast stamps __takportal_patch with destination catalog
- * names. Several dests on one event are joined with "|".
- * Merge those into map attribution so patched channel counts reflect delivery.
+ * A marker's channels are the ones it comes in on. Channel-patch destinations
+ * are never added: a patched user shows in their own channel only, not in every
+ * channel a patch forwards them to.
  */
-function parsePortalPatchDestGroups(detail) {
-  if (!detail || typeof detail !== "object") return [];
-  const tag = detail.__takportal_patch;
-  if (!tag || typeof tag !== "object") return [];
-  const attrs = tag._attributes || tag;
-  const toRaw = normalizeGroupName(attrs.to || attrs.toGroup || "");
-  if (!toRaw) return [];
-  const channels = [];
-  for (const part of toRaw.split("|")) {
-    const name = normalizeGroupName(part);
-    if (!name) continue;
-    channels.push(toChannelGroupName(name) || name);
-  }
-  return filterAssignableChannelGroups(channels);
-}
-
-/** Optional hook registered by channelPatch.engine (avoids circular require). */
-let patchDestAugmenter = null;
-
-function setPatchDestAugmenter(fn) {
-  patchDestAugmenter = typeof fn === "function" ? fn : null;
-}
-
 function resolveGroupsForMarker(marker, cotDetail) {
   const detail = cotDetail && typeof cotDetail === "object" ? cotDetail : null;
-  const patchDests = parsePortalPatchDestGroups(detail);
 
   // EUD clients: marker uid matches a live subscription connection uid.
   const fromSub = resolveGroupsFromSubscription(marker);
-  if (fromSub[0] !== UNASSIGNED_GROUP) {
-    const livePatchDests = patchDestAugmenter
-      ? patchDestAugmenter(fromSub) || []
-      : [];
-    return dedupeGroupNames([...fromSub, ...patchDests, ...livePatchDests]);
-  }
+  if (fromSub[0] !== UNASSIGNED_GROUP) return fromSub;
 
   const fromFeed = resolveGroupsFromDataFeedIndex(marker);
-  if (fromFeed.length) {
-    return patchDests.length
-      ? dedupeGroupNames([...fromFeed, ...patchDests])
-      : fromFeed;
-  }
+  if (fromFeed.length) return fromFeed;
 
   const fromCot = filterAssignableChannelGroups(
     detail
@@ -1945,19 +1912,13 @@ function resolveGroupsForMarker(marker, cotDetail) {
     detail || { flowTagUids: marker?.flowTagUids || [] }
   );
 
-  const routed = dedupeGroupNames([...fromCot, ...fromFlow, ...patchDests]);
+  const routed = dedupeGroupNames([...fromCot, ...fromFlow]);
   if (routed.length) return routed;
 
   const fromSource = resolveGroupsFromSourceHints(
     detail ? parseSourceHints(detail) : marker?.sourceHints || []
   );
-  if (fromSource.length) {
-    return patchDests.length
-      ? dedupeGroupNames([...fromSource, ...patchDests])
-      : fromSource;
-  }
-
-  if (patchDests.length) return patchDests;
+  if (fromSource.length) return fromSource;
 
   return [UNASSIGNED_GROUP];
 }
@@ -2158,7 +2119,6 @@ module.exports = {
   resolveGroupsForMarker,
   resolveGroupsFromSubscription,
   listSubscriptionClients,
-  setPatchDestAugmenter,
   classifyMarkerOrigin,
   filterAssignableChannelGroups,
   connectionUidLookupKeys,
