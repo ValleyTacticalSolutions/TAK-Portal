@@ -229,12 +229,12 @@ async function call(method, p, req) {
     }
   });
 
-  await check("scopes: global admin gets global + all agencies, agency admin only theirs, others none", () => {
+  await check("scopes: global admin gets global + all agencies; agency admins and others none", () => {
     const agencies = pgCache.caches.agencies;
     const g = svc.editableScopesFor({ isGlobalAdmin: true }, agencies).map((s) => s.scope);
     assert.deepStrictEqual(g, ["global", "agency:hog", "agency:mom"]);
-    const a = svc.editableScopesFor({ isAgencyAdmin: true, allowedAgencySuffixes: ["HOG"] }, agencies).map((s) => s.scope);
-    assert.deepStrictEqual(a, ["agency:hog"]);
+    // Global admins only (Justin, Dec 11).
+    assert.deepStrictEqual(svc.editableScopesFor({ isAgencyAdmin: true, allowedAgencySuffixes: ["HOG"] }, agencies), []);
     assert.deepStrictEqual(svc.editableScopesFor({ username: "x" }, agencies), []);
     // Selected: Applies To is "All Agencies" plus only the picked agencies (Justin, Dec 9).
     const picked = svc.readStore({ [svc.SETTINGS_KEY]: { mode: "selected", selectedAgencies: ["mom"] } });
@@ -262,25 +262,31 @@ async function call(method, p, req) {
       r = await call("put", "/video-stream/admin", { authentikUser: standard, body: { scope: "agency:hog", enabled: true, address: "x.org" } });
       assert.strictEqual(r.statusCode, 403);
 
+      // Only global admins change stream information (Justin, Dec 11), even for their own agency.
       r = await call("put", "/video-stream/admin", { authentikUser: agencyAdmin, body: { scope: "global", enabled: true, address: "x.org" } });
       assert.strictEqual(r.statusCode, 403, "agency admin can't set global");
       r = await call("put", "/video-stream/admin", { authentikUser: agencyAdmin, body: { scope: "agency:mom", enabled: true, address: "x.org" } });
       assert.strictEqual(r.statusCode, 403, "agency admin can't set another agency");
+      r = await call("put", "/video-stream/admin", { authentikUser: agencyAdmin, body: { scope: "agency:hog", address: "x.org" } });
+      assert.strictEqual(r.statusCode, 403, "agency admin can't set their own agency");
+      r = await call("get", "/video-stream/admin", { authentikUser: agencyAdmin });
+      assert.strictEqual(r.statusCode, 403, "agency admin can't read stream config");
 
+      const globalAdmin = { username: "dumbledore", isGlobalAdmin: true };
       r = await call("put", "/video-stream/admin", {
-        authentikUser: agencyAdmin,
+        authentikUser: globalAdmin,
         body: { scope: "agency:hog", enabled: true, protocol: "rtsp", address: "hog.example.org", port: "8554", username: "cam", password: "pw" },
       });
       assert.strictEqual(r.statusCode, 200, JSON.stringify(r.body));
       assert.strictEqual(r.body.config.hasPassword, true);
 
-      r = await call("get", "/video-stream/admin", { authentikUser: agencyAdmin });
+      r = await call("get", "/video-stream/admin", { authentikUser: globalAdmin });
       assert.strictEqual(r.statusCode, 200);
-      assert.deepStrictEqual(r.body.scopes.map((s) => s.scope), ["agency:hog"]);
+      assert.deepStrictEqual(r.body.scopes.map((s) => s.scope), ["global", "agency:hog", "agency:mom"]);
       assert.ok(!JSON.stringify(r.body).includes('"pw"') && !JSON.stringify(r.body).includes("passwordEnc"), "no password in admin view");
       assert.ok(!JSON.stringify(r.body).includes("v1:"), "no ciphertext in admin view");
 
-      r = await call("put", "/video-stream/admin", { authentikUser: agencyAdmin, body: { scope: "agency:hog", enabled: true, address: "http://bad" } });
+      r = await call("put", "/video-stream/admin", { authentikUser: globalAdmin, body: { scope: "agency:hog", enabled: true, address: "http://bad" } });
       assert.strictEqual(r.statusCode, 400);
 
       // Off / Selected / All is global-admin only.
@@ -297,9 +303,6 @@ async function call(method, p, req) {
       assert.strictEqual(r.statusCode, 200, JSON.stringify(r.body));
       assert.deepStrictEqual(r.body.selectedAgencies, ["hog"]);
       assert.strictEqual(mem[svc.SETTINGS_KEY].mode, "selected");
-      r = await call("get", "/video-stream/admin", { authentikUser: agencyAdmin });
-      assert.strictEqual(r.body.mode, "selected");
-      assert.deepStrictEqual(r.body.scopes.map((s) => s.scope), ["agency:hog"]);
       r = await call("get", "/video-stream/admin", { authentikUser: { username: "dumbledore", isGlobalAdmin: true } });
       assert.deepStrictEqual(r.body.scopes.map((s) => s.scope), ["global", "agency:hog"], "Selected: All Agencies + picked only");
       r = await call("put", "/video-stream/admin", {
@@ -342,9 +345,11 @@ async function call(method, p, req) {
       mem[svc.SETTINGS_KEY].global = null;
 
       // Use Global removes the override; global can't be deleted.
-      r = await call("delete", "/video-stream/admin", { authentikUser: agencyAdmin, body: { scope: "global" } });
+      r = await call("delete", "/video-stream/admin", { authentikUser: globalAdmin, body: { scope: "global" } });
       assert.strictEqual(r.statusCode, 403);
       r = await call("delete", "/video-stream/admin", { authentikUser: agencyAdmin, body: { scope: "agency:hog" } });
+      assert.strictEqual(r.statusCode, 403, "agency admin can't remove their agency's stream");
+      r = await call("delete", "/video-stream/admin", { authentikUser: globalAdmin, body: { scope: "agency:hog" } });
       assert.strictEqual(r.body.removed, true);
       assert.ok(!mem[svc.SETTINGS_KEY].agencies.hog);
       assert.strictEqual(r.body.mode, "false", "last stream removed: Off");

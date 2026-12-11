@@ -286,11 +286,12 @@ router.get("/video-stream", async (req, res) => {
   }
 });
 
+// Stream settings are global-admin only (Justin, Dec 11): agency admins can't read or change them.
 function requireStreamAdmin(req, res) {
   const user = requireLoggedIn(req, res);
   if (!user) return null;
-  if (!user.isGlobalAdmin && !user.isAgencyAdmin) {
-    res.status(403).json({ ok: false, error: "Admins only." });
+  if (!user.isGlobalAdmin) {
+    res.status(403).json({ ok: false, error: "Global admins only." });
     return null;
   }
   return user;
@@ -342,9 +343,6 @@ router.put("/video-stream/admin", (req, res) => {
 router.put("/video-stream/admin/mode", (req, res) => {
   const user = requireStreamAdmin(req, res);
   if (!user) return;
-  if (!user.isGlobalAdmin) {
-    return res.status(403).json({ ok: false, error: "Global admins only." });
-  }
   const body = req.body || {};
   let saved;
   try {

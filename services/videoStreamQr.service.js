@@ -212,34 +212,20 @@ function maskEntry(entry) {
 }
 
 /**
- * Scopes an admin may edit: "global" (global admins) and "agency:<suffix>".
- * Global admins get every agency; agency admins get their allowedAgencySuffixes.
+ * Scopes an admin may edit: "global" and "agency:<suffix>" for every agency.
+ * Global admins only (Justin, Dec 11): agency admins and everyone else get none.
  * With `store` in Selected mode, only the picked agencies are listed and the
  * global scope reads "All Agencies" (it reaches only the picked ones).
  */
 function editableScopesFor(authUser, agencies, store) {
-  if (!authUser) return [];
+  if (!authUser || !authUser.isGlobalAdmin) return [];
   const list = Array.isArray(agencies) ? agencies : [];
   const picked = store && store.mode === "selected" ? new Set(store.selectedAgencies || []) : null;
-  const out = [];
-  let allowed;
-  if (authUser.isGlobalAdmin) {
-    out.push({ scope: "global", label: picked ? "All Agencies" : "All Agencies (Global)" });
-    allowed = null;
-  } else if (authUser.isAgencyAdmin) {
-    allowed = new Set(
-      (Array.isArray(authUser.allowedAgencySuffixes) ? authUser.allowedAgencySuffixes : [])
-        .map(normalizeSuffix)
-        .filter(Boolean)
-    );
-  } else {
-    return [];
-  }
+  const out = [{ scope: "global", label: picked ? "All Agencies" : "All Agencies (Global)" }];
   const seen = new Set();
   for (const a of list) {
     const sfx = normalizeSuffix(a && a.suffix);
     if (!sfx || seen.has(sfx)) continue;
-    if (allowed && !allowed.has(sfx)) continue;
     if (picked && !picked.has(sfx)) continue;
     seen.add(sfx);
     out.push({ scope: "agency:" + sfx, label: String((a && a.name) || sfx) });
