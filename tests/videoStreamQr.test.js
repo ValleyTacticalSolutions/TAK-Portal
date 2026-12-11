@@ -419,7 +419,7 @@ async function call(method, p, req) {
     assert.ok(sectionHtml.includes('[["false", "Off", "is-off-opt"], ["selected", "Selected", "is-selected-opt"], ["true", "All", "is-all-opt"]]'));
     assert.ok(sectionHtml.includes('data-video-stream-mode-value="<%= opt[0] %>"'));
     assert.ok(!sectionHtml.includes("data-client-mode-value"), "not wired to the client-row handler");
-    const toggleAt = sectionHtml.indexOf("data-video-stream-mode\n");
+    const toggleAt = sectionHtml.search(/data-video-stream-mode\r?\n/); // CRLF on Windows checkouts
     const configureAt = sectionHtml.indexOf("data-video-stream-configure");
     assert.ok(toggleAt > 0 && configureAt > 0 && configureAt < toggleAt, "Configure Streams is on the row, before the toggle");
     assert.ok(configureAt < sectionHtml.indexOf('data-video-stream-mode'), "not on its own line under the toggle");
