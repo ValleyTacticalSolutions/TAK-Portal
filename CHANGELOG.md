@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🎉 `New Feature` - Admin-set video stream QR for the ICU ATAK plugin (#251)<br>
 ✨ `Enhancement` - Marketplace Update CloudTAK button keeps plugin changes across updates (#273)<br>
 ✨ `Enhancement` - Blue notice banners now follow your chosen accent color<br>
+🐛 `Bug Fix` - Marketplace CloudTAK rebuild retries the data.zip download (#275)<br>
 
 ### v2.1.9 - 12/11/26
 🎉 `New Feature` - Appearance menu: per-device theme and accent, replaces color/font settings<br>

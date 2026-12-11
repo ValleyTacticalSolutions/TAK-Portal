@@ -206,4 +206,148 @@ assert.match(compose.stdout, /invalid compose project/);
 assert.doesNotMatch(compose.stderr, /limiting pulls/);
 assert.strictEqual(compose.count, 1, "a compose error is not a pull retry");
 
+// ---- #275: CloudTAK's data.zip is fetched with retries before the build ----
+// Paths reach bash as /c/... on Windows (Git Bash).
+function toBashPath(p) {
+  if (process.platform !== "win32") return p;
+  return p.replace(/^([A-Za-z]):[\\/]/, (_, d) => `/${d.toLowerCase()}/`).replace(/\\/g, "/");
+}
+
+const CT_DOCKERFILE = [
+  "FROM node:22-alpine AS data",
+  "ARG DATA_SOURCE_URL=https://example.invalid/CloudTAK-Data/v1.3.0.zip",
+  "ARG USE_LOCAL_ZIP=false",
+  "WORKDIR /tmp/data",
+  "COPY api/data.zip* ./",
+  'RUN if [ "$USE_LOCAL_ZIP" != "true" ]; then wget -O data.zip "$DATA_SOURCE_URL"; fi && unzip -q data.zip',
+  "",
+].join("\n");
+
+// curlMode: "flaky" (fails twice, then a zip), "down" (always fails), "html" (200 but not a zip).
+function runDataZipRebuild({ curlMode = "flaky", dockerfile = CT_DOCKERFILE, overlay = "", operatorZip = false } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ctak-data-zip-"));
+  const bin = path.join(dir, "bin");
+  const ct = path.join(dir, "CloudTAK");
+  fs.mkdirSync(bin);
+  fs.mkdirSync(path.join(ct, "api"), { recursive: true });
+  fs.writeFileSync(path.join(ct, "api", "package.json"), "{}\n");
+  fs.writeFileSync(path.join(ct, "Dockerfile"), dockerfile);
+  fs.writeFileSync(path.join(ct, "docker-compose.yml"), "services:\n  api:\n    build: .\n");
+  if (overlay) {
+    fs.writeFileSync(path.join(ct, "docker-compose.marketplace.yml"), overlay);
+  }
+  if (operatorZip) fs.writeFileSync(path.join(ct, "api", "data.zip"), "PKoperator");
+  const curlCount = path.join(dir, "curl-count");
+  const buildLog = path.join(dir, "build-log");
+  fs.writeFileSync(
+    path.join(bin, "curl"),
+    `#!/bin/bash
+n=0
+if [ -f "${toBashPath(curlCount)}" ]; then n=$(cat "${toBashPath(curlCount)}"); fi
+n=$((n + 1))
+printf '%s\\n' "$n" > "${toBashPath(curlCount)}"
+out=""
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "-o" ]; then out="$2"; shift; fi
+  shift
+done
+case "${curlMode}" in
+  flaky) if [ "$n" -lt 3 ]; then echo "curl: (56) Recv failure: Connection reset by peer" >&2; exit 56; fi
+         printf 'PKzipdata' > "$out" ;;
+  html) printf '<html>rate limited</html>' > "$out" ;;
+  *) echo "curl: (6) Could not resolve host" >&2; exit 6 ;;
+esac
+`,
+    { mode: 0o755 }
+  );
+  fs.writeFileSync(
+    path.join(bin, "docker"),
+    `#!/bin/bash
+case " $* " in
+  *" build "*)
+    {
+      echo "ARGS: $*"
+      if [ -f api/data.zip ]; then echo "ZIP: $(cat api/data.zip)"; else echo "ZIP: none"; fi
+    } >> "${toBashPath(buildLog)}"
+    ;;
+esac
+exit 0
+`,
+    { mode: 0o755 }
+  );
+  const result = spawnSync("bash", [path.join(__dirname, "..", "host-helpers", "marketplace-helper"), "rebuild", toBashPath(ct), "api"], {
+    encoding: "utf8",
+    env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, CTAK_DATA_ZIP_RETRY_SLEEP: "0" },
+  });
+  const read = (p) => (fs.existsSync(p) ? fs.readFileSync(p, "utf8") : "");
+  const out = {
+    status: result.status,
+    stdout: result.stdout || "",
+    stderr: result.stderr || "",
+    curls: Number(read(curlCount).trim() || 0),
+    build: read(buildLog),
+    leftZip: fs.existsSync(path.join(ct, "api", "data.zip")) ? read(path.join(ct, "api", "data.zip")) : null,
+    leftMark: fs.existsSync(path.join(ct, "api", ".data.zip.marketplace")),
+  };
+  fs.rmSync(dir, { recursive: true, force: true });
+  return out;
+}
+
+{
+  // A dropped download is retried, the build uses the local zip, and the zip is removed after.
+  const flaky = runDataZipRebuild({ curlMode: "flaky" });
+  assert.strictEqual(flaky.status, 0, flaky.stderr);
+  assert.match(flaky.stdout, /REBUILD_OK/);
+  assert.strictEqual(flaky.curls, 3, "a dropped data.zip download is retried");
+  assert.match(flaky.stderr, /data\.zip download failed; retrying \(attempt 1 of 4\)/);
+  assert.match(flaky.build, /build --no-cache --build-arg USE_LOCAL_ZIP=true api/);
+  assert.match(flaky.build, /ZIP: PKzipdata/, "the zip is in the build context during the build");
+  assert.strictEqual(flaky.leftZip, null, "the downloaded data.zip is removed after the build");
+  assert.strictEqual(flaky.leftMark, false);
+
+  // Still down after every try: the build runs as before and downloads it itself.
+  const down = runDataZipRebuild({ curlMode: "down" });
+  assert.strictEqual(down.status, 0, down.stderr);
+  assert.strictEqual(down.curls, 4);
+  assert.match(down.stderr, /failed 4 times; the build will try it once more/);
+  assert.doesNotMatch(down.build, /USE_LOCAL_ZIP/);
+  assert.match(down.build, /ZIP: none/);
+
+  // An error page is not a zip.
+  const html = runDataZipRebuild({ curlMode: "html" });
+  assert.strictEqual(html.curls, 4);
+  assert.doesNotMatch(html.build, /USE_LOCAL_ZIP/);
+  assert.strictEqual(html.leftZip, null);
+
+  // The operator's own api/data.zip is never downloaded over or removed.
+  const operator = runDataZipRebuild({ operatorZip: true });
+  assert.strictEqual(operator.status, 0, operator.stderr);
+  assert.strictEqual(operator.curls, 0);
+  assert.doesNotMatch(operator.build, /USE_LOCAL_ZIP/);
+  assert.strictEqual(operator.leftZip, "PKoperator");
+
+  // An overlay that sets the data build args itself is left alone.
+  const overlay = runDataZipRebuild({
+    overlay: "services:\n  api:\n    build:\n      args:\n        USE_LOCAL_ZIP: 'true'\n",
+  });
+  assert.strictEqual(overlay.curls, 0);
+  assert.doesNotMatch(overlay.build, /--build-arg USE_LOCAL_ZIP/);
+
+  // An older CloudTAK without the USE_LOCAL_ZIP switch builds as before.
+  const older = runDataZipRebuild({ dockerfile: "FROM node:22-alpine\nRUN wget -O data.zip https://example.invalid/x.zip\n" });
+  assert.strictEqual(older.status, 0, older.stderr);
+  assert.strictEqual(older.curls, 0);
+  assert.match(older.build, /build --no-cache api/);
+}
+
+// The SSH fallback rebuild (no helper) uses the same prefetch and cleanup.
+assert.match(rebuild, /cloudtak_data_zip_prefetch "\$CT" "\$\{COMPOSE_ARGS\[@\]\}"/);
+assert.match(rebuild, /build --no-cache \$\{CTAK_DATA_ZIP_ARGS\[@\]\+"\$\{CTAK_DATA_ZIP_ARGS\[@\]\}"\} "\$SVC"/);
+assert.ok(
+  rebuild.lastIndexOf('cloudtak_data_zip_cleanup "$CT"') > rebuild.indexOf("build --no-cache ${CTAK_DATA_ZIP_ARGS"),
+  "fallback removes the zip after the build"
+);
+const fallbackSyntax = spawnSync("bash", ["-n"], { input: rebuild, encoding: "utf8" });
+assert.strictEqual(fallbackSyntax.status, 0, fallbackSyntax.stderr);
+
 console.log("dockerPullRetry tests passed");

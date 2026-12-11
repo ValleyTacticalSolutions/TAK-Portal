@@ -11,7 +11,7 @@ assert.match(helperSrc, /^CLOUDTAK_API_FILE=\/etc\/infratak\/cloudtak-api\.json$
 assert.match(helperSrc, /^CLOUDTAK_API_OWNER_UID=0$/m);
 assert.match(helperSrc, /^CLOUDTAK_API_CHAIN_TOP=\/$/m);
 assert.match(helperSrc, /cloudtak-api\) cmd_cloudtak_api/);
-assert.match(helperSrc, /^HELPER_VERSION=11$/m);
+assert.match(helperSrc, /^HELPER_VERSION=12$/m);
 
 // cmd_cloudtak_api uses GNU `stat -c` and /proc/$$/fd, which exist only on Linux
 // (its only real host). macOS (BSD stat, no /proc) and Windows can't run it.
