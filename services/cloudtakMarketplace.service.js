@@ -3434,7 +3434,7 @@ function isBusyJob(job) {
 }
 
 function isChangeKind(kind) {
-  return ["install", "update", "uninstall", "update-all", "cleanup"].includes(String(kind || ""));
+  return ["install", "update", "uninstall", "update-all", "cleanup", "cloudtak-update"].includes(String(kind || ""));
 }
 
 function newestJobStamp(job) {
@@ -4607,8 +4607,144 @@ PY
 `.trim();
 }
 
+/** Top-level CloudTAK files never credited to a plugin by name alone (the admin's own edits). */
+const MARKETPLACE_TOUCH_NAME_SKIP = ["docker-compose*", "compose.y*", ".env*", "cloudtak.sh"];
+
 /**
- * Host helper: restore marketplace-touched tracked files, git pull, then re-align.
+ * Bash: per-plugin record of the tracked CloudTAK files its installer changed (#273).
+ * _host/plugins/<id>.touched lists the paths; <id>.installer holds the plugin source dir,
+ * the installer name and its flags so wrap-git-pull.sh can re-run it after a pull.
+ */
+function marketplacePluginRecordBash() {
+  const skip = MARKETPLACE_TOUCH_NAME_SKIP.join("|");
+  return `
+marketplace_host_dir() {
+  local ct="$1" d stack=""
+  for d in "$ct" "$(dirname "$ct")"; do
+    [ -n "$d" ] && [ -d "$d" ] || continue
+    if [ -f "$d/docker-compose.yml" ] || [ -f "$d/docker-compose.yaml" ] || [ -f "$d/compose.yml" ] || [ -f "$d/compose.yaml" ]; then
+      stack="$d"
+      break
+    fi
+  done
+  [ -n "$stack" ] || stack="$ct"
+  printf '%s\\n' "$stack/cloudtak-marketplace-plugins/_host"
+}
+
+marketplace_safe_rel() {
+  case "$1" in ""|/*|*..*|-*) return 1 ;; esac
+  printf '%s' "$1" | grep -qE '^[A-Za-z0-9._/@+-]+$'
+}
+
+# Tracked files that differ from HEAD, with a content hash: "path<TAB>hash" per line.
+marketplace_dirty_snapshot() {
+  local ct="$1" rel h
+  [ -n "$ct" ] && [ -d "$ct/.git" ] && command -v git >/dev/null 2>&1 || return 0
+  git -C "$ct" -c safe.directory="$ct" -c safe.directory='*' diff --name-only HEAD -- 2>/dev/null | while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    if [ -f "$ct/$rel" ]; then
+      h=$(git -C "$ct" -c safe.directory="$ct" -c safe.directory='*' hash-object -- "$ct/$rel" 2>/dev/null || echo unknown)
+    else
+      h=deleted
+    fi
+    printf '%s\\t%s\\n' "$rel" "$h"
+  done
+  return 0
+}
+
+# After a plugin installer ran: record which tracked CloudTAK files it changed.
+# A file counts when it is changed now and (a) the plugin's package.json
+# cloudtakMarketplace.touches lists it, (b) it is new or different since $before,
+# (c) this plugin's earlier record lists it, or (d) the plugin's scripts/patches name it
+# (a reinstall over an install made before records existed).
+marketplace_record_plugin_touches() {
+  local ct="$1" id="$2" repo="$3" script="$4" flags="$5" before="$6"
+  local host rec tmp_t tmp_s tmp_i rel h n declared
+  [ -n "$ct" ] && [ -n "$id" ] && [ -d "$ct/.git" ] || return 0
+  marketplace_safe_rel "$id" || return 0
+  host=$(marketplace_host_dir "$ct")
+  rec="$host/plugins"
+  tmp_t=$(mktemp /tmp/ctak-touched.XXXXXX)
+  tmp_s=$(mktemp /tmp/ctak-touched-s.XXXXXX)
+  tmp_i=$(mktemp /tmp/ctak-installer.XXXXXX)
+  declared=$(mktemp /tmp/ctak-declared.XXXXXX)
+  [ -f "$before" ] || : > "$before"
+  if [ -f "$repo/package.json" ] && command -v node >/dev/null 2>&1; then
+    node -e 'try { const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); const t = (p.cloudtakMarketplace && p.cloudtakMarketplace.touches) || []; for (const x of Array.isArray(t) ? t : []) if (typeof x === "string") console.log(x); } catch (_) {}' "$repo/package.json" > "$declared" 2>/dev/null || true
+  fi
+  marketplace_dirty_snapshot "$ct" | while IFS=$'\\t' read -r rel h; do
+    [ -n "$rel" ] || continue
+    if grep -qxF -- "$rel" "$declared"; then echo "$rel"; continue; fi
+    if ! grep -qxF -- "$(printf '%s\\t%s' "$rel" "$h")" "$before"; then echo "$rel"; continue; fi
+    if [ -f "$rec/$id.touched" ] && grep -qxF -- "$rel" "$rec/$id.touched"; then echo "$rel"; continue; fi
+    case "$rel" in ${skip}) continue ;; esac
+    if [ -n "$repo" ] && [ -d "$repo" ] && grep -rqF --include='*.sh' --include='*.patch' --include='*.diff' --exclude-dir=node_modules --exclude-dir=.git -- "$rel" "$repo" 2>/dev/null; then
+      echo "$rel"
+    fi
+  done > "$tmp_t"
+  sort -u "$tmp_t" | while IFS= read -r rel; do
+    marketplace_safe_rel "$rel" && printf '%s\\n' "$rel"
+  done > "$tmp_s" || true
+  n=$(grep -c . "$tmp_s" 2>/dev/null || true)
+  n="\${n:-0}"
+  if [ "$n" = "0" ]; then
+    rm -f "$rec/$id.touched" "$rec/$id.installer" 2>/dev/null || true
+    rm -f "$tmp_t" "$tmp_s" "$tmp_i" "$declared" || true
+    return 0
+  fi
+  printf '%s\\n%s\\n%s\\n' "$repo" "$script" "$flags" > "$tmp_i"
+  _ctak_write_records() {
+    mkdir -p "$rec" && cp "$tmp_s" "$rec/$id.touched" && cp "$tmp_i" "$rec/$id.installer" && chmod a+r "$rec/$id.touched" "$rec/$id.installer"
+  }
+  if _ctak_write_records 2>/dev/null; then
+    :
+  elif declare -F elevate_run >/dev/null 2>&1 && elevate_run "mkdir -p $(printf '%q' "$rec") && cp $(printf '%q' "$tmp_s") $(printf '%q' "$rec/$id.touched") && cp $(printf '%q' "$tmp_i") $(printf '%q' "$rec/$id.installer") && chmod a+r $(printf '%q' "$rec/$id.touched") $(printf '%q' "$rec/$id.installer")"; then
+    :
+  else
+    echo "WARNING: could not record the CloudTAK files $id changed in $rec" >&2
+    rm -f "$tmp_t" "$tmp_s" "$tmp_i" "$declared" || true
+    return 0
+  fi
+  echo "Recorded $n CloudTAK file(s) $id changed (restored and re-applied by the Marketplace pull helper): $(tr '\\n' ' ' < "$tmp_s")"
+  rm -f "$tmp_t" "$tmp_s" "$tmp_i" "$declared" || true
+  return 0
+}
+
+# Uninstall: put back the CloudTAK files only this plugin changed (another plugin's record
+# keeps its shared files), then drop the record. git runs as the SSH user only.
+marketplace_forget_plugin_touches() {
+  local ct="$1" id="$2" rec rel other shared
+  [ -n "$ct" ] && [ -n "$id" ] || return 0
+  marketplace_safe_rel "$id" || return 0
+  rec="$(marketplace_host_dir "$ct")/plugins"
+  [ -e "$rec/$id.touched" ] || [ -e "$rec/$id.installer" ] || return 0
+  if [ -f "$rec/$id.touched" ] && [ -d "$ct/.git" ] && command -v git >/dev/null 2>&1; then
+    while IFS= read -r rel; do
+      marketplace_safe_rel "$rel" || continue
+      shared=0
+      for other in "$rec"/*.touched; do
+        [ -f "$other" ] && [ "$other" != "$rec/$id.touched" ] || continue
+        if grep -qxF -- "$rel" "$other"; then shared=1; break; fi
+      done
+      [ "$shared" = 0 ] || continue
+      git -C "$ct" -c safe.directory="$ct" -c safe.directory='*' diff --quiet HEAD -- "$rel" 2>/dev/null && continue
+      if git -C "$ct" -c safe.directory="$ct" -c safe.directory='*' restore --source=HEAD --worktree --staged -- "$rel" 2>/dev/null; then
+        echo "Restored CloudTAK $rel (changed by $id)"
+      fi
+    done < "$rec/$id.touched"
+  fi
+  rm -f "$rec/$id.touched" "$rec/$id.installer" 2>/dev/null \\
+    || { declare -F elevate_run >/dev/null 2>&1 && elevate_run "rm -f $(printf '%q' "$rec/$id.touched") $(printf '%q' "$rec/$id.installer")"; } \\
+    || true
+  return 0
+}
+`.trim();
+}
+
+/**
+ * Host helper: refuse to pull over edits the Marketplace didn't make, restore the files it
+ * did change (align list + each plugin's recorded list), git pull, re-run the plugin
+ * installers that patch CloudTAK files, then re-align (#273).
  * Written to cloudtak-marketplace-plugins/_host/wrap-git-pull.sh on every align.
  */
 function marketplaceWrapGitPullScript() {
@@ -4666,17 +4802,95 @@ if [ -z "$CT" ] || [ ! -d "$CT/.git" ]; then
   exit 1
 fi
 
-echo "CloudTAK: $CT"
-echo "Restoring marketplace-touched tracked files before pull"
-for rel in "\${RESTORE_PATHS[@]}"; do
-  [ -e "$CT/$rel" ] || continue
-  git -C "$CT" -c safe.directory="$CT" -c safe.directory='*' restore --source=HEAD --worktree --staged -- "$rel" 2>/dev/null \\
-    || git -C "$CT" -c safe.directory="$CT" -c safe.directory='*' checkout HEAD -- "$rel" 2>/dev/null \\
-    || true
-done
+G() { git -C "$CT" -c safe.directory="$CT" -c safe.directory='*' "$@"; }
+safe_rel() {
+  case "$1" in ""|/*|*..*|-*) return 1 ;; esac
+  printf '%s' "$1" | grep -qE '^[A-Za-z0-9._/@+-]+$'
+}
+RECORD_DIR="$HOST_DIR/plugins"
+OURS_FILE="$(mktemp /tmp/ctak-wrap-ours.XXXXXX)"
+trap 'rm -f "$OURS_FILE"' EXIT
 
+echo "CloudTAK: $CT"
+# Files the Marketplace may change: the align list plus each plugin installer's record.
+{
+  printf '%s\\n' "\${RESTORE_PATHS[@]}"
+  if [ -d "$RECORD_DIR" ]; then
+    for rec in "$RECORD_DIR"/*.touched; do
+      [ -f "$rec" ] || continue
+      while IFS= read -r rel; do
+        safe_rel "$rel" && printf '%s\\n' "$rel"
+      done < "$rec"
+    done
+  fi
+} | sort -u > "$OURS_FILE"
+
+# Never throw away an admin's own work: stop before touching anything.
+FOREIGN=()
+while IFS= read -r rel; do
+  [ -n "$rel" ] || continue
+  grep -qxF -- "$rel" "$OURS_FILE" || FOREIGN+=("$rel")
+done < <(G diff --name-only HEAD -- 2>/dev/null || true)
+if [ "\${#FOREIGN[@]}" -gt 0 ]; then
+  echo "ERROR: these CloudTAK files have local changes the Marketplace didn't make:" >&2
+  printf '  %s\\n' "\${FOREIGN[@]}" >&2
+  echo "Nothing was changed. Commit or stash them (git stash), then run this again." >&2
+  echo "If a Marketplace plugin changed them, reinstall that plugin from the Marketplace once so they are recorded." >&2
+  exit 2
+fi
+
+echo "Restoring marketplace-touched tracked files before pull"
+while IFS= read -r rel; do
+  [ -n "$rel" ] || continue
+  G ls-files --error-unmatch -- "$rel" >/dev/null 2>&1 || continue
+  G restore --source=HEAD --worktree --staged -- "$rel" 2>/dev/null \\
+    || G checkout HEAD -- "$rel" 2>/dev/null \\
+    || true
+done < "$OURS_FILE"
+
+HEAD_BEFORE="$(G rev-parse HEAD 2>/dev/null || true)"
 echo "Pulling CloudTAK"
-git -C "$CT" -c safe.directory="$CT" -c safe.directory='*' pull "\${PULL_ARGS[@]}"
+G pull "\${PULL_ARGS[@]}"
+HEAD_AFTER="$(G rev-parse HEAD 2>/dev/null || true)"
+echo "MARKETPLACE_PULL_HEAD \${HEAD_BEFORE:-none} \${HEAD_AFTER:-none}"
+
+# Re-apply each plugin's changes to CloudTAK files (the restore above removed them).
+FAILED_PLUGINS=()
+if [ -d "$RECORD_DIR" ]; then
+  for inst in "$RECORD_DIR"/*.installer; do
+    [ -f "$inst" ] || continue
+    id="$(basename "$inst" .installer)"
+    repo="$(sed -n 1p "$inst")"
+    script="$(sed -n 2p "$inst")"
+    flags=""
+    for t in $(sed -n 3p "$inst"); do
+      case "$t" in --no-build|--no-pull) flags="$flags $t" ;; esac
+    done
+    case "$script" in ""|/*|*..*) script="install.sh" ;; esac
+    if [ -z "$repo" ] || [ ! -f "$repo/$script" ]; then
+      echo "ERROR: $id's installer is missing ($repo/$script), so its CloudTAK changes were not re-applied. Reinstall $id from the Marketplace." >&2
+      FAILED_PLUGINS+=("$id")
+      continue
+    fi
+    echo "Re-applying $id's CloudTAK changes: bash $script$flags"
+    before_dirty="$(G diff --name-only HEAD -- 2>/dev/null || true)"
+    # shellcheck disable=SC2086
+    if ( cd "$repo" && bash "./$script" $flags "$CT" ); then
+      while IFS= read -r rel; do
+        [ -n "$rel" ] && safe_rel "$rel" || continue
+        printf '%s\\n' "$before_dirty" | grep -qxF -- "$rel" && continue
+        grep -qxF -- "$rel" "$RECORD_DIR/$id.touched" 2>/dev/null && continue
+        printf '%s\\n' "$rel" >> "$RECORD_DIR/$id.touched" 2>/dev/null || true
+      done < <(G diff --name-only HEAD -- 2>/dev/null || true)
+    else
+      echo "ERROR: $id could not re-apply its changes to this CloudTAK version (its patch may not support it). Don't rebuild yet: update or uninstall $id from the Marketplace." >&2
+      FAILED_PLUGINS+=("$id")
+    fi
+  done
+fi
+if [ -f "$CT/app/package-lock.json" ]; then
+  G restore --source=HEAD --worktree --staged -- app/package-lock.json 2>/dev/null || true
+fi
 
 ALIGN_JS="$HOST_DIR/align.cjs"
 if [ -f "$ALIGN_JS" ] && command -v node >/dev/null 2>&1; then
@@ -4689,6 +4903,12 @@ fi
 # After restoring app/package.json: drop leftover host pdfjs-dist when Rubber Sheet
 # vendors PDF.js, or re-seed it only for legacy installs without lib/vendor/pdfjs.
 ensure_marketplace_host_npm_deps "$CT"
+
+if [ "\${#FAILED_PLUGINS[@]}" -gt 0 ]; then
+  echo "ERROR: CloudTAK was pulled, but these plugins need attention before a rebuild: \${FAILED_PLUGINS[*]}" >&2
+  exit 1
+fi
+echo "CloudTAK pulled and Marketplace plugins re-applied. Rebuild with ./cloudtak.sh update, or use Update CloudTAK on the Marketplace page."
 `.trim();
 }
 
@@ -4880,6 +5100,7 @@ function pluginMarketplaceGitHygieneBash() {
   return `
 ${ensureMarketplaceHostNpmDepsBash()}
 ${marketplaceApiLintTreeGuardBash()}
+${marketplacePluginRecordBash()}
 
 restore_marketplace_package_lock() {
   local ct="$1"
@@ -4908,17 +5129,10 @@ restore_marketplace_package_lock() {
 ensure_marketplace_git_pull_wrap() {
   local ct="$1"
   local align_script="$2"
-  local stack="" d host_dir tmp_wrap
+  local stack="" host_dir tmp_wrap
   [ -n "$ct" ] || return 0
-  for d in "$ct" "$(dirname "$ct")"; do
-    [ -n "$d" ] && [ -d "$d" ] || continue
-    if [ -f "$d/docker-compose.yml" ] || [ -f "$d/docker-compose.yaml" ] || [ -f "$d/compose.yml" ] || [ -f "$d/compose.yaml" ]; then
-      stack="$d"
-      break
-    fi
-  done
-  [ -n "$stack" ] || stack="$ct"
-  host_dir="$stack/cloudtak-marketplace-plugins/_host"
+  host_dir=$(marketplace_host_dir "$ct")
+  stack="\${host_dir%/cloudtak-marketplace-plugins/_host}"
   tmp_wrap="$(mktemp /tmp/ctak-wrap-git-pull.XXXXXX)"
   cat <<'CTAK_WRAP_GIT_PULL' > "$tmp_wrap"
 ${wrap}
@@ -4949,6 +5163,9 @@ CTAK_WRAP_GIT_PULL
     echo "WARNING: could not install cloudtak-marketplace-plugins/_host/wrap-git-pull.sh" >&2
   fi
   rm -f "$tmp_wrap" || true
+  if [ -f "$host_dir/wrap-git-pull.sh" ]; then
+    echo "To update CloudTAK, use Update CloudTAK on the Marketplace page, or run $host_dir/wrap-git-pull.sh before ./cloudtak.sh update (a plain ./cloudtak.sh update stops at git pull)."
+  fi
   return 0
 }
 `.trim();
@@ -5412,11 +5629,19 @@ run_plugin_install() {
 # 2) optional catalog installer
 # 3) copy web files from catalog source, plugin/, or repo root; copy server/*.ts routes if present
 ${pluginPatchRunnerBash()}
+# Which tracked CloudTAK files were already changed, so the installer's own edits can be
+# recorded for the Marketplace pull helper (#273).
+TOUCH_BEFORE="$(mktemp /tmp/ctak-touch-before.XXXXXX)"
+marketplace_dirty_snapshot "$CT" > "$TOUCH_BEFORE" || true
+TOUCH_SCRIPT=""
+TOUCH_FLAGS=""
 if [ -f "$REPO_DIR/install.sh" ]; then
   refuse_if_cloudtak_outside_plugin_range "$REPO_DIR/install.sh"
   flags=""
   if grep -q -- '--no-build' "$REPO_DIR/install.sh"; then flags="$flags --no-build"; fi
   if grep -q -- '--no-pull' "$REPO_DIR/install.sh"; then flags="$flags --no-pull"; fi
+  TOUCH_SCRIPT="install.sh"
+  TOUCH_FLAGS="$flags"
   echo "Found install.sh; running: bash ./install.sh$flags $CT"
   chmod +x "$REPO_DIR/install.sh" 2>/dev/null || true
   # Exit with install.sh status. Elevation retries only on Permission denied.
@@ -5465,6 +5690,7 @@ elif [ -n "$INSTALL" ]; then
   echo "Clearing previous plugin files at $TARGET"
   run_as_writer "rm -rf $(printf '%q' "$TARGET")"
   echo "Running installer: cd $REPO_DIR && bash $INSTALL $CT"
+  TOUCH_SCRIPT="$INSTALL"
   run_as_writer "cd $(printf '%q' "$REPO_DIR") && bash $INSTALL $(printf '%q' "$CT")"
 else
   echo "Clearing previous plugin files at $TARGET"
@@ -5518,6 +5744,10 @@ fi
 
 # Plugin install.sh may npm-install into app/ and dirty the lock; clear it before align/rebuild.
 restore_marketplace_package_lock "$CT"
+if [ -n "$TOUCH_SCRIPT" ]; then
+  marketplace_record_plugin_touches "$CT" "$ID" "$REPO_DIR" "$TOUCH_SCRIPT" "$TOUCH_FLAGS" "$TOUCH_BEFORE" || true
+fi
+rm -f "$TOUCH_BEFORE" || true
 
 # Plugin install.sh scripts written for CloudTAK before 13.102 copy into api/web/plugins.
 if [ "$WEB_REL" = "app" ] && [ -e "$CT/api/web/plugins/$DEST" ] && [ ! -e "$PLUGIN_ROOT/$DEST" ]; then
@@ -5673,6 +5903,7 @@ reclaim_cloudtak_plugin_paths || true
 ${pluginRemoveBash()}
 ${pluginRuntimeCleanupBash()}
 ${pluginCspBash()}
+${marketplacePluginRecordBash()}
 # Remove every server/*.ts this plugin copied into api/stateless/routes (e.g. d4h-sync.ts),
 # not only plugin-$ID.ts. Read the install cache before it is wiped.
 remove_plugin_copied_routes() {
@@ -5769,6 +6000,7 @@ if [ "$UNINSTALL_FAILED" -ne 0 ]; then
   echo "ERROR: uninstall did not fully clear $DEST from app/plugins and api/web/plugins" >&2
   exit 1
 fi
+marketplace_forget_plugin_touches "$CT" "$ID" || true
 echo UNINSTALL_OK
 `.trim();
 }
@@ -6779,6 +7011,10 @@ async function runChangeBatch(jobs) {
         const c = await performCleanup(job);
         if (c && c.path) lastLoc = c;
         if (c && c.needsRebuild) needsRebuild = true;
+      } else if (job.kind === "cloudtak-update") {
+        const u = await performCloudtakUpdate(job);
+        if (u && u.path) lastLoc = u;
+        if (u && u.needsRebuild) needsRebuild = true;
       } else if (job.kind === "update-all") {
         for (const p of item.plugins) {
           appendJobLog(job.id, `Updating ${p.name}`);
@@ -7361,6 +7597,45 @@ async function performCleanup(job) {
   return { path: out.path || "", composeService: out.composeService || "", needsRebuild: removed.some((i) => i.needsRebuild) };
 }
 
+/**
+ * Update CloudTAK from the Marketplace page (#273): refresh wrap-git-pull.sh, then run it
+ * (refuse foreign edits, restore Marketplace edits, git pull, re-run plugin installers,
+ * re-align). The batch then rebuilds once, like any other change.
+ */
+function cloudtakUpdateRemoteScript(ct, service) {
+  const svc = service || "api";
+  return `
+set -euo pipefail
+CT=${ssh.shellQuote(ct)}
+${checkoutPreflightBash()}
+${pluginPrivilegeBash({ composeService: svc })}
+${pluginMarketplaceGitHygieneBash()}
+require_cloudtak_checkout "$CT"
+[ -d "$CT/.git" ] || { echo "ERROR: $CT is not a git checkout, so it cannot be updated with git pull." >&2; exit 1; }
+ensure_marketplace_git_pull_wrap "$CT" ""
+WRAP="$(marketplace_host_dir "$CT")/wrap-git-pull.sh"
+[ -f "$WRAP" ] || { echo "ERROR: could not install the Marketplace pull helper ($WRAP)." >&2; exit 1; }
+echo "=== Updating CloudTAK: git pull with Marketplace plugins re-applied ==="
+bash "$WRAP" "$CT"
+`.trim();
+}
+
+function queueCloudtakUpdate(createdBy) {
+  return enqueueJob({ kind: "cloudtak-update", createdBy });
+}
+
+async function performCloudtakUpdate(job) {
+  const loc = await ensureCheckoutPath();
+  if (!loc.ok) throw new Error(loc.message || "CloudTAK path not found");
+  appendJobLog(job.id, `Updating CloudTAK at ${loc.path}`);
+  await stageMarketplaceHelperSource(job.id);
+  const result = await runLoggedScript(job.id, cloudtakUpdateRemoteScript(loc.path, loc.composeService), 15 * 60 * 1000);
+  const m = /^MARKETPLACE_PULL_HEAD (\S+) (\S+)\s*$/m.exec(String((result && result.stdout) || ""));
+  const unchanged = !!(m && m[1] !== "none" && m[1] === m[2]);
+  if (unchanged) appendJobLog(job.id, "CloudTAK is already up to date. Nothing to rebuild.");
+  return { path: loc.path, composeService: loc.composeService || "", needsRebuild: !unchanged };
+}
+
 module.exports = {
   pluginRuntimeCleanupBash,
   canSkipHostScan,
@@ -7369,6 +7644,7 @@ module.exports = {
   HOST_PACKAGE_JSON_FILES,
   checkLeftovers,
   queueCleanup,
+  queueCloudtakUpdate,
   performCleanup,
   leftoverPlan,
   leftoverScript,
@@ -7498,6 +7774,8 @@ module.exports = {
   isTakwerxMarketplaceUser,
   MARKETPLACE_HELPER_SUDOERS,
   MARKETPLACE_GIT_RESTORE_PATHS,
+  marketplacePluginRecordBash,
+  cloudtakUpdateRemoteScript,
   RUBBER_SHEET_PDFJS_VERSION,
   ensureMarketplaceHostNpmDepsBash,
   marketplaceWrapGitPullScript,
