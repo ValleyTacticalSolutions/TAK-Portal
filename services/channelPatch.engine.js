@@ -594,49 +594,16 @@ function onCot({ marker, cot }) {
   void forwardCot({ marker, cot });
 }
 
-/**
- * For map attribution: given a marker's current channel groups, return catalog
- * destinations that enabled patches would fan out to.
- */
-function augmentDestGroupsForSourceGroups(sourceGroups) {
-  const routes = getRouteTable();
-  if (!routes.size) return [];
-  const sourceKeys = (Array.isArray(sourceGroups) ? sourceGroups : [])
-    .map((g) => groupKey(g))
-    .filter((k) => k && k !== mapMeta.UNASSIGNED_CHANNEL_KEY);
-  if (!sourceKeys.length) return [];
-
-  const dests = [];
-  const seen = new Set();
-  for (const sourceKey of sourceKeys) {
-    for (const route of routes.get(sourceKey) || []) {
-      const channel =
-        mapMeta.toChannelGroupName(route.dest) || safeStr(route.dest).trim();
-      const k = groupKey(channel);
-      if (!k || seen.has(k)) continue;
-      seen.add(k);
-      dests.push(channel);
-    }
-  }
-  return dests;
-}
-
 function start() {
   if (started) return;
   started = true;
   cotStream.ensureBridgeStarted();
-  if (typeof mapMeta.setPatchDestAugmenter === "function") {
-    mapMeta.setPatchDestAugmenter(augmentDestGroupsForSourceGroups);
-  }
   unsubscribe = cotStream.onCotProcessed(onCot);
   unsubscribePlans = mapMeta.onSubscriptionIndexRefreshed(() => planCache.clear());
   console.log("[channel-patch] engine started");
 }
 
 function stop() {
-  if (typeof mapMeta.setPatchDestAugmenter === "function") {
-    mapMeta.setPatchDestAugmenter(null);
-  }
   if (unsubscribe) {
     try {
       unsubscribe();

@@ -1,0 +1,774 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T03:56:59.775Z",
+  "title": "Design System: TAK Portal",
+  "extensions": {
+    "colorMeta": {
+      "signage-blue": {
+        "role": "primary",
+        "displayName": "Signage Blue",
+        "canonical": "#1971c2",
+        "tonalRamp": [
+          "#00082c",
+          "#002352",
+          "#00407c",
+          "#0a5fa7",
+          "#3280ce",
+          "#61a2e9",
+          "#91c9ff",
+          "#c6f3ff"
+        ],
+        "cssVar": "--btn"
+      },
+      "signage-text": {
+        "role": "primary",
+        "displayName": "Sign Text",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ],
+        "cssVar": "--btn-text"
+      },
+      "accent-text": {
+        "role": "primary",
+        "displayName": "Accent Text (dark)",
+        "canonical": "#74c0fc",
+        "tonalRamp": [
+          "#000b24",
+          "#002646",
+          "#00436c",
+          "#196394",
+          "#3b84b9",
+          "#68a5d6",
+          "#97cbf5",
+          "#caf4ff"
+        ],
+        "cssVar": "--accent"
+      },
+      "focus-ring": {
+        "role": "primary",
+        "displayName": "Focus Ring (dark)",
+        "canonical": "#4dabf7",
+        "tonalRamp": [
+          "#00092a",
+          "#00254f",
+          "#004277",
+          "#0062a2",
+          "#2583c8",
+          "#5ba5e4",
+          "#8dcbff",
+          "#c3f5ff"
+        ],
+        "cssVar": "--focus-ring"
+      },
+      "charcoal-ground": {
+        "role": "neutral",
+        "displayName": "Charcoal Ground",
+        "canonical": "#121417",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232426",
+          "#3e4043",
+          "#5b5e61",
+          "#7b7d81",
+          "#9c9ea2",
+          "#c2c4c7",
+          "#edeef1"
+        ],
+        "cssVar": "--bg"
+      },
+      "rail-black": {
+        "role": "neutral",
+        "displayName": "Rail Black",
+        "canonical": "#0c0d0f",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232426",
+          "#3f4042",
+          "#5c5e60",
+          "#7c7d80",
+          "#9d9ea1",
+          "#c3c4c6",
+          "#edeef0"
+        ],
+        "cssVar": "--panel"
+      },
+      "card-charcoal": {
+        "role": "neutral",
+        "displayName": "Card Charcoal",
+        "canonical": "#181b1f",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4044",
+          "#5b5e62",
+          "#7a7e82",
+          "#9b9fa3",
+          "#c1c4c8",
+          "#eceff2"
+        ],
+        "cssVar": "--card"
+      },
+      "raised-charcoal": {
+        "role": "neutral",
+        "displayName": "Raised Charcoal",
+        "canonical": "#1d2126",
+        "tonalRamp": [
+          "#090b0e",
+          "#212428",
+          "#3c4045",
+          "#5a5e63",
+          "#797e84",
+          "#9a9fa4",
+          "#c1c4c9",
+          "#eceff3"
+        ],
+        "cssVar": "--raised"
+      },
+      "input-well": {
+        "role": "neutral",
+        "displayName": "Input Well",
+        "canonical": "#0f1113",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232426",
+          "#3e4042",
+          "#5b5e60",
+          "#7b7d80",
+          "#9c9fa1",
+          "#c2c4c6",
+          "#edeff0"
+        ],
+        "cssVar": "--input-bg"
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "Text Primary",
+        "canonical": "#eef1f3",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232425",
+          "#3e4041",
+          "#5c5e5f",
+          "#7b7e7f",
+          "#9c9fa0",
+          "#c2c4c6",
+          "#edeff0"
+        ],
+        "cssVar": "--text"
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Text Muted",
+        "canonical": "#9aa3ad",
+        "tonalRamp": [
+          "#080c0f",
+          "#20252a",
+          "#3a4047",
+          "#575e67",
+          "#767e87",
+          "#989fa8",
+          "#bec5cc",
+          "#eaeff5"
+        ],
+        "cssVar": "--muted"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#2a2f35",
+        "tonalRamp": [
+          "#090b0e",
+          "#212428",
+          "#3c4045",
+          "#595e64",
+          "#787e85",
+          "#9a9fa5",
+          "#c0c5ca",
+          "#ebeff3"
+        ],
+        "cssVar": "--line"
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Control Border",
+        "canonical": "#3a4047",
+        "tonalRamp": [
+          "#090b0f",
+          "#212429",
+          "#3b4046",
+          "#585e65",
+          "#787e85",
+          "#999fa6",
+          "#bfc5cb",
+          "#ebeff4"
+        ],
+        "cssVar": "--line-strong"
+      },
+      "status-green": {
+        "role": "status",
+        "displayName": "Legend Green",
+        "canonical": "#2f9e44",
+        "tonalRamp": [
+          "#001300",
+          "#003000",
+          "#005008",
+          "#007220",
+          "#2c953f",
+          "#60b56a",
+          "#92d898",
+          "#c7ffcb"
+        ],
+        "cssVar": "--success"
+      },
+      "status-amber": {
+        "role": "status",
+        "displayName": "Legend Amber",
+        "canonical": "#f08c00",
+        "tonalRamp": [
+          "#230000",
+          "#470d00",
+          "#6e2700",
+          "#974200",
+          "#bd6200",
+          "#db8832",
+          "#fbb370",
+          "#ffe1ad"
+        ],
+        "cssVar": "--warning"
+      },
+      "status-red": {
+        "role": "status",
+        "displayName": "Legend Red",
+        "canonical": "#e03131",
+        "tonalRamp": [
+          "#2d0000",
+          "#560000",
+          "#830000",
+          "#b10214",
+          "#db3735",
+          "#f96b61",
+          "#ff9c90",
+          "#ffd0c4"
+        ],
+        "cssVar": "--danger"
+      },
+      "status-green-text": {
+        "role": "status",
+        "displayName": "Legend Green Text",
+        "canonical": "#69db7c",
+        "tonalRamp": [
+          "#001300",
+          "#003100",
+          "#005106",
+          "#00731f",
+          "#20963f",
+          "#5bb669",
+          "#8ed997",
+          "#c4ffca"
+        ],
+        "cssVar": "--ok-text"
+      },
+      "status-amber-text": {
+        "role": "status",
+        "displayName": "Legend Amber Text",
+        "canonical": "#ffd43b",
+        "tonalRamp": [
+          "#190600",
+          "#371e00",
+          "#593a00",
+          "#7c5700",
+          "#9f7800",
+          "#bd9b18",
+          "#dfc266",
+          "#ffeda6"
+        ],
+        "cssVar": "--pending-text"
+      },
+      "status-red-text": {
+        "role": "status",
+        "displayName": "Legend Red Text",
+        "canonical": "#ff8787",
+        "tonalRamp": [
+          "#240000",
+          "#49030d",
+          "#711d23",
+          "#9b363b",
+          "#c25658",
+          "#e07e7d",
+          "#ffa9a7",
+          "#ffd9d7"
+        ],
+        "cssVar": "--bad-text"
+      },
+      "status-blue-text": {
+        "role": "status",
+        "displayName": "Legend Blue Text",
+        "canonical": "#74c0fc",
+        "tonalRamp": [
+          "#000b24",
+          "#002646",
+          "#00436c",
+          "#196394",
+          "#3b84b9",
+          "#68a5d6",
+          "#97cbf5",
+          "#caf4ff"
+        ],
+        "cssVar": "--info-text"
+      },
+      "light-ground": {
+        "role": "neutral",
+        "displayName": "Light Ground",
+        "canonical": "#f4f5f7",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232425",
+          "#3f4041",
+          "#5d5e5f",
+          "#7c7d7f",
+          "#9e9ea0",
+          "#c3c4c5",
+          "#eeeeef"
+        ],
+        "theme": "light"
+      },
+      "light-surface": {
+        "role": "neutral",
+        "displayName": "Light Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ],
+        "theme": "light"
+      },
+      "light-text": {
+        "role": "neutral",
+        "displayName": "Light Text",
+        "canonical": "#15181c",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4044",
+          "#5a5e62",
+          "#7a7e83",
+          "#9b9fa3",
+          "#c1c4c8",
+          "#eceff2"
+        ],
+        "theme": "light"
+      },
+      "light-muted": {
+        "role": "neutral",
+        "displayName": "Light Muted",
+        "canonical": "#5c6670",
+        "tonalRamp": [
+          "#080c10",
+          "#1f252b",
+          "#394148",
+          "#565f68",
+          "#757f88",
+          "#97a0a9",
+          "#bdc5cd",
+          "#e9eff6"
+        ],
+        "theme": "light"
+      },
+      "light-hairline": {
+        "role": "neutral",
+        "displayName": "Light Hairline",
+        "canonical": "#dde1e6",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4043",
+          "#5b5e62",
+          "#7a7e82",
+          "#9c9fa3",
+          "#c2c4c8",
+          "#eceff1"
+        ],
+        "theme": "light"
+      },
+      "light-control-border": {
+        "role": "neutral",
+        "displayName": "Light Control Border",
+        "canonical": "#c3c9d1",
+        "tonalRamp": [
+          "#090b0e",
+          "#212428",
+          "#3c4045",
+          "#595e64",
+          "#787e85",
+          "#9a9fa5",
+          "#c0c4ca",
+          "#ebeff3"
+        ],
+        "theme": "light"
+      },
+      "light-accent-text": {
+        "role": "primary",
+        "displayName": "Accent Text and Focus (light)",
+        "canonical": "#1864ab",
+        "tonalRamp": [
+          "#000929",
+          "#00244e",
+          "#034076",
+          "#1c5fa0",
+          "#3d80c6",
+          "#68a2e2",
+          "#97c9ff",
+          "#caf3ff"
+        ],
+        "theme": "light"
+      },
+      "light-status-green": {
+        "role": "status",
+        "displayName": "Light Legend Green",
+        "canonical": "#2b8a3e",
+        "tonalRamp": [
+          "#001300",
+          "#002f01",
+          "#004f15",
+          "#16702c",
+          "#3b924a",
+          "#69b272",
+          "#98d69e",
+          "#ccfecf"
+        ],
+        "theme": "light"
+      },
+      "light-status-amber": {
+        "role": "status",
+        "displayName": "Light Legend Amber",
+        "canonical": "#d9480f",
+        "tonalRamp": [
+          "#2a0000",
+          "#520000",
+          "#7c0600",
+          "#a92500",
+          "#d24917",
+          "#ef7650",
+          "#ffa483",
+          "#ffd6ba"
+        ],
+        "theme": "light"
+      },
+      "light-status-red": {
+        "role": "status",
+        "displayName": "Light Legend Red",
+        "canonical": "#c92a2a",
+        "tonalRamp": [
+          "#2b0000",
+          "#530000",
+          "#7f0006",
+          "#ac1a1d",
+          "#d6413c",
+          "#f37066",
+          "#ff9f94",
+          "#ffd2c7"
+        ],
+        "theme": "light"
+      },
+      "light-status-green-text": {
+        "role": "status",
+        "displayName": "Light Legend Green Text",
+        "canonical": "#1b7a35",
+        "tonalRamp": [
+          "#001200",
+          "#002f04",
+          "#004e1a",
+          "#1b7031",
+          "#3e924f",
+          "#6bb276",
+          "#9ad6a1",
+          "#cdfdd2"
+        ],
+        "theme": "light"
+      },
+      "light-status-amber-text": {
+        "role": "status",
+        "displayName": "Light Legend Amber Text",
+        "canonical": "#8a6100",
+        "tonalRamp": [
+          "#180600",
+          "#361e00",
+          "#573900",
+          "#7b5600",
+          "#9e752a",
+          "#bc985b",
+          "#dfbf8c",
+          "#ffebc1"
+        ],
+        "theme": "light"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page title (h1), one per page."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Card and modal titles (h2)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Sub-sections inside cards (h3)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text; inputs are 15px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form field labels; buttons use 700."
+      },
+      "sign-label": {
+        "displayName": "Sign Label",
+        "purpose": "Uppercase muted label for rail section toggles and table column heads only."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "code, kbd, pre, samp."
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating",
+        "value": "0 18px 48px rgba(0, 0, 0, 0.55)",
+        "purpose": "Modals and popovers only (dark themes). Token --elevate-lg."
+      },
+      {
+        "name": "floating-light",
+        "value": "0 18px 48px rgba(16, 20, 26, 0.18)",
+        "purpose": "Modals and popovers only (light theme)."
+      },
+      {
+        "name": "input-focus",
+        "value": "0 0 0 1px var(--focus-ring)",
+        "purpose": "Inner ring added to a focused field."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Press scale and chevron rotation."
+      },
+      {
+        "name": "dur-fast",
+        "value": "120ms",
+        "purpose": "Hover colour and border changes, button press."
+      },
+      {
+        "name": "dur",
+        "value": "180ms",
+        "purpose": "Rail section chevron rotation."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.97)",
+        "purpose": "Active state of buttons."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "1ms durations",
+        "purpose": "prefers-reduced-motion keeps state changes, drops movement."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "640px"
+      },
+      {
+        "name": "grid-one-col",
+        "value": "900px"
+      },
+      {
+        "name": "drawer",
+        "value": "990px"
+      },
+      {
+        "name": "grid-two-col",
+        "value": "1100px"
+      },
+      {
+        "name": "desktop-zoom",
+        "value": "1024px"
+      }
+    ],
+    "themes": {
+      "note": "dark and dark-blue share values; light overrides on body.theme-light. Operator overrides --btn, --btn-text, --site-font inline on <body>."
+    },
+    "icons": [
+      {
+        "name": "icon-arrow",
+        "purpose": "You-are-here plate and linked notices."
+      },
+      {
+        "name": "icon-menu",
+        "purpose": "Mobile Menu button."
+      },
+      {
+        "name": "icon-eye",
+        "purpose": "Password reveal."
+      },
+      {
+        "name": "icon-eye-off",
+        "purpose": "Password hide."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a screen (.btn.success). Signage-blue plate, always right-aligned; each user can pick a personal accent.",
+      "html": "<button class=\"ds-btn-primary\">Create New User</button>",
+      "css": ":host{--btn:#1971c2;--btn-text:#fff;--accent:#74c0fc;--focus-ring:#4dabf7;--bg:#121417;--panel:#0c0d0f;--card:#181b1f;--raised:#1d2126;--input-bg:#0f1113;--text:#eef1f3;--muted:#9aa3ad;--line:#2a2f35;--line-strong:#3a4047;--success:#2f9e44;--warning:#f08c00;--danger:#e03131;--ok-text:#69db7c;--pending-text:#ffd43b;--bad-text:#ff8787;--info-text:#74c0fc;--hover-strong:rgba(255,255,255,.07);--radius-sm:3px;--radius:4px;--radius-lg:6px;--font-ui:\"Atkinson Hyperlegible Next\",system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--ease-out:cubic-bezier(0.23,1,0.32,1);--dur-fast:120ms;--icon-arrow:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E\");--icon-eye:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\");font-family:var(--font-ui);color:var(--text)} .ds-btn-primary{font-family:var(--font-ui);display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 14px;border-radius:var(--radius);font-size:14px;font-weight:700;line-height:1.1;cursor:pointer;transition:background-color var(--dur-fast) ease-out,border-color var(--dur-fast) ease-out,color var(--dur-fast) ease-out,transform var(--dur-fast) var(--ease-out);background:var(--btn);border:1px solid var(--btn);color:var(--btn-text)} .ds-btn-primary:hover{background:color-mix(in srgb,var(--btn) 88%,#000 12%);border-color:color-mix(in srgb,var(--btn) 88%,#000 12%)} .ds-btn-primary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px} .ds-btn-primary:active{transform:scale(0.97)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Default .btn: every non-primary action.",
+      "html": "<button class=\"ds-btn-secondary\">Download CSV Template</button>",
+      "css": ":host{--btn:#1971c2;--btn-text:#fff;--accent:#74c0fc;--focus-ring:#4dabf7;--bg:#121417;--panel:#0c0d0f;--card:#181b1f;--raised:#1d2126;--input-bg:#0f1113;--text:#eef1f3;--muted:#9aa3ad;--line:#2a2f35;--line-strong:#3a4047;--success:#2f9e44;--warning:#f08c00;--danger:#e03131;--ok-text:#69db7c;--pending-text:#ffd43b;--bad-text:#ff8787;--info-text:#74c0fc;--hover-strong:rgba(255,255,255,.07);--radius-sm:3px;--radius:4px;--radius-lg:6px;--font-ui:\"Atkinson Hyperlegible Next\",system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--ease-out:cubic-bezier(0.23,1,0.32,1);--dur-fast:120ms;--icon-arrow:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E\");--icon-eye:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\");font-family:var(--font-ui);color:var(--text)} .ds-btn-secondary{font-family:var(--font-ui);display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 14px;border-radius:var(--radius);font-size:14px;font-weight:700;line-height:1.1;cursor:pointer;transition:background-color var(--dur-fast) ease-out,border-color var(--dur-fast) ease-out,color var(--dur-fast) ease-out,transform var(--dur-fast) var(--ease-out);background:var(--card);border:1px solid var(--line-strong);color:var(--text)} .ds-btn-secondary:hover{background:var(--raised);border-color:var(--muted)} .ds-btn-secondary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px} .ds-btn-secondary:active{transform:scale(0.97)}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Delete, revoke (.btn.danger). Red outline and text; solid red on hover.",
+      "html": "<button class=\"ds-btn-danger\">Delete</button>",
+      "css": ":host{--btn:#1971c2;--btn-text:#fff;--accent:#74c0fc;--focus-ring:#4dabf7;--bg:#121417;--panel:#0c0d0f;--card:#181b1f;--raised:#1d2126;--input-bg:#0f1113;--text:#eef1f3;--muted:#9aa3ad;--line:#2a2f35;--line-strong:#3a4047;--success:#2f9e44;--warning:#f08c00;--danger:#e03131;--ok-text:#69db7c;--pending-text:#ffd43b;--bad-text:#ff8787;--info-text:#74c0fc;--hover-strong:rgba(255,255,255,.07);--radius-sm:3px;--radius:4px;--radius-lg:6px;--font-ui:\"Atkinson Hyperlegible Next\",system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--ease-out:cubic-bezier(0.23,1,0.32,1);--dur-fast:120ms;--icon-arrow:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E\");--icon-eye:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\");font-family:var(--font-ui);color:var(--text)} .ds-btn-danger{font-family:var(--font-ui);display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 14px;border-radius:var(--radius);font-size:14px;font-weight:700;line-height:1.1;cursor:pointer;transition:background-color var(--dur-fast) ease-out,border-color var(--dur-fast) ease-out,color var(--dur-fast) ease-out,transform var(--dur-fast) var(--ease-out);background:transparent;border:1px solid color-mix(in srgb,var(--danger) 70%,transparent);color:var(--bad-text)} .ds-btn-danger:hover{background:var(--danger);border-color:var(--danger);color:#fff} .ds-btn-danger:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px} .ds-btn-danger:active{transform:scale(0.97)}"
+    },
+    {
+      "name": "Row Actions",
+      "kind": "custom",
+      "refersTo": "row-action",
+      "description": "One borderless neutral family inside table rows and card action strips; meaning in text colour. Users enrollment pair carries the accent.",
+      "html": "<div class=\"ds-row-actions\"><button class=\"ds-ra\">Edit</button><button class=\"ds-ra ds-ra-enroll\">Enroll QR</button><button class=\"ds-ra ds-ra-pref\">Pref QR</button><button class=\"ds-ra ds-ra-warn\">Disable</button><button class=\"ds-ra ds-ra-danger\">Delete</button></div>",
+      "css": ":host{--btn:#1971c2;--btn-text:#fff;--accent:#74c0fc;--focus-ring:#4dabf7;--bg:#121417;--panel:#0c0d0f;--card:#181b1f;--raised:#1d2126;--input-bg:#0f1113;--text:#eef1f3;--muted:#9aa3ad;--line:#2a2f35;--line-strong:#3a4047;--success:#2f9e44;--warning:#f08c00;--danger:#e03131;--ok-text:#69db7c;--pending-text:#ffd43b;--bad-text:#ff8787;--info-text:#74c0fc;--hover-strong:rgba(255,255,255,.07);--radius-sm:3px;--radius:4px;--radius-lg:6px;--font-ui:\"Atkinson Hyperlegible Next\",system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--ease-out:cubic-bezier(0.23,1,0.32,1);--dur-fast:120ms;--icon-arrow:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E\");--icon-eye:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\");font-family:var(--font-ui);color:var(--text)} .ds-row-actions{display:flex;flex-wrap:wrap;gap:8px} .ds-ra{font-family:var(--font-ui);min-height:34px;padding:6px 12px;border:1px solid transparent;border-radius:var(--radius);background:var(--hover-strong);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;transition:background-color var(--dur-fast) ease-out,transform var(--dur-fast) var(--ease-out)} .ds-ra:hover{background:color-mix(in srgb,var(--text) 14%,transparent)} .ds-ra:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px} .ds-ra:active{transform:scale(0.97)} .ds-ra-danger{color:var(--bad-text)} .ds-ra-danger:hover{background:color-mix(in srgb,var(--danger) 22%,transparent)} .ds-ra-warn{color:var(--pending-text)} .ds-ra-warn:hover{background:color-mix(in srgb,var(--warning) 20%,transparent)} .ds-ra-enroll{background:var(--btn);color:var(--btn-text)} .ds-ra-enroll:hover{background:color-mix(in srgb,var(--btn) 85%,#000 15%)} .ds-ra-pref{background:color-mix(in srgb,var(--btn) 22%,transparent);color:var(--accent)} .ds-ra-pref:hover{background:color-mix(in srgb,var(--btn) 34%,transparent)}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled field in the recessed input well; focus adds a 1px ring. Password fields carry the drawn eye.",
+      "html": "<label class=\"ds-label\">Password (optional)<span class=\"ds-pw\"><input class=\"ds-input\" type=\"password\" placeholder=\"Enter password\"><button class=\"ds-eye\" aria-label=\"Show password\"></button></span></label>",
+      "css": ":host{--btn:#1971c2;--btn-text:#fff;--accent:#74c0fc;--focus-ring:#4dabf7;--bg:#121417;--panel:#0c0d0f;--card:#181b1f;--raised:#1d2126;--input-bg:#0f1113;--text:#eef1f3;--muted:#9aa3ad;--line:#2a2f35;--line-strong:#3a4047;--success:#2f9e44;--warning:#f08c00;--danger:#e03131;--ok-text:#69db7c;--pending-text:#ffd43b;--bad-text:#ff8787;--info-text:#74c0fc;--hover-strong:rgba(255,255,255,.07);--radius-sm:3px;--radius:4px;--radius-lg:6px;--font-ui:\"Atkinson Hyperlegible Next\",system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--ease-out:cubic-bezier(0.23,1,0.32,1);--dur-fast:120ms;--icon-arrow:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E\");--icon-eye:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\");font-family:var(--font-ui);color:var(--text)} .ds-label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--text);max-width:320px} .ds-pw{position:relative;display:flex;align-items:center} .ds-input{width:100%;font-family:inherit;background:var(--input-bg);border:1px solid var(--line-strong);color:var(--text);padding:10px 40px 10px 12px;min-height:42px;border-radius:var(--radius);font-size:15px;font-weight:400;outline:none;transition:border-color var(--dur-fast) ease-out,box-shadow var(--dur-fast) ease-out} .ds-input::placeholder{color:var(--muted)} .ds-input:hover:not(:focus){border-color:var(--muted)} .ds-input:focus{border-color:var(--focus-ring);box-shadow:0 0 0 1px var(--focus-ring)} .ds-eye{position:absolute;right:6px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:none;border:none;border-radius:var(--radius);color:var(--muted);cursor:pointer} .ds-eye::before{content:\"\";width:18px;height:18px;background:currentColor;-webkit-mask:var(--icon-eye) center/contain no-repeat;mask:var(--icon-eye) center/contain no-repeat} .ds-eye:hover{color:var(--text);background:rgba(255,255,255,.035)} .ds-eye:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link-active",
+      "description": "Sidebar rail: sign-label section toggles, quiet links, and the blue you-are-here plate with a drawn arrow.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-link\" href=\"#\">Dashboard</a><div class=\"ds-sec\">Users &amp; Groups</div><a class=\"ds-link ds-active\" href=\"#\">Users</a><a class=\"ds-link\" href=\"#\">Groups / Channels</a></nav>",
+      "css": ":host{--btn:#1971c2;--btn-text:#fff;--accent:#74c0fc;--focus-ring:#4dabf7;--bg:#121417;--panel:#0c0d0f;--card:#181b1f;--raised:#1d2126;--input-bg:#0f1113;--text:#eef1f3;--muted:#9aa3ad;--line:#2a2f35;--line-strong:#3a4047;--success:#2f9e44;--warning:#f08c00;--danger:#e03131;--ok-text:#69db7c;--pending-text:#ffd43b;--bad-text:#ff8787;--info-text:#74c0fc;--hover-strong:rgba(255,255,255,.07);--radius-sm:3px;--radius:4px;--radius-lg:6px;--font-ui:\"Atkinson Hyperlegible Next\",system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--ease-out:cubic-bezier(0.23,1,0.32,1);--dur-fast:120ms;--icon-arrow:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E\");--icon-eye:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\");font-family:var(--font-ui);color:var(--text)} .ds-rail{width:248px;padding:12px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column} .ds-sec{margin:10px 0 2px;padding:6px 10px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase} .ds-link{display:flex;align-items:center;justify-content:space-between;min-height:38px;padding:8px 10px;margin:1px 0;color:var(--text);font-size:15px;text-decoration:none;border-radius:var(--radius);transition:background-color var(--dur-fast) ease-out} .ds-link:hover{background:rgba(255,255,255,.05)} .ds-link:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px} .ds-active,.ds-active:hover{background:var(--btn);color:var(--btn-text);font-weight:700} .ds-active::after{content:\"\";width:14px;height:14px;background:currentColor;-webkit-mask:var(--icon-arrow) center/contain no-repeat;mask:var(--icon-arrow) center/contain no-repeat}"
+    },
+    {
+      "name": "Status Chip and Dot",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "The status legend: a dot before status text, a bordered chip for badges. Never a tinted row.",
+      "html": "<div class=\"ds-stat\"><span class=\"ds-dot ds-g\"></span>Active</div><div class=\"ds-stat\"><span class=\"ds-dot ds-r\"></span>Disabled</div><div class=\"ds-stat\"><span class=\"ds-dot ds-n\"></span>No logins</div><span class=\"ds-chip\">Team Member</span> <span class=\"ds-chip ds-chip-bad\">Disabled</span>",
+      "css": ":host{--btn:#1971c2;--btn-text:#fff;--accent:#74c0fc;--focus-ring:#4dabf7;--bg:#121417;--panel:#0c0d0f;--card:#181b1f;--raised:#1d2126;--input-bg:#0f1113;--text:#eef1f3;--muted:#9aa3ad;--line:#2a2f35;--line-strong:#3a4047;--success:#2f9e44;--warning:#f08c00;--danger:#e03131;--ok-text:#69db7c;--pending-text:#ffd43b;--bad-text:#ff8787;--info-text:#74c0fc;--hover-strong:rgba(255,255,255,.07);--radius-sm:3px;--radius:4px;--radius-lg:6px;--font-ui:\"Atkinson Hyperlegible Next\",system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--ease-out:cubic-bezier(0.23,1,0.32,1);--dur-fast:120ms;--icon-arrow:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E\");--icon-eye:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\");font-family:var(--font-ui);color:var(--text)} .ds-stat{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:6px} .ds-dot{width:8px;height:8px;border-radius:50%} .ds-g{background:var(--success)} .ds-r{background:var(--danger)} .ds-n{background:var(--muted)} .ds-chip{display:inline-flex;align-items:center;padding:3px 9px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);color:var(--text);font-size:13px;font-weight:600} .ds-chip-bad{border-color:color-mix(in srgb,var(--danger) 60%,transparent);color:var(--bad-text)}"
+    },
+    {
+      "name": "Status Notice",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Pending/incident/info notice: neutral card, legend-coloured dot and border, drawn arrow when linked.",
+      "html": "<a class=\"ds-notice\" href=\"#\">3 Pending User Requests</a>",
+      "css": ":host{--btn:#1971c2;--btn-text:#fff;--accent:#74c0fc;--focus-ring:#4dabf7;--bg:#121417;--panel:#0c0d0f;--card:#181b1f;--raised:#1d2126;--input-bg:#0f1113;--text:#eef1f3;--muted:#9aa3ad;--line:#2a2f35;--line-strong:#3a4047;--success:#2f9e44;--warning:#f08c00;--danger:#e03131;--ok-text:#69db7c;--pending-text:#ffd43b;--bad-text:#ff8787;--info-text:#74c0fc;--hover-strong:rgba(255,255,255,.07);--radius-sm:3px;--radius:4px;--radius-lg:6px;--font-ui:\"Atkinson Hyperlegible Next\",system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--ease-out:cubic-bezier(0.23,1,0.32,1);--dur-fast:120ms;--icon-arrow:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E\");--icon-eye:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\");font-family:var(--font-ui);color:var(--text)} .ds-notice{--tone:var(--info-text);display:flex;align-items:center;gap:10px;min-height:46px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--tone) 60%,var(--line));border-radius:var(--radius);background:var(--card);color:var(--text);font-size:15px;font-weight:700;text-decoration:none;transition:background-color var(--dur-fast) ease-out,border-color var(--dur-fast) ease-out} .ds-notice::before{content:\"\";width:9px;height:9px;border-radius:50%;background:var(--tone)} .ds-notice::after{content:\"\";width:14px;height:14px;margin-left:auto;background:var(--muted);-webkit-mask:var(--icon-arrow) center/contain no-repeat;mask:var(--icon-arrow) center/contain no-repeat} .ds-notice:hover{background:var(--raised);border-color:var(--tone)} .ds-notice:hover::after{background:var(--text)} .ds-notice:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}"
+    },
+    {
+      "name": "Card with Table",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat card on a hairline with a hairline-ruled table and sign-label column heads.",
+      "html": "<section class=\"ds-card\"><h2>Existing Users</h2><table class=\"ds-table\"><thead><tr><th>Username</th><th>Status</th></tr></thead><tbody><tr><td>jreyes.cso</td><td>User</td></tr><tr class=\"ds-off\"><td>ahale.vfd</td><td>Disabled</td></tr></tbody></table></section>",
+      "css": ":host{--btn:#1971c2;--btn-text:#fff;--accent:#74c0fc;--focus-ring:#4dabf7;--bg:#121417;--panel:#0c0d0f;--card:#181b1f;--raised:#1d2126;--input-bg:#0f1113;--text:#eef1f3;--muted:#9aa3ad;--line:#2a2f35;--line-strong:#3a4047;--success:#2f9e44;--warning:#f08c00;--danger:#e03131;--ok-text:#69db7c;--pending-text:#ffd43b;--bad-text:#ff8787;--info-text:#74c0fc;--hover-strong:rgba(255,255,255,.07);--radius-sm:3px;--radius:4px;--radius-lg:6px;--font-ui:\"Atkinson Hyperlegible Next\",system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--ease-out:cubic-bezier(0.23,1,0.32,1);--dur-fast:120ms;--icon-arrow:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E\");--icon-eye:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E\");font-family:var(--font-ui);color:var(--text)} .ds-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-lg);padding:18px 20px} .ds-card h2{margin:0 0 12px;font-size:17px;font-weight:700;line-height:1.3} .ds-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums} .ds-table th,.ds-table td{padding:11px 12px;text-align:left;border-top:1px solid var(--line)} .ds-table thead th{border-top:none;border-bottom:1px solid var(--line-strong);color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase} .ds-table tbody tr:hover{background:rgba(255,255,255,.035)} .ds-off{color:var(--muted)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Airport Wayfinding",
+    "overview": "The portal reads like terminal signage. A charcoal shell, a darker rail, flat cards on hairline rules, and one blue sign plate that answers two questions on every screen: where am I (the active rail link) and what is the one main thing to do (the primary button). Everything else is quiet neutral so the sign plate and the status legend carry the meaning.\n\nDensity is operational, not airy: tables, compact create forms and row actions sit close on a small spacing rhythm, with hierarchy made by type size and weight rather than by boxes, gradients or shadows. Atkinson Hyperlegible was chosen for reading on a phone in sunlight; figures in tables are tabular. The house style is a neutral frame: each user can pick a personal accent from 12 presets, and the system must look right with any of them.\n\nThe system restyles an existing server-rendered app without changing markup, copy or workflow, so it works through existing class names and `body`-prefixed overrides. Three themes (dark, dark-blue, light) share every rule; dark and dark-blue use identical values. Rejected outright: the grey-panels-plus-blue-button admin default and the glassy dark dashboard.",
+    "keyCharacteristics": [
+      "One signage accent, used only for \"you are here\" and the primary action.",
+      "One status legend everywhere: green, amber, red, blue, grey, carried by text, dots, borders and chips.",
+      "Flat surfaces on hairlines; only floating layers cast a shadow.",
+      "Small, consistent radii (3 / 4 / 6px).",
+      "Drawn SVG mask icons painted with `currentColor`, never text glyphs or emoji.",
+      "Operator branding (accent, accent text, font) always wins."
+    ],
+    "rules": [
+      {
+        "name": "The One Sign Rule",
+        "body": "The signage blue marks exactly two things: where you are and the screen's primary action. The only exception is the Users table enrollment pair, kept quiet: accent text and a drawn QR mark on both, an accent tint and hairline on Enroll QR only. Never solid in a row. Every other button, link state and highlight is neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Legend Rule",
+        "body": "Each status colour means one thing everywhere. State colour sits in text, dots, borders and chips. Rows, panels and table cells are never tinted with it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Operator Wins Rule",
+        "body": "The accent and its text colour are set per device on `<body>`. Any token derived from them is defined there too, so the override reaches it in every theme.",
+        "section": "colors"
+      },
+      {
+        "name": "The Size-and-Weight Rule",
+        "body": "Hierarchy comes from size and weight steps, not from boxes, colour or decoration. Tables use tabular figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The 80% Desktop Rule",
+        "body": "At 1024px and wider `html` is zoomed to 0.8 site-wide (the live map depends on it). Type sizes are chosen for that scale; do not compensate per page.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "No glass (`backdrop-filter`), no gradients, no card shadows. If it does not float over the page, it does not cast a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do reserve signage blue for the active rail link, the selected segmented option and the one primary button per screen (the Users QR pair gets accent text and a tint, never the plate).",
+      "Do put status colour in text, dots, borders and chips, using one meaning per colour: green active, amber pending, red disabled or destructive, blue info, grey inactive.",
+      "Do define any token that references `--btn`, `--btn-text` or `--site-font` in the plain `body {}` block so the personal accent reaches it.",
+      "Do use the radius tokens: 3px chips, 4px controls, 6px cards and modals.",
+      "Do draw icons as SVG masks painted with `currentColor` (`--icon-arrow`, `--icon-menu`, `--icon-eye`, `--icon-eye-off`).",
+      "Do restyle through existing classes and `body`-prefixed overrides; never change markup, IDs, `data-*` hooks or copy for a visual reason.",
+      "Do check every change in dark, dark-blue and light themes and at 640px."
+    ],
+    "donts": [
+      "Don't tint table rows, panels or cards with a status colour.",
+      "Don't add shadows, gradients or `backdrop-filter` to cards or other in-page surfaces.",
+      "Don't give row actions borders, outlines or extra colours; meaning lives in their text colour.",
+      "Don't use the signage blue for decoration, secondary actions, or more than one primary button on a screen.",
+      "Don't use text glyphs or emoji as icons (arrows, chevrons, menu, eye).",
+      "Don't load fonts from a CDN or from `/fonts/`; they are served from `/public/fonts/`.",
+      "Don't use the uppercase sign label as a kicker or eyebrow above a page or card heading; it is for rail section labels and table column heads."
+    ]
+  }
+}

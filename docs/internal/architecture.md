@@ -67,7 +67,7 @@ All server-side HTTP goes through `guardedAxios` in `services/outboundUrl.js` (S
 
 ## Frontend
 
-- Server-rendered EJS (`views/`, `views/partials/`), one stylesheet `public/styles.css`, page scripts in `public/`.
+- Server-rendered EJS (`views/`, `views/partials/`), one stylesheet `public/styles.css`, page scripts in `public/`. Tokens, themes, branding overrides and component rules: [ui-design-system.md](ui-design-system.md).
 - The live map is a separate TypeScript/JS bundle: edit `client/map/legacy/*.js` and `client/map/*.ts`; `npm run build:map` runs `generate-map-app.mjs` (legacy → `client/map/ported/`) then `build-map.mjs` (→ `public/dist/`). Both outputs are generated and gitignored. See [live-map.md](live-map.md).
 
 ## Build, deploy, update
@@ -75,7 +75,8 @@ All server-side HTTP goes through `guardedAxios` in `services/outboundUrl.js` (S
 - `docker-compose.yml`: `postgres`, `tak-portal` (web), `tak-portal-worker`. Web command runs `scripts/ensure-map-built.mjs` first.
 - `takportal` (bash CLI): `setup|start|stop|restart|update|logs|status|remove|data|db`. `update` checks out the latest GitHub Release tag, or `main` when `BETA_MODE` is on in settings, rebuilds and prunes. It preserves `.env`.
 - Versions: `package.json` `version` = last stable; `beta-version` = in-progress. The worker compares the latest GitHub release against `version` (`appVersion.service.js`).
-- CI (`.github/workflows/ci.yml`) and the pre-push hook run `npm run verify`.
+- CI (`.github/workflows/ci.yml`) and the pre-push hook run `npm run verify`. The hook (`.githooks/pre-push`) must stay mode `100755` in git (`tests/gitHooks.test.js`); otherwise git prints "hook was ignored because it's not set as executable" and pushes skip verify. When `npm` isn't on PATH (GUI git clients, nvm on macOS), it looks in the usual Windows, nvm and Homebrew folders.
+- The `cloudtak-api` helper verb uses GNU `stat -c` and `/proc`, so `tests/marketplaceHelper.cloudtakApi.test.js` runs its bash cases on Linux only (CI) and skips them on macOS and Windows.
 
 ## Where the code lives
 

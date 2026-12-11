@@ -1156,7 +1156,7 @@ function renderAgencies(){
       <td class="agencyColorCell agencyDetailCell" data-label="Color">${esc(a.color || "")}</td>
       <td class="agencyActionsCell cardActionsCell">
         <div class="agencyActionsRow cardActionsRow">
-          <button class="btn" type="button"
+          <button class="btn btn-edit" type="button"
             onclick="openEditAgency('${agencyId}')">
             Edit
           </button>
@@ -3773,7 +3773,7 @@ if (addForm) {
     display: flex;
     flex-direction: column;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--panel);
     overflow: hidden;
   }
@@ -3932,7 +3932,7 @@ if (addForm) {
 #accessGroupsBox.groupsBox {
   border: 1px solid var(--line);
   background: var(--panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 10px;
 }
 #accessGroupsInner.groupsInner {
@@ -3948,7 +3948,7 @@ if (addForm) {
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   cursor: pointer;
   user-select: none;
   break-inside: avoid;
@@ -4000,7 +4000,7 @@ input.readonly {
 #usernameTokenConfirmOverlay .usernameTokenChangeCard {
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--panel) 85%, transparent);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 14px 16px;
 }
 
@@ -4082,7 +4082,7 @@ input.readonly {
   align-items: start;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--panel);
   transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
@@ -4166,7 +4166,7 @@ input.readonly {
 #usernameTokenConfirmOverlay .usernameTokenRevokeCard {
   border: 1px solid color-mix(in srgb, var(--danger) 55%, var(--line));
   background: color-mix(in srgb, var(--danger) 10%, var(--panel));
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 14px 16px;
 }
 
@@ -4377,7 +4377,7 @@ input.readonly {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 #editAgencyOverlay .editAgencyAdminItem:hover {

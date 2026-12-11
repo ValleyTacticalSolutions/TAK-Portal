@@ -14,7 +14,7 @@
   }
   function filterToggleLabel(base, val) {
     const n = csvFilterCount(val);
-    return n ? (base + " (" + n + ") ▾") : (base + " ▾");
+    return n ? (base + " (" + n + ")") : base;
   }
   function auditDateParts(val) {
     const s = String(val || "").trim();
@@ -394,9 +394,9 @@
   max-height:260px;
   overflow:auto;
   background:var(--card,#111827);
-  border:1px solid rgba(255,255,255,.08);
-  border-radius:8px;
-  box-shadow:0 12px 30px rgba(0,0,0,.6);
+  border:1px solid var(--line-strong);
+  border-radius:var(--radius);
+  box-shadow:var(--elevate-lg);
   padding:6px 0;
   display:none;
 }
@@ -579,7 +579,7 @@
 .detailsPre{
   background: rgba(255,255,255,.05);
   padding:12px;
-  border-radius:8px;
+  border-radius:var(--radius);
   font-size:13px;
   white-space:pre-wrap;
   margin-top:8px;
@@ -587,7 +587,7 @@
 .auditDetailsSummary{
   background: rgba(255,255,255,.06);
   padding:12px;
-  border-radius:8px;
+  border-radius:var(--radius);
   margin-bottom:12px;
   font-size:14px;
 }
@@ -632,7 +632,7 @@
       "target agency"
       "actions actions";
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--panel);
     overflow: hidden;
   }
@@ -1098,8 +1098,8 @@
       if (!toggle) return;
       const base = toggle.getAttribute("data-filter-label") || "Filter";
       toggle.textContent = selectedCount
-        ? (base + " (" + selectedCount + ") ▾")
-        : (base + " ▾");
+        ? (base + " (" + selectedCount + ")")
+        : base;
     }
 
     checkboxes.forEach(function(cb){

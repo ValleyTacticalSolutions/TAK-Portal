@@ -1,105 +1,149 @@
-:root {
-    --bg: #0b0b0b;
-    --panel: #141414;
-    --card: #1c1c1c;
-    --raised: #242424;
-    --text: #f2f2f2;
-    --muted: #9a9a9a;
-    --line: rgba(255, 255, 255, 0.08);
-    --btn: #2563eb;
-    --primary: #2563eb;
-    --accent: #2563eb;
-    --warning: #ff6600;
-    --caution: #ff6600;
-    --danger: #e53935;
-    --success: #16a34a;
-    --ok-text: #4ade80;
-    --bad-text: #f87171;
-    --pending-text: #e8c170;
-    --sidebar-link-hover: rgba(255, 255, 255, 0.06);
-    --sidebar-link-active: rgba(255, 255, 255, 0.12);
-    --sidebar-link-active-hover: rgba(255, 255, 255, 0.16);
-    --hover: rgba(255, 255, 255, 0.045);
-    --hover-strong: rgba(255, 255, 255, 0.08);
-    --overlay: rgba(0, 0, 0, 0.62);
-    --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-    --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.55);
-    --elevate: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.4);
-    --elevate-lg: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 50px rgba(0, 0, 0, 0.55);
-    --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-    --input-bg: #111111;
-    --theme-toggle-bg: rgba(28, 28, 28, 0.78);
-    --glass-border: rgba(255, 255, 255, 0.1);
-    --glass-fill: rgba(255, 255, 255, 0.045);
+/* ==========================================================================
+   TAK Portal design system ("Airport Wayfinding").
+   Flat charcoal surfaces, hairline borders, one signage accent (--btn, blue) used
+   only for "you are here" and the primary action. Token names below are
+   shared with map.css and page <style> blocks: keep every legacy name.
+   See docs/internal/ui-design-system.md.
+   ========================================================================== */
+
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("/public/fonts/atkinson-hyperlegible-next-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("/public/fonts/atkinson-hyperlegible-next-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Atkinson Hyperlegible Mono";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("/public/fonts/atkinson-hyperlegible-mono-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Atkinson Hyperlegible Mono";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("/public/fonts/atkinson-hyperlegible-mono-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+:root,
 body.theme-dark,
 body.theme-dark-blue {
-    --bg: #0b0b0b;
-    --panel: #141414;
-    --card: #1c1c1c;
-    --raised: #242424;
-    --text: #f2f2f2;
-    --muted: #9a9a9a;
-    --line: rgba(255, 255, 255, 0.08);
-    --btn: #2563eb;
-    --primary: #2563eb;
-    --accent: #2563eb;
-    --danger: #e53935;
-    --success: #16a34a;
-    --ok-text: #4ade80;
-    --bad-text: #f87171;
-    --pending-text: #e8c170;
-    --sidebar-link-hover: rgba(255, 255, 255, 0.06);
-    --sidebar-link-active: rgba(255, 255, 255, 0.12);
-    --sidebar-link-active-hover: rgba(255, 255, 255, 0.16);
-    --hover: rgba(255, 255, 255, 0.045);
-    --hover-strong: rgba(255, 255, 255, 0.08);
-    --overlay: rgba(0, 0, 0, 0.62);
-    --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-    --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.55);
-    --elevate: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.4);
-    --elevate-lg: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 50px rgba(0, 0, 0, 0.55);
-    --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-    --input-bg: #111111;
-    --theme-toggle-bg: rgba(28, 28, 28, 0.78);
-    --glass-border: rgba(255, 255, 255, 0.1);
-    --glass-fill: rgba(255, 255, 255, 0.045);
+    /* Surfaces */
+    --bg: #121417;
+    --panel: #0c0d0f;          /* sidebar rail, inset boxes */
+    --card: #181b1f;
+    --raised: #1d2126;         /* modals, popovers */
+    --input-bg: #0f1113;
+    --text: #eef1f3;
+    --muted: #9aa3ad;
+    --line: #2a2f35;           /* hairline */
+    --line-strong: #3a4047;    /* control borders */
+
+    /* Signage accent: "you are here" + primary action. Operators override --btn. */
+    --btn: #1971c2;
+    --btn-text: #ffffff;
+    --primary: var(--btn);
+    /* Text-safe accent and focus ring derive from --btn, so an operator colour
+       or a personal preset (theme-toggle.js) carries through on <body>. */
+    --accent: color-mix(in srgb, var(--btn) 52%, #fff);
+    --focus-ring: color-mix(in srgb, var(--btn) 70%, #fff);
+    --btn-quiet: color-mix(in srgb, var(--text) 9%, var(--card));
+
+    /* Status legend: one meaning per colour, everywhere */
+    --success: #2f9e44;
+    --warning: #f08c00;
+    --caution: #f08c00;
+    --danger: #e03131;
+    --ok-text: #69db7c;
+    --bad-text: #ff8787;
+    --pending-text: #ffd43b;
+    --info-text: #74c0fc;
+
+    /* Interaction */
+    --sidebar-link-hover: rgba(255, 255, 255, 0.05);
+    --sidebar-link-active: var(--btn);
+    --sidebar-link-active-hover: var(--btn);
+    --hover: rgba(255, 255, 255, 0.035);
+    --hover-strong: rgba(255, 255, 255, 0.07);
+    --overlay: rgba(5, 6, 8, 0.72);
+
+    /* Depth: flat by default; only floating layers cast a shadow */
+    --shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+    --elevate: none;
+    --elevate-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+    --btn-shadow: none;
+    --theme-toggle-bg: var(--card);
+    --glass-border: var(--line);
+    --glass-fill: rgba(255, 255, 255, 0.025);
+
+    /* Scale */
+    --radius-sm: 3px;
+    --radius: 4px;
+    --radius-lg: 6px;
+    --font-ui: var(--site-font, "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+    --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --dur-fast: 120ms;
+    --dur: 180ms;
+}
+
+/* Tokens that reference other tokens resolve on <body>, where the operator's
+   inline --btn / --site-font overrides live (header.ejs). */
+body {
+    --primary: var(--btn);
+    --sidebar-link-active: var(--btn);
+    --sidebar-link-active-hover: var(--btn);
+    --theme-toggle-bg: var(--card);
+    --glass-border: var(--line);
+    --font-ui: var(--site-font, "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
 }
 
 body.theme-light {
-    --bg: #f0f0f2;
+    --bg: #f4f5f7;
     --panel: #ffffff;
     --card: #ffffff;
     --raised: #ffffff;
-    --text: #1a1a1a;
-    --muted: #6b6b6b;
-    --line: rgba(0, 0, 0, 0.08);
-    --btn: #1d4ed8;
-    --primary: #1d4ed8;
-    --accent: #1d4ed8;
-    --warning: #c2410c;
-    --caution: #c2410c;
-    --danger: #dc2626;
-    --success: #15803d;
-    --ok-text: #0f8a4a;
-    --bad-text: #c62a2a;
-    --pending-text: #9a6700;
-    --sidebar-link-hover: rgba(0, 0, 0, 0.05);
-    --sidebar-link-active: rgba(0, 0, 0, 0.09);
-    --sidebar-link-active-hover: rgba(0, 0, 0, 0.12);
-    --hover: rgba(0, 0, 0, 0.04);
-    --hover-strong: rgba(0, 0, 0, 0.07);
-    --overlay: rgba(0, 0, 0, 0.4);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
-    --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.12);
-    --elevate: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
-    --elevate-lg: 0 12px 40px rgba(0, 0, 0, 0.12);
-    --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
-    --input-bg: #f4f4f5;
-    --theme-toggle-bg: rgba(255, 255, 255, 0.86);
-    --glass-border: rgba(0, 0, 0, 0.08);
-    --glass-fill: rgba(0, 0, 0, 0.03);
+    --input-bg: #ffffff;
+    --text: #15181c;
+    --muted: #5c6670;
+    --line: #dde1e6;
+    --line-strong: #c3c9d1;
+    --btn: #1971c2;
+    --btn-text: #ffffff;
+    --accent: color-mix(in srgb, var(--btn) 72%, #000);
+    --focus-ring: color-mix(in srgb, var(--btn) 72%, #000);
+    --btn-quiet: color-mix(in srgb, var(--text) 7%, var(--card));
+    --success: #2b8a3e;
+    --warning: #d9480f;
+    --caution: #d9480f;
+    --danger: #c92a2a;
+    --ok-text: #1b7a35;
+    --bad-text: #c92a2a;
+    --pending-text: #8a6100;
+    --info-text: #1864ab;
+    --sidebar-link-hover: rgba(0, 0, 0, 0.045);
+    --hover: rgba(0, 0, 0, 0.03);
+    --hover-strong: rgba(0, 0, 0, 0.06);
+    --overlay: rgba(15, 18, 22, 0.45);
+    --shadow: 0 6px 18px rgba(16, 20, 26, 0.10);
+    --shadow-lg: 0 18px 48px rgba(16, 20, 26, 0.18);
+    --elevate-lg: 0 18px 48px rgba(16, 20, 26, 0.18);
+    --glass-fill: rgba(0, 0, 0, 0.02);
 }
 
 
@@ -111,14 +155,23 @@ body.theme-light {
     border-bottom: 1px solid var(--line);
 }
 
+.brand-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 /* When there IS a logo */
 .brand.has-logo {
-    padding: 14px 14px 18px 14px;
+    padding: 6px 10px 18px;
 }
 
 /* When there is NO logo — flatter, cleaner */
 .brand.no-logo {
-    padding: 10px 14px;
+    padding: 6px 10px 16px;
 }
 
 .brand-logo {
@@ -160,27 +213,77 @@ body {
 }
 
 html:has(body.theme-light) {
-    background-color: #f0f0f2;
+    background-color: #f4f5f7;
     color-scheme: light;
 }
 
 body {
     margin: 0;
-    font-family: var(--site-font, system-ui, -apple-system, Segoe UI, Roboto, sans-serif);
+    font-family: var(--font-ui);
+    font-size: 16px;
+    line-height: 1.45;
     background-color: var(--bg);
     color: var(--text);
     color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
 }
 
 body.theme-light {
     color-scheme: light;
 }
 
-/* Desktop 80% scale site-wide. Zoom `html` (not `body`) so the page still
+::selection {
+    background: color-mix(in srgb, var(--btn) 45%, transparent);
+    color: var(--text);
+}
+
+:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+a {
+    color: var(--info-text);
+    text-underline-offset: 3px;
+}
+
+code,
+kbd,
+pre,
+samp {
+    font-family: var(--font-mono);
+}
+
+/* Scrollbars carry the palette instead of browser chrome */
+* {
+    scrollbar-color: var(--line-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* Desktop 80% scale site-wide (sidebar layout, 991px and up). Zoom `html` (not `body`) so the page still
    fills the window — body zoom leaves the html canvas at 100% and letterboxes.
    Same html zoom on every page, including map, so leaving the map cannot
    leave a different body zoom stuck. Map chrome is scaled in map.css. */
-@media (min-width: 1024px) {
+/* Starts at 991px, the same width where the sidebar appears, so there is no
+   band where the sidebar shows at full (unzoomed) size and squeezes pages. */
+@media (min-width: 991px) {
     html {
         zoom: 0.8;
     }
@@ -189,25 +292,33 @@ body.theme-light {
 /* Theme toggle button (top-right, floating) */
 .theme-toggle {
     position: fixed;
-    top: 10px;
-    right: 12px;
+    top: 12px;
+    right: 14px;
     z-index: 1200;
-    border: 1px solid var(--glass-border);
-    border-radius: 999px;
-    padding: 6px 8px;
-    background: var(--theme-toggle-bg);
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    padding: 0;
+    background: var(--card);
     color: var(--text);
     cursor: pointer;
-    font-size: 14px;
+    font-size: 15px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    backdrop-filter: blur(16px);
-    box-shadow: var(--elevate);
+    transition: background-color var(--dur-fast) ease-out, border-color var(--dur-fast) ease-out;
+}
+
+.theme-toggle:hover {
+    background: var(--raised);
+    border-color: var(--muted);
 }
 
 .theme-toggle__icon {
     display: block;
+    width: 18px;
+    height: 18px;
 }
 
 /* Default: dark mode => show moon */
@@ -221,6 +332,16 @@ body.theme-light .theme-toggle__icon--sun {
 
 body.theme-light .theme-toggle__icon--moon {
     display: none;
+}
+
+/* Portal header: sliders icon (always shown); open state while the menu is up */
+.theme-toggle__icon--sliders {
+    display: block;
+}
+
+.theme-toggle[aria-expanded="true"] {
+    background: var(--raised);
+    border-color: var(--text);
 }
 
 .app {
@@ -329,10 +450,10 @@ body.stack-health-locked {
    ====================== */
 
 .sidebar {
-    width: 240px;
-    flex: 0 0 240px;
-    min-width: 240px;
-    padding: 18px;
+    width: 248px;
+    flex: 0 0 248px;
+    min-width: 248px;
+    padding: 18px 12px 14px;
     background: var(--panel);
     border-right: 1px solid var(--line);
     display: flex;
@@ -368,9 +489,10 @@ body.stack-health-locked {
 .version-text {
     display: block;
     margin-top: 6px;
-    opacity: .6;
-    font-size: 11px;
-    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
   }
 
 .update-available-form {
@@ -383,20 +505,16 @@ body.stack-health-locked {
     align-items: center;
     justify-content: center;
     padding: 6px 14px;
-    border-radius: 999px;               /* SUPER rounded rectangle */
+    border-radius: var(--radius);
     border: none;
     background: var(--btn);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    color: var(--btn-text);
+    font-size: 13px;
+    font-weight: 700;
     cursor: pointer;
-    box-shadow: var(--shadow);
     transition:
-        transform 80ms ease-out,
-        box-shadow 80ms ease-out,
-        background 150ms ease-out,
-        opacity 120ms ease-out;
+        transform var(--dur-fast) var(--ease-out),
+        background var(--dur-fast) ease-out;
 }
 
 .update-available-help {
@@ -418,15 +536,11 @@ body.stack-health-locked {
 
 
 .update-available-pill:hover {
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-lg);
     background: color-mix(in srgb, var(--btn) 88%, #000 12%);
 }
 
 .update-available-pill:active {
-    transform: translateY(0);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.6);
-    opacity: 0.9;
+    transform: scale(0.97);
 }
 
 /* Update modal (uses base .modalOverlay/.modal styles) */
@@ -463,7 +577,7 @@ body.stack-health-locked {
 }
 
 .update-log-wrap {
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--input-bg);
     border: 1px solid var(--line);
     overflow: hidden;
@@ -490,9 +604,7 @@ body.stack-health-locked {
   
 
 .brand {
-    font-weight: 800;
-    letter-spacing: .5px;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
 }
 
 .sidebar-nav {
@@ -522,37 +634,78 @@ body.stack-health-locked {
 .nav-bottom {
     margin-top: auto; /* stays pinned at bottom while nav-top scrolls */
     flex: 0 0 auto;
-    padding-top: 1rem;
+    padding: 12px 10px 0;
     border-top: 1px solid var(--line);
-    text-align: center;
+    text-align: left;
+    font-size: 13px;
+    color: var(--muted);
 }
 
 .sidebar a {
-    display: block;
-    padding: 10px;
-    margin: 6px 0;
-    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 38px;
+    padding: 8px 10px;
+    margin: 1px 0;
+    /* Medium weight and a slightly softer resting colour so items sit with the
+       page's semibold labels instead of reading as default body text. */
+    color: color-mix(in srgb, var(--text) 84%, var(--panel));
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.005em;
     text-decoration: none;
-    border-radius: 10px;
+    border-radius: var(--radius);
+    transition: background-color var(--dur-fast) ease-out, color var(--dur-fast) ease-out;
 }
 
 .sidebar a:hover {
     background: var(--sidebar-link-hover);
+    color: var(--text);
 }
 
+/* You are here: the signage plate. */
 .sidebar a.active {
-    background: var(--sidebar-link-active);
-    border-radius: 8px;
+    background: var(--btn);
+    color: var(--btn-text);
+    font-weight: 700;
+}
+
+/* The plate alone marks the open page (no trailing arrow). */
+.sidebar a.active:hover {
+    background: var(--btn);
+}
+
+.sidebar a.brand::after {
+    content: none;
+}
+
+.sidebar .logout-link {
+    margin: 0 -10px 6px;
+    color: var(--text);
     font-weight: 600;
 }
 
-.sidebar a.active:hover {
-    background: var(--sidebar-link-active-hover);
+.sidebar .version-text a {
+    display: inline;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    color: var(--muted);
+    font-size: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
 }
 
-/* Sidebar collapsible sections */
+.sidebar .version-text a:hover {
+    background: none;
+    color: var(--text);
+}
+
+/* Sidebar collapsible sections: wayfinding section labels */
 .nav-section {
-  margin: 4px 0;
+  margin: 10px 0 2px;
 }
 
 .nav-section-toggle {
@@ -560,29 +713,41 @@ body.stack-health-locked {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 8px 10px;
-  margin: 2px 0;
+  min-height: 32px;
+  padding: 6px 10px;
+  margin: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: transparent;
-  color: var(--text);
-  font-size: inherit;
-  font-weight: 600;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
   text-align: left;
 }
 
 .nav-section-toggle:hover {
   background: var(--sidebar-link-hover);
+  color: var(--text);
 }
 
+/* Drawn chevron; the text glyph in the markup is hidden */
 .nav-section-chevron {
-  opacity: 0.8;
-  transition: transform 0.2s ease;
+  font-size: 0;
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform var(--dur) var(--ease-out);
 }
 
 .nav-section.collapsed .nav-section-chevron {
-  transform: rotate(-90deg);
+  transform: rotate(-45deg);
 }
 
 .nav-section-links {
@@ -597,9 +762,11 @@ body.stack-health-locked {
   opacity: 0;
 }
 
+/* Items inside a section sit indented under its label, so Users, Groups,
+   Templates and Agencies read as part of "Users & Groups". */
 .nav-section-links a {
-  padding-left: 20px;
-  margin: 2px 0;
+  padding-left: 22px;
+  margin: 1px 0;
 }
 
 /* ======================
@@ -608,7 +775,7 @@ body.stack-health-locked {
 
 .main {
     flex: 1;
-    padding: 26px;
+    padding: 28px 36px;
 }
 
 /* ======================
@@ -619,7 +786,7 @@ body.stack-health-locked {
     margin-top: 12px;
     padding-top: 4px;
     padding-bottom: 2px;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.45;
     color: var(--muted);
     text-align: center;
@@ -630,13 +797,26 @@ body.stack-health-locked {
 }
 
 h1 {
-    margin: 0 0 14px 0;
+    margin: 0 0 18px 0;
+    font-size: 30px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
 }
 
 h2 {
     margin: 0 0 12px 0;
-    font-size: 16px;
-    color: var(--muted);
+    font-size: 17px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--text);
+}
+
+h3 {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
 }
 
 /* ======================
@@ -645,33 +825,34 @@ h2 {
 
 .card {
     background: var(--card);
-    border: 1px solid var(--glass-border);
-    border-radius: 14px;
-    padding: 16px;
-    margin: 14px 0;
-    box-shadow: var(--elevate);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    margin: 16px 0;
+    box-shadow: none;
 }
 
 .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    padding: 10px;
+    gap: 6px;
+    padding: 8px;
     border: 1px solid var(--line);
-    background: var(--glass-fill);
-    border-radius: 12px;
+    background: var(--input-bg);
+    border-radius: var(--radius);
     min-height: 44px;
 }
 
 .chip {
     display: inline-flex;
     align-items: center;
-    padding: 6px 10px;
-    border-radius: 999px;
-    background: var(--hover-strong);
-    border: 1px solid var(--glass-border);
+    padding: 3px 9px;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    border: 1px solid var(--line-strong);
     color: var(--text);
-    font-size: 12px;
+    font-size: 13px;
+    font-weight: 600;
 }
 
 .row {
@@ -711,7 +892,9 @@ h2 {
     gap: 14px;
 }
 
-@media (max-width: 1100px) {
+/* 990px, not 1100px: above 990 the desktop 80% scale gives 25% more layout
+   room than the window width suggests, so four columns still fit. */
+@media (max-width: 990px) {
     .grid3,
     .grid4 {
         grid-template-columns: 1fr 1fr;
@@ -734,7 +917,8 @@ label {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 600;
     color: var(--text);
 }
 
@@ -828,38 +1012,91 @@ input,
 select,
 textarea {
     background: var(--input-bg);
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     color: var(--text);
-    padding: 10px;
-    border-radius: 10px;
+    padding: 10px 12px;
+    min-height: 42px;
+    border-radius: var(--radius);
     outline: none;
     font-family: inherit;
-    font-size: 14px;
+    font-size: 15px;
+    font-weight: 400;
+    transition: border-color var(--dur-fast) ease-out, box-shadow var(--dur-fast) ease-out;
+}
+
+textarea {
+    min-height: 0;
+    line-height: 1.45;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    min-height: 0;
+    padding: 0;
+    accent-color: var(--btn);
+}
+
+input[type="range"],
+input[type="color"],
+input[type="file"] {
+    min-height: 0;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+input:hover:not(:focus):not(:disabled),
+select:hover:not(:focus):not(:disabled),
+textarea:hover:not(:focus):not(:disabled) {
+    border-color: var(--muted);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
-    border-color: var(--btn);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--btn) 22%, transparent);
+    border-color: var(--focus-ring);
+    box-shadow: 0 0 0 1px var(--focus-ring);
 }
 
+input:disabled,
+select:disabled,
+textarea:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Buttons. Roles come from the existing classes, no markup change:
+   .btn            secondary (neutral)
+   .btn.success    primary: the signage accent (operator colour when set)
+   .btn.danger     destructive
+   .btn.warning / .caution   reversible risk (disable, skip)        */
 .btn {
-    background: var(--btn);
-    border: none;
-    color: white;
-    padding: 10px 12px;
-    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    color: var(--text);
+    padding: 9px 14px;
+    min-height: 40px;
+    border-radius: var(--radius);
     cursor: pointer;
-    font-weight: 600;
-    line-height: 1;
+    font-family: inherit;
+    font-weight: 700;
+    line-height: 1.1;
     font-size: 14px;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     box-sizing: border-box;
-    box-shadow: var(--btn-shadow);
+    box-shadow: none;
+    transition:
+        background-color var(--dur-fast) ease-out,
+        border-color var(--dur-fast) ease-out,
+        color var(--dur-fast) ease-out,
+        transform var(--dur-fast) var(--ease-out);
 }
 
 /* <label class="btn"> file pickers etc.: global `label` uses smaller type + column layout — match real buttons */
@@ -869,30 +1106,63 @@ label.btn {
 }
 
 .btn:hover {
-    filter: saturate(1.12) contrast(1.06);
+    background: var(--raised);
+    border-color: var(--muted);
 }
 
-.btn.danger {
-    background: var(--danger);
+.btn:active:not(:disabled) {
+    transform: scale(0.97);
 }
 
-.btn.warning {
-    background: var(--warning);
-}
-
-.btn.caution {
-    background: var(--caution);
-    border-color: var(--caution);
-    color: #fff;
+.btn:disabled,
+.btn[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
 }
 
 .btn.success {
-    background: var(--success);
+    background: var(--btn);
+    border-color: var(--btn);
+    color: var(--btn-text);
 }
 
-/* Special button color for Mutual Aid QR */
-.btn.qr {
-    background: #6d28d9;
+.btn.success:hover {
+    background: color-mix(in srgb, var(--btn) 88%, #000 12%);
+    border-color: color-mix(in srgb, var(--btn) 88%, #000 12%);
+}
+
+.btn.danger {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--danger) 70%, transparent);
+    color: var(--bad-text);
+}
+
+.btn.danger:hover {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+}
+
+.btn.warning,
+.btn.caution {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--warning) 70%, transparent);
+    color: var(--pending-text);
+}
+
+.btn.warning:hover,
+.btn.caution:hover {
+    background: color-mix(in srgb, var(--warning) 16%, transparent);
+    border-color: var(--warning);
+}
+
+/* Former one-off colours (QR, access, purple) read as secondary actions */
+.btn.qr,
+.btn.btn-access {
+    background: var(--card);
+    border-color: var(--line-strong);
+    color: var(--text);
 }
 
 /* ======================
@@ -907,22 +1177,25 @@ label.btn {
 
 .segBtn {
     padding: 8px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--line);
+    min-height: 38px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
     background: var(--card);
     color: var(--text);
     cursor: pointer;
-    font-weight: 600;
+    font-family: inherit;
+    font-weight: 700;
+    transition: background-color var(--dur-fast) ease-out, border-color var(--dur-fast) ease-out;
 }
 
 .segBtn:hover {
-    filter: brightness(1.03);
+    border-color: var(--muted);
 }
 
 .segBtn.active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #fff;
+    background: var(--btn);
+    border-color: var(--btn);
+    color: var(--btn-text);
 }
 
 /* Ensure good contrast in modal segmented controls */
@@ -942,26 +1215,39 @@ label.btn {
 .table th,
 .table td {
     border-top: 1px solid var(--line);
-    padding: 10px;
+    padding: 11px 12px;
     text-align: left;
+    vertical-align: middle;
 }
 
 .table thead th {
     border-top: none;
+    border-bottom: 1px solid var(--line-strong);
     color: var(--muted);
     font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.table td {
+    font-variant-numeric: tabular-nums;
 }
 
 .table tbody tr:hover {
     background: var(--hover);
 }
 
-.table tbody tr.mouRow--signed td {
-    background: rgba(24, 179, 90, 0.14);
+/* Row state reads from the Status cell, never a tinted row */
+.table tbody tr.mouRow--signed .mouStatusCell {
+    color: var(--ok-text);
+    font-weight: 700;
 }
 
-.table tbody tr.mouRow--pending td {
-    background: rgba(255, 102, 0, 0.12);
+.table tbody tr.mouRow--pending .mouStatusCell {
+    color: var(--pending-text);
+    font-weight: 700;
 }
 
 /* ======================
@@ -970,9 +1256,9 @@ label.btn {
 
 .groupsBox {
     margin-top: 10px;
-    border: 1px solid var(--line);
-    background: var(--panel);
-    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    background: var(--input-bg);
+    border-radius: var(--radius);
     padding: 10px;
     max-height: 360px;
     overflow: auto;
@@ -984,7 +1270,7 @@ label.btn {
     align-items: center;
     gap: 8px;
     padding: 6px 8px;
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     user-select: none;
 }
@@ -1067,6 +1353,52 @@ label.btn {
     outline-offset: 2px;
 }
 
+/* Drawn eye icon replaces the emoji glyph (scripts still set the emoji as
+   text; it is hidden with font-size: 0). The slashed eye follows the
+   aria-label the scripts already flip to "Hide password". Page <style>
+   blocks style .passwordToggle too, so body-prefixed selectors win. */
+body .passwordToggle {
+    width: 32px;
+    height: 32px;
+    font-size: 0;
+    color: var(--muted);
+    background: none;
+    border: none;
+    border-radius: var(--radius);
+    opacity: 1;
+}
+
+body .passwordToggle::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    -webkit-mask: var(--icon-eye) center / contain no-repeat;
+    mask: var(--icon-eye) center / contain no-repeat;
+}
+
+body .passwordToggle[aria-label="Hide password"]::before {
+    -webkit-mask-image: var(--icon-eye-off);
+    mask-image: var(--icon-eye-off);
+}
+
+body .passwordToggle:hover {
+    color: var(--text);
+    background: var(--hover);
+}
+
+body {
+    --icon-qr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm8-2h3v3h-3v-3zm5 0h3v3h-3v-3zm-5 5h3v3h-3v-3zm5 0h3v3h-3v-3zm-2.5-2.5h3v3h-3v-3z'/%3E%3C/svg%3E");
+    --icon-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
+    --icon-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E");
+    --icon-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+    --icon-pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z'/%3E%3Cpath d='M14.5 5.5l3 3'/%3E%3C/svg%3E");
+    --icon-members: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0'/%3E%3Cpath d='M16 4.6a3.5 3.5 0 0 1 0 6.8'/%3E%3Cpath d='M18 14.2a6.5 6.5 0 0 1 3.5 5.8'/%3E%3C/svg%3E");
+    --icon-chevron-right-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e96' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
+    --icon-chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
+    --icon-eye-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6'/%3E%3Cpath d='M9.9 9.9a3 3 0 0 0 4.2 4.2'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E");
+}
+
 /* ======================
    MESSAGES
    ====================== */
@@ -1099,8 +1431,6 @@ label.btn {
     position: fixed;
     inset: 0;
     background: var(--overlay);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1114,9 +1444,9 @@ label.btn {
     overflow: auto;
     position: relative;
     isolation: isolate;
-    border: 1px solid var(--glass-border);
+    border: 1px solid var(--line-strong);
     background: var(--raised);
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
     box-shadow: var(--elevate-lg);
 }
 
@@ -1140,9 +1470,16 @@ label.btn {
     z-index: 5;
     opacity: 1;
     border-bottom: 1px solid var(--line);
-    padding: 14px;
+    padding: 14px 18px;
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.modalHeader h2,
+.modalHeader h3 {
+    margin: 0;
 }
 
 /* Sticky modal action bar — solid edge like .modalHeader.
@@ -1164,7 +1501,7 @@ label.btn {
 }
 
 .modalBody {
-    padding: 14px;
+    padding: 16px 18px;
 }
 
 #setupQrOverlay .setupQrModalLayout {
@@ -1200,7 +1537,7 @@ label.btn {
     max-width: 280px;
     width: 100%;
     height: auto;
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     margin: 0 auto;
 }
 
@@ -1267,10 +1604,8 @@ label.btn {
     padding: 24px;
     margin-bottom: 14px;
     border: 1px solid var(--line);
-    border-radius: 18px;
-    background:
-        radial-gradient(circle at top right, color-mix(in srgb, var(--btn) 18%, transparent), transparent 28%),
-        linear-gradient(180deg, color-mix(in srgb, var(--panel) 90%, var(--btn) 10%), var(--panel));
+    border-radius: var(--radius-lg);
+    background: var(--card);
 }
 
 .mouHero__copy h1 {
@@ -1327,7 +1662,7 @@ label.btn {
     align-items: center;
     gap: 6px;
     padding: 6px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
     font-size: 0.78rem;
     font-weight: 700;
     background: color-mix(in srgb, var(--btn) 16%, transparent);
@@ -1355,7 +1690,7 @@ label.btn {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
 }
 
 .mouSummaryCard h3 {
@@ -1372,7 +1707,7 @@ label.btn {
 .mouMetaPill {
     min-width: 84px;
     padding: 10px 12px;
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
     border: 1px solid var(--line);
     background: color-mix(in srgb, var(--panel) 88%, var(--text) 12%);
     text-align: center;
@@ -1400,7 +1735,7 @@ label.btn {
     gap: 14px;
     align-items: center;
     padding: 12px 14px;
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     border: 1px solid var(--line);
     background: color-mix(in srgb, var(--panel) 93%, var(--text) 7%);
 }
@@ -1412,7 +1747,7 @@ label.btn {
     white-space: nowrap;
     min-width: 94px;
     padding: 6px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
     font-size: 0.78rem;
     font-weight: 700;
 }
@@ -1452,7 +1787,7 @@ label.btn {
 
 .mouTargetList {
     padding: 12px 14px;
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     border: 1px dashed var(--line);
 }
 
@@ -1588,7 +1923,7 @@ label.btn {
     max-width: 520px;
     background: #ffffff;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     touch-action: none;
 }
 
@@ -1734,7 +2069,7 @@ label.btn {
     gap: 10px;
     padding: 8px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     background: var(--panel);
     box-sizing: border-box;
 }
@@ -1811,7 +2146,7 @@ label.btn {
 
 .mouCustomFieldEditor {
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     padding: 12px;
     background: color-mix(in srgb, var(--panel) 94%, var(--text) 6%);
     display: flex;
@@ -1862,7 +2197,7 @@ label.btn {
     gap: 10px;
     padding: 10px 12px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: color-mix(in srgb, var(--panel) 93%, var(--text) 7%);
 }
 
@@ -1870,7 +2205,7 @@ label.btn {
     margin-top: 2px;
     padding: 10px 12px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: color-mix(in srgb, var(--panel) 94%, var(--text) 6%);
 }
 
@@ -1893,7 +2228,7 @@ label.btn {
     align-items: stretch;
     gap: 8px;
     padding: 8px 10px;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     border: 1px solid rgba(248, 81, 73, 0.35);
     background: rgba(248, 81, 73, 0.14);
     user-select: none;
@@ -1990,16 +2325,37 @@ body.modal-open .sidebarToggle {
 .sidebarToggle {
     display: none;
     position: fixed;
-    top: 14px;
+    top: 12px;
     left: 14px;
     z-index: 1101;
-    padding: 10px 12px;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-    background: var(--panel);
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--card);
     color: var(--text);
     cursor: pointer;
+    font-family: inherit;
+    font-size: 0;
     font-weight: 700;
+    align-items: center;
+}
+
+/* The markup text is "☰ Menu"; the glyph is replaced by a drawn icon and the
+   label is restored in CSS (accessible name stays the markup text). */
+.sidebarToggle::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    -webkit-mask: var(--icon-menu) center / contain no-repeat;
+    mask: var(--icon-menu) center / contain no-repeat;
+    margin-right: 8px;
+}
+
+.sidebarToggle::after {
+    content: "Menu";
+    font-size: 15px;
 }
 
 .sidebarOverlay {
@@ -2015,7 +2371,7 @@ body.modal-open .sidebarToggle {
     .sidebarToggle {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 0;
     }
 
     .sidebarOverlay {
@@ -2033,9 +2389,9 @@ body.modal-open .sidebarToggle {
         left: 0;
         bottom: 0;
         height: auto;
-        width: 240px;
+        width: min(280px, 86vw);
         transform: translateX(-105%);
-        transition: transform .2s ease;
+        transition: transform 240ms var(--ease-out);
         z-index: 1102;
     }
 
@@ -2049,7 +2405,7 @@ body.modal-open .sidebarToggle {
     }
 
     .main {
-        padding-top: 64px;
+        padding: 66px 16px 20px;
     }
 }
 
@@ -2154,7 +2510,7 @@ body.modal-open .sidebarToggle {
         display: flex;
         flex-direction: column;
         border: 1px solid var(--line);
-        border-radius: 12px;
+        border-radius: var(--radius-lg);
         background: var(--panel);
         overflow: hidden;
     }
@@ -2419,18 +2775,17 @@ body.modal-open .sidebarToggle {
 
 .main.settings-page > h1,
 .main.settings-page > #settingsAutoSaveStatus,
-.main.settings-page > #legacyImportPageNotice,
 .main.settings-page > .alert,
 .main.settings-page > .settings-hub {
     width: 100%;
-    max-width: 720px;
+    max-width: 1240px;
     box-sizing: border-box;
 }
 
 /* Form only hosts hidden modals; collapse its layout height */
 .main.settings-page > #settingsForm {
     width: 100%;
-    max-width: 720px;
+    max-width: 1240px;
     height: 0;
     margin: 0;
     padding: 0;
@@ -2481,6 +2836,7 @@ body.modal-open .sidebarToggle {
     flex-direction: column;
     gap: 0.5rem;
     margin: 0;
+    max-width: 560px;
 }
 
 .settings-hub-search-label {
@@ -2500,7 +2856,7 @@ body.modal-open .sidebarToggle {
     box-sizing: border-box;
     padding: 0.85rem 1rem;
     border: 1px solid var(--line, #374151);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     background: var(--card, var(--panel, #1f2937));
     color: var(--text, #f3f4f6);
     font: inherit;
@@ -2539,7 +2895,7 @@ body.modal-open .sidebarToggle {
 
 .settings-search-group-list {
     border: 1px solid var(--line, #374151);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--card, var(--panel, #1f2937));
     overflow: hidden;
 }
@@ -2624,22 +2980,25 @@ body.modal-open .sidebarToggle {
     opacity: 0.85;
 }
 
+/* Organized icon grid: tiles fill the row (about four across on a desktop,
+   two on a tablet; phones get two compact tiles in PHONE DENSITY). */
 .settings-hub-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.85rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    gap: 10px;
 }
 
 .settings-hub-card {
-    display: flex;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+    column-gap: 13px;
     width: 100%;
+    min-height: 74px;
     text-align: left;
-    padding: 1.15rem 1.2rem;
+    padding: 13px 15px;
     border: 1px solid var(--line, #374151);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--card, var(--panel, #1f2937));
     color: var(--text, #f3f4f6);
     cursor: pointer;
@@ -2663,16 +3022,40 @@ a.settings-hub-card:visited {
     transform: scale(0.995);
 }
 
+/* Icon chip: same look as the Setup My Device tiles. */
+.settings-hub-card-icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: color-mix(in srgb, var(--accent) 72%, var(--text));
+}
+
+.settings-hub-card-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
 .settings-hub-card-title {
     display: block;
-    font-size: 1.02rem;
+    font-size: 15px;
     font-weight: 700;
     line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.settings-hub-card-desc {
+    display: block;
+    margin-top: 3px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--muted);
 }
 
 .settings-hub-card-main {
     min-width: 0;
-    flex: 1;
 }
 
 .settings-hub-card.span-2 {
@@ -2720,7 +3103,7 @@ a.settings-hub-card:visited {
     min-width: 180px;
     max-width: min(320px, 70vw);
     padding: 0.55rem 0.7rem;
-    border-radius: 8px;
+    border-radius: var(--radius);
     border: 1px solid var(--glass-border);
     background: var(--raised);
     color: var(--text, #e5e7eb);
@@ -2864,82 +3247,9 @@ a.settings-hub-card:visited {
     padding: 0.75rem;
     background: var(--panel, #111827);
     border: 1px solid var(--line, #374151);
-    border-radius: 8px;
+    border-radius: var(--radius);
     font-size: 12px;
     white-space: pre-wrap;
-}
-
-.legacy-import-table-wrap {
-    overflow: auto;
-    margin: 0.5rem 0 0.75rem;
-}
-
-.legacy-import-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.85rem;
-}
-
-.legacy-import-table th,
-.legacy-import-table td {
-    text-align: left;
-    vertical-align: top;
-    padding: 0.45rem 0.55rem;
-    border-bottom: 1px solid var(--line, #374151);
-}
-
-.legacy-import-table th {
-    font-weight: 650;
-    white-space: nowrap;
-}
-
-.legacy-import-divider {
-    border: 0;
-    border-top: 1px solid var(--line, #374151);
-    margin: 1.25rem 0 1rem;
-}
-
-.legacy-import-heading {
-    margin: 0 0 0.5rem;
-    font-size: 1.05rem;
-    font-weight: 650;
-}
-
-.legacy-import-progress {
-    height: 10px;
-    background: var(--line, #243040);
-    border-radius: 99px;
-    overflow: hidden;
-    margin: 0 0 0.75rem;
-}
-
-.legacy-import-progress-bar {
-    display: block;
-    height: 100%;
-    width: 0%;
-    background: var(--btn, #3b82f6);
-    transition: width 0.35s ease;
-}
-
-.legacy-import-notice,
-.legacy-import-page-notice {
-    margin: 0.75rem 0;
-    padding: 12px 14px;
-    border-radius: 8px;
-    font-weight: 700;
-    line-height: 1.35;
-}
-
-.legacy-import-notice.is-success,
-.legacy-import-page-notice.is-success {
-    background: #166534;
-    color: #fff;
-}
-
-.legacy-import-notice.is-error,
-.legacy-import-page-notice.is-error {
-    background: #991b1b;
-    color: #fff;
 }
 
 .portal-db-password-row {
@@ -2970,7 +3280,7 @@ a.settings-hub-card:visited {
     gap: 8px;
     padding: 6px 10px;
     border: 1px solid var(--line, #374151);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--raised, var(--panel, #111827));
     font-size: 0.85rem;
     line-height: 1.2;
@@ -3017,7 +3327,7 @@ a.settings-hub-card:visited {
     padding: 12px 14px;
     margin: 1rem 0 0;
     border: 1px solid var(--line, #374151);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--raised, var(--panel, #111827));
 }
 
@@ -3126,10 +3436,6 @@ a.settings-hub-card:visited {
 }
 
 @media (max-width: 768px) {
-    .settings-hub-grid {
-        grid-template-columns: 1fr;
-    }
-
     .settings-hub-card.span-2 {
         grid-column: auto;
     }
@@ -3158,7 +3464,7 @@ a.settings-hub-card:visited {
         width: 100%;
         max-width: 100%;
         max-height: 96dvh;
-        border-radius: 12px;
+        border-radius: var(--radius-lg);
     }
 
     .settings-modal .modalHeader {
@@ -3183,7 +3489,7 @@ a.settings-hub-card:visited {
     align-items: center;
     gap: 0.25rem;
     padding: 0.2rem 0.5rem;
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--line);
     background: var(--input-bg);
     font-size: 0.8rem;
@@ -3311,7 +3617,7 @@ a.settings-hub-card:visited {
 .btn.tile {
     width: 100%;
     padding: 18px 16px;
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -3364,7 +3670,7 @@ a.settings-hub-card:visited {
   background: var(--input-bg);
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   box-shadow: none;
   font: inherit;
   font-size: 14px;
@@ -3409,7 +3715,7 @@ a.settings-hub-card:visited {
   flex-direction: column;
   background: var(--raised);
   border: 1px solid var(--glass-border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   box-shadow: var(--elevate-lg);
   padding: 0;
   display: none;
@@ -3433,7 +3739,7 @@ a.settings-hub-card:visited {
   box-sizing: border-box;
   padding: 9px 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--input-bg);
   color: var(--text);
   font-size: 14px;
@@ -3498,13 +3804,13 @@ a.settings-hub-card:visited {
 .settings-toggle {
   appearance: none;
   position: relative;
-  width: 36px;
-  height: 20px;
+  width: 40px;
+  height: 22px;
   border: none;
   border-radius: 999px;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur) var(--ease-out);
   padding: 0;
   vertical-align: middle;
 }
@@ -3513,24 +3819,25 @@ a.settings-hub-card:visited {
   content: "";
   position: absolute;
   top: 3px;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  transition: left 0.15s ease;
+  transition: left var(--dur) var(--ease-out);
 }
 
 .settings-toggle.is-on {
-  background: #22c55e;
+  background: var(--success);
 }
 
 .settings-toggle.is-on::after {
-  left: 19px;
+  left: 21px;
 }
 
+/* Off is a setting, not an alarm: neutral, not red */
 .settings-toggle.is-off {
-  background: #ef4444;
+  background: var(--line-strong);
 }
 
 .settings-toggle.is-off::after {
@@ -3538,7 +3845,7 @@ a.settings-hub-card:visited {
 }
 
 .settings-toggle:focus-visible {
-  outline: 2px solid var(--btn);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -3549,7 +3856,7 @@ a.settings-hub-card:visited {
 
 .settings-auto-create-section {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 0.75rem 1rem;
   margin-bottom: 0.75rem;
 }
@@ -3563,7 +3870,7 @@ a.settings-hub-card:visited {
 
 .settings-regions-section {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 0.65rem 0.75rem;
 }
 
@@ -3624,13 +3931,13 @@ a.settings-hub-card:visited {
   padding: 0.45rem 0.55rem;
   color: var(--muted);
   border: 1px dashed var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   font-size: 0.85rem;
 }
 
 .settings-regions-item {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 0.35rem 0.5rem;
   flex-shrink: 0;
 }
@@ -3714,7 +4021,7 @@ a.settings-hub-card:visited {
   justify-content: space-between;
   gap: 0.5rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 0.28rem 0.5rem;
 }
 
@@ -3866,7 +4173,7 @@ a.settings-hub-card:visited {
   gap: 0;
   margin-left: auto;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
@@ -4161,7 +4468,7 @@ a.settings-hub-card:visited {
       "updated size"
       "actions actions";
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--panel);
     overflow: hidden;
   }
@@ -4261,19 +4568,1367 @@ body .groupItem:hover {
 }
 
 body .pagination .btn {
-    background: var(--input-bg);
-    border-color: var(--line);
+    min-height: 34px;
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    background: var(--card);
+    border: 1px solid var(--line-strong);
     color: var(--text);
+    font-size: 13px;
 }
 
 body .pagination .btn:hover:not(:disabled) {
+    background: var(--raised);
+    border-color: var(--muted);
+}
+
+body .pagination .btn:disabled {
+    opacity: 0.45;
+}
+
+/* Page-local one-off button colours (purple "access" buttons) read as secondary */
+body .btn.btn-access {
+    background: var(--card);
+    border-color: var(--line-strong);
+    color: var(--text);
+    filter: none;
+}
+
+body .btn.btn-access:hover {
+    background: var(--raised);
+    border-color: var(--muted);
+    filter: none;
+}
+
+/* Page headers with top-right actions: keep them clear of the fixed theme
+   toggle (40px + 14px inset). Phones put the toggle above the content. */
+@media (min-width: 991px) {
+    body .mouPageHeader {
+        padding-right: 52px;
+    }
+}
+
+/* The page's main (accent) action always sits on the right edge of its
+   container, on desktop and phones. An auto left margin right-aligns it in
+   flex rows, flex columns and grids; display:flex + fit-content makes it a
+   block-level box so the same margin works in plain block flow. Row actions
+   (tables, card strips) keep their place. Page rules that stretch the button
+   full width on phones are overridden on purpose. */
+body .btn.success:not(td .btn):not(.cardActionsRow .btn):not(.userActionsRow .btn):not(.tile) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content !important;
+    max-width: 100%;
+    margin-left: auto !important;
+    margin-right: 0 !important;
+    flex-grow: 0 !important;
+}
+
+/* An empty status message after the main action would hold a flex gap and
+   pull the button off the right edge. */
+body .btn.success ~ .msg:empty {
+    display: none;
+}
+
+/* Users table: text cells sit on the same centre line as the action
+   buttons, and the whole row opens Edit (views/users.ejs). */
+body .usersListTable tbody td,
+body .listCardTable tbody td {
+    vertical-align: middle;
+}
+
+body .usersListTable tbody tr:has(.userEditBtn) {
+    cursor: pointer;
+}
+
+body .usersListTable tbody tr:has(.userEditBtn):hover > td {
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+/* ======================
+   FIELD DETAILS (all pages)
+   One look for every dropdown, search box, picker and checkbox, so no page
+   keeps a browser default or an old one-off. Body-prefixed to out-rank
+   page-local rules; the drawn marks use a mid grey that reads on every theme.
+   The live map (body.map-page) is out of scope and keeps its own controls.
+   ====================== */
+
+/* Dropdowns: drawn chevron instead of the browser arrow. */
+body:not(.map-page) select:not([multiple]):not([size]) {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 34px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a939c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 11px center;
+    background-size: 13px 13px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+body:not(.map-page) select:not([multiple]):not([size]):disabled {
+    cursor: not-allowed;
+}
+
+/* Search boxes: magnifier inside the field. */
+body:not(.map-page) input[type="search"],
+body:not(.map-page) input[type="text"][placeholder^="Search" i],
+body:not(.map-page) input:not([type])[placeholder^="Search" i],
+body:not(.map-page) input[type="text"][placeholder^="Filter" i],
+body:not(.map-page) input:not([type])[placeholder^="Filter" i] {
+    padding-left: 36px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a939c' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 12px center;
+    background-size: 15px 15px;
+}
+
+body:not(.map-page) input[type="search"]::-webkit-search-cancel-button {
+    cursor: pointer;
+    opacity: 0.6;
+}
+
+/* Date / time pickers: the calendar mark is muted until hovered. */
+body:not(.map-page) input::-webkit-calendar-picker-indicator {
+    opacity: 0.55;
+    cursor: pointer;
+}
+
+body:not(.map-page) input::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+}
+
+/* File pickers: the browser's "Choose File" becomes a quiet button. */
+body:not(.map-page) input[type="file"] {
+    padding: 5px 8px 5px 5px;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+body:not(.map-page) input[type="file"]::file-selector-button {
+    margin-right: 10px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--btn-quiet);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) ease-out;
+}
+
+body:not(.map-page) input[type="file"]:hover::file-selector-button {
+    background: var(--raised);
+}
+
+/* Checkboxes and radios: drawn, one size everywhere (pill toggles and
+   hidden helper inputs excluded). Checked = accent fill with a contrast mark. */
+body:not(.map-page) input[type="checkbox"]:not(.settings-toggle):not([class*="toggle"]),
+body:not(.map-page) input[type="radio"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--muted);
+    border-radius: 4px;
+    background: var(--input-bg);
+    vertical-align: -3px;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) ease-out, border-color var(--dur-fast) ease-out;
+}
+
+body:not(.map-page) input[type="radio"] {
+    border-radius: 50%;
+}
+
+body:not(.map-page) input[type="checkbox"]:not(.settings-toggle):not([class*="toggle"])::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    background: var(--btn-text, #fff);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    transform: scale(0);
+    transition: transform var(--dur-fast) ease-out;
+}
+
+body:not(.map-page) input[type="radio"]::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--btn-text, #fff);
+    transform: scale(0);
+    transition: transform var(--dur-fast) ease-out;
+}
+
+body:not(.map-page) input[type="checkbox"]:not(.settings-toggle):not([class*="toggle"]):hover:not(:disabled),
+body:not(.map-page) input[type="radio"]:hover:not(:disabled) {
+    border-color: var(--text);
+}
+
+body:not(.map-page) input[type="checkbox"]:not(.settings-toggle):not([class*="toggle"]):checked,
+body:not(.map-page) input[type="checkbox"]:not(.settings-toggle):not([class*="toggle"]):indeterminate,
+body:not(.map-page) input[type="radio"]:checked {
+    border-color: var(--btn);
+    background: var(--btn);
+}
+
+body:not(.map-page) input[type="checkbox"]:not(.settings-toggle):not([class*="toggle"]):checked::before,
+body:not(.map-page) input[type="radio"]:checked::before {
+    transform: scale(1);
+}
+
+body:not(.map-page) input[type="checkbox"]:not(.settings-toggle):not([class*="toggle"]):indeterminate::before {
+    height: 2px;
+    border-radius: 1px;
+    -webkit-mask: none;
+    mask: none;
+    transform: scale(1);
+}
+
+body:not(.map-page) input[type="checkbox"]:not(.settings-toggle):not([class*="toggle"]):focus-visible,
+body:not(.map-page) input[type="radio"]:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+body:not(.map-page) input[type="checkbox"]:not(.settings-toggle):not([class*="toggle"]):disabled,
+body:not(.map-page) input[type="radio"]:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Notices (.alert): page-level messages such as "Email is disabled" or
+   Settings saved / failed. Full border plus a status tint (no side bar). */
+body .alert {
+    display: block;
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+body .alert.error {
+    border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+    background: color-mix(in srgb, var(--danger) 8%, var(--card));
+}
+
+body .alert.success {
+    border-color: color-mix(in srgb, var(--success) 45%, transparent);
+    background: color-mix(in srgb, var(--success) 8%, var(--card));
+}
+
+/* Data Package / Data Sync status boxes: old hard-coded red mapped to the
+   status legend so light theme matches too. */
+body .data-sync-status.bad,
+body .data-packages-status.bad {
+    border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+    background: color-mix(in srgb, var(--danger) 8%, var(--card));
+    color: var(--bad-text);
+}
+
+/* Filter dropdown buttons (Audit Log, Email, Users filters) read as fields:
+   input surface, left text, drawn chevron. The label's old "▾" is gone. */
+body .filter-multiselect .filter-toggle,
+body .email-dropdown-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    padding: 7px 34px 7px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background-color: var(--input-bg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a939c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 11px center;
+    background-size: 13px 13px;
+    color: var(--text);
+    font-weight: 600;
+    text-align: left;
+    justify-content: flex-start;
+}
+
+body .filter-multiselect .filter-toggle:hover,
+body .email-dropdown-toggle:hover {
+    border-color: var(--muted);
+    background-color: var(--input-bg);
+}
+
+/* Audit Log date range: the segmented mm/dd/yyyy control gets the same
+   field box as every other input. */
+body .audit-date-control {
+    min-height: 42px;
+    padding-top: 0;
+    padding-bottom: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--input-bg);
+    color: var(--text);
+    transition: border-color var(--dur-fast) ease-out;
+}
+
+body .audit-date-control .audit-date-part {
+    min-height: 0;
+    height: auto;
+}
+
+body .audit-date-control:hover {
+    border-color: var(--muted);
+}
+
+body .audit-date-control:focus-within {
+    border-color: var(--focus-ring);
+    box-shadow: 0 0 0 1px var(--focus-ring);
+}
+
+/* Counts like "Showing 7 of 7 group(s)" are information, not success. */
+body #listMsg.msg.ok,
+body #maListMsg.msg.ok,
+body #agenciesListMsg.msg.ok,
+body #templateListMsg.msg.ok,
+body #agenciesListMsg {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* Old "danger / error" fallbacks some pages still name. */
+body {
+    --error: var(--bad-text);
+}
+
+body .msg.progress {
+    color: var(--pending-text);
+}
+
+/* Mutual Aid row "QR / Packet": same quiet QR button as the Users QR pair. */
+body .btn.qrPacketBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-color: transparent;
+    background: var(--btn-quiet);
+    color: var(--accent);
+}
+
+body .btn.qrPacketBtn::before {
+    content: "";
+    width: 13px;
+    height: 13px;
+    flex: 0 0 auto;
+    background: currentColor;
+    -webkit-mask: var(--icon-qr) center / contain no-repeat;
+    mask: var(--icon-qr) center / contain no-repeat;
+}
+
+/* Empty-state rows ("No audit events found.") read as quiet info. */
+body tr.emptyStateRow td,
+body .listCardTable tr.emptyStateRow td {
+    color: var(--muted);
+}
+
+/* Collapsible sections (<details>): drawn chevron instead of the browser
+   triangle; it turns when open. */
+body:not(.map-page) details > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    cursor: pointer;
+}
+
+body:not(.map-page) details > summary::-webkit-details-marker {
+    display: none;
+}
+
+body:not(.map-page) details > summary::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    flex: 0 0 auto;
+    background: var(--muted);
+    -webkit-mask: var(--icon-chevron-right) center / contain no-repeat;
+    mask: var(--icon-chevron-right) center / contain no-repeat;
+    transition: transform var(--dur-fast) ease-out;
+}
+
+body:not(.map-page) details[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+/* Settings email templates: their old inline light-grey frame. */
+body details[data-template-id] {
+    border-color: var(--line) !important;
+    border-radius: var(--radius) !important;
+}
+
+body details[data-template-id] > summary {
+    justify-content: flex-start !important;
+}
+
+body details[data-template-id] .email-template-badge {
+    margin-left: auto;
+}
+
+/* Dividers are hairlines like every other rule on the page. */
+body hr {
+    height: 0;
+    margin: 14px 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    opacity: 1 !important;
+}
+
+/* Settings certificate pills: status-legend tints instead of light-theme
+   pastels that glowed on the dark page. */
+body .cert-status.installed {
+    background: color-mix(in srgb, var(--success) 18%, transparent);
+    color: var(--ok-text);
+}
+
+body .cert-status.missing {
+    background: color-mix(in srgb, var(--danger) 18%, transparent);
+    color: var(--bad-text);
+}
+
+/* ======================
+   MID-WIDTH LAYOUT (991px and up, sidebar showing)
+   Between full desktop and phone the content area narrows; tables adapt to
+   the space they actually have instead of squeezing or pushing the page.
+   ====================== */
+@media (min-width: 991px) {
+    /* A table that still can't fit scrolls inside its card; the page itself
+       never scrolls sideways. Header labels never wrap mid-word. */
+    body .listCardTableWrap {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    body .listCardTable thead th {
+        white-space: nowrap;
+    }
+}
+
+/* Users: when the list is narrower than its seven columns need, each row
+   becomes two lines (and the header follows, so sorting still works):
+     USERNAME   AGENCY     EMAIL     [actions]
+     Name       Template   ● Status  [actions]
+   Sized by the list's own width (container query), not the window. */
+body .listCardTableWrap:has(> .usersListTable) {
+    container: userslist / inline-size;
+}
+
+@media (min-width: 991px) {
+    @container userslist (max-width: 1240px) {
+        /* One grid for the whole table; header and rows are subgrids, so
+           every row shares the same column widths (actions sized by the
+           widest set of buttons). */
+        body .usersListTable {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1.6fr) auto;
+            width: 100%;
+        }
+
+        body .usersListTable thead,
+        body .usersListTable tbody {
+            display: contents;
+        }
+
+        body .usersListTable tr {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: subgrid;
+            grid-template-areas:
+              "title agency email actions"
+              "name template status actions";
+            column-gap: 16px;
+            row-gap: 3px;
+            align-items: center;
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        body .usersListTable tr > th,
+        body .usersListTable tr > td {
+            min-width: 0 !important;
+            max-width: none !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
+
+        body .usersListTable thead tr {
+            padding-top: 6px;
+            padding-bottom: 8px;
+            row-gap: 4px;
+        }
+
+        body .usersListTable thead th:nth-child(1) { grid-area: title; }
+        body .usersListTable thead th:nth-child(2) { grid-area: agency; }
+        body .usersListTable thead th:nth-child(3) { grid-area: name; }
+        body .usersListTable thead th:nth-child(4) { grid-area: template; }
+        body .usersListTable thead th:nth-child(5) { grid-area: email; }
+        body .usersListTable thead th:nth-child(6) { grid-area: status; }
+        body .usersListTable thead th:nth-child(7) { grid-area: actions; }
+
+        body .usersListTable .cardTitleCell { grid-area: title; }
+        body .usersListTable .userAgencyCell { grid-area: agency; }
+        body .usersListTable .userNameCell { grid-area: name; }
+        body .usersListTable .userTemplateCell { grid-area: template; }
+        body .usersListTable .userEmailCell { grid-area: email; }
+        body .usersListTable .userStatusCell { grid-area: status; }
+        body .usersListTable .cardActionsCell { grid-area: actions; }
+
+        body .usersListTable .userNameCell,
+        body .usersListTable .userTemplateCell,
+        body .usersListTable .userStatusCell {
+            color: var(--muted);
+            font-size: 0.93em;
+        }
+
+        body .usersListTable td {
+            overflow-wrap: anywhere;
+        }
+
+        body .usersListTable .userActionsRow {
+            flex-wrap: nowrap;
+            justify-content: flex-start;
+        }
+
+        body .usersListTable tbody tr:has(.userEditBtn):hover {
+            background: color-mix(in srgb, var(--text) 4%, transparent);
+        }
+
+        body .usersListTable tbody tr.emptyStateRow {
+            display: block;
+        }
+
+        body .usersListTable tbody tr.emptyStateRow > td {
+            padding: 8px 0 !important;
+        }
+    }
+}
+
+/* Agencies list at mid widths: ten columns don't fit, so each agency
+   becomes two lines, like Users (header follows, sorting still works):
+     AGENCY        ABBREVIATION   COUNTY         TYPE    [REGION]  [actions]
+     Identifier    State          County abbrev  Color   [REGION]  [actions]
+   Sized by the list's own width (container query), not the window. */
+body .listCardTableWrap:has(> .agenciesTable) {
+    container: agencieslist / inline-size;
+}
+
+body .agenciesTable .agencyActionsRow {
+    flex-wrap: nowrap;
+}
+
+body .agenciesTable .agency-active-toggle-btn {
+    min-width: 5.9em;
+    justify-content: center;
+}
+
+@media (min-width: 991px) {
+    @container agencieslist (max-width: 1500px) {
+        body .agenciesTable {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto;
+            width: 100%;
+        }
+
+        body .agenciesTable.hide-region-column {
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.2fr) auto;
+        }
+
+        body .agenciesTable thead,
+        body .agenciesTable tbody {
+            display: contents;
+        }
+
+        body .agenciesTable tr {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: subgrid;
+            grid-template-areas:
+              "name abbr county type region actions"
+              "ident state cabbr color region actions";
+            column-gap: 16px;
+            row-gap: 3px;
+            align-items: center;
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        body .agenciesTable.hide-region-column tr {
+            grid-template-areas:
+              "name abbr county type actions"
+              "ident state cabbr color actions";
+        }
+
+        body .agenciesTable tr > th,
+        body .agenciesTable tr > td {
+            min-width: 0 !important;
+            max-width: none !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            overflow-wrap: anywhere;
+        }
+
+        body .agenciesTable thead tr {
+            padding-top: 6px;
+            padding-bottom: 8px;
+            row-gap: 4px;
+        }
+
+        body .agenciesTable thead th {
+            white-space: normal !important;
+        }
+
+        body .agenciesTable thead th[data-sort="name"],
+        body .agenciesTable .agencyNameCell { grid-area: name; }
+        body .agenciesTable thead th[data-sort="groupPrefix"],
+        body .agenciesTable .agencyAbbrCell { grid-area: abbr; }
+        body .agenciesTable thead th[data-sort="suffix"],
+        body .agenciesTable .agencySuffixCell { grid-area: ident; }
+        body .agenciesTable thead th[data-sort="county"],
+        body .agenciesTable .agencyCountyCell { grid-area: county; }
+        body .agenciesTable thead th[data-sort="countyAbbrev"],
+        body .agenciesTable .agencyCountyAbbrevCell { grid-area: cabbr; }
+        body .agenciesTable thead th[data-sort="state"],
+        body .agenciesTable .agencyStateCell { grid-area: state; }
+        body .agenciesTable thead th[data-sort="type"],
+        body .agenciesTable .agencyTypeCell { grid-area: type; }
+        body .agenciesTable thead th[data-sort="regionName"],
+        body .agenciesTable .agencyRegionCell { grid-area: region; }
+        body .agenciesTable thead th[data-sort="color"],
+        body .agenciesTable .agencyColorCell { grid-area: color; }
+        body .agenciesTable thead th.agencyActionsHeader,
+        body .agenciesTable .agencyActionsCell { grid-area: actions; }
+
+        body .agenciesTable .agencySuffixCell,
+        body .agenciesTable .agencyStateCell,
+        body .agenciesTable .agencyCountyAbbrevCell,
+        body .agenciesTable .agencyColorCell {
+            color: var(--muted);
+            font-size: 0.93em;
+        }
+
+        body .agenciesTable .agencyNameText {
+            white-space: normal;
+        }
+
+        body .agenciesTable tbody tr.emptyStateRow {
+            display: block;
+        }
+
+        body .agenciesTable tbody tr.emptyStateRow > td {
+            padding: 8px 0 !important;
+        }
+    }
+}
+
+/* ---------------------------------------------------------------------
+   SETUP MY DEVICE
+   Every choice is one row: icon chip, title + description, chevron.
+   "Recommended" is a badge (.tileBadge), the recommended download is an
+   accent outline, the chosen device type stays highlighted (.is-selected,
+   set by the page script). Steps stack into a list when the card is narrow.
+   --------------------------------------------------------------------- */
+body {
+    --icon-download: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 10l5 5 5-5M5 20h14'/%3E%3C/svg%3E");
+    --icon-external: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E");
+    --icon-keyboard: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='18' height='12' rx='2'/%3E%3Cpath d='M7 10h.01M11 10h.01M15 10h.01M7 14h10'/%3E%3C/svg%3E");
+    --icon-phone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='7' y='2.5' width='10' height='19' rx='2.5'/%3E%3Cpath d='M11 18.5h2'/%3E%3C/svg%3E");
+    --icon-tablet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='13' height='18' rx='2'/%3E%3Crect x='14' y='9' width='7' height='12' rx='1.5'/%3E%3Cpath d='M8.5 18h2'/%3E%3C/svg%3E");
+    --icon-globe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z'/%3E%3C/svg%3E");
+    --icon-monitor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='12' rx='2'/%3E%3Cpath d='M8 20h8M12 16v4'/%3E%3C/svg%3E");
+    --icon-plugin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3v4M15 3v4M7 7h10v5a5 5 0 0 1-10 0V7zM12 17v4'/%3E%3C/svg%3E");
+}
+
+body .btn.tile {
+    --tile-icon: var(--icon-chevron-right);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 16px;
+    grid-template-areas:
+      "icon title chev"
+      "icon desc chev";
+    column-gap: 14px;
+    row-gap: 2px;
+    align-items: center;
+    align-content: center;
+    width: 100%;
+    min-height: 68px;
+    margin: 0;
+    padding: 13px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: var(--text);
+    text-align: left;
+    text-decoration: none;
+    white-space: normal;
+    filter: none;
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+/* Chip, glyph and chevron: three layers that share the icon / chev cells. */
+body .btn.tile::before {
+    content: "";
+    grid-area: icon;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+body .btn.tile::after {
+    content: "";
+    grid-area: icon;
+    justify-self: center;
+    width: 19px;
+    height: 19px;
+    background: color-mix(in srgb, var(--accent) 72%, var(--text));
+    -webkit-mask: var(--tile-icon) center / contain no-repeat;
+    mask: var(--tile-icon) center / contain no-repeat;
+}
+
+body .btn.tile > .title {
+    grid-area: title;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text);
+}
+
+body .btn.tile > .desc {
+    grid-area: desc;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--muted);
+    opacity: 1;
+}
+
+body .btn.tile:not(.deviceTile) {
+    background-image: var(--icon-chevron-right-muted);
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    background-size: 14px;
+}
+
+body .btn.tile:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+    background-color: var(--raised);
+    filter: none;
+}
+
+body .btn.tile:active:not(:disabled) {
+    transform: scale(0.99);
+}
+
+/* Recommended download: outline and tint, not a lone filled block. */
+body .btn.tile.success {
+    border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+    background-color: color-mix(in srgb, var(--accent) 9%, var(--card));
+    color: var(--text);
+}
+
+body .btn.tile.success:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--accent) 15%, var(--card));
+}
+
+body .btn.tile.success > .desc {
+    color: var(--muted);
+}
+
+body .tileBadge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: color-mix(in srgb, var(--accent) 60%, var(--text));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.6;
+    vertical-align: 2px;
+    white-space: nowrap;
+}
+
+/* What each tile does picks its glyph. */
+body a.btn.tile { --tile-icon: var(--icon-download); }
+body #webFlow a.btn.tile,
+body a.btn.tile[target="_blank"]:not([href*="apps.apple.com"]):not([href*="play.google.com"]) { --tile-icon: var(--icon-external); }
+body a.btn.tile[href="/plugins"] { --tile-icon: var(--icon-plugin); }
+body .btn.tile[id^="scanQrBtn"],
+body .btn.tile[id^="preferenceScanQrBtn"],
+body .btn.tile[data-custom-enroll],
+body .btn.tile[data-custom-pref] { --tile-icon: var(--icon-qr); }
+body .btn.tile[id^="manualLoginBtn"],
+body .btn.tile[id^="preferenceManualBtn"] { --tile-icon: var(--icon-keyboard); }
+
+/* Device type chooser */
+body .btn.tile.deviceTile-ios { --tile-icon: var(--icon-phone); }
+body .btn.tile.deviceTile-android { --tile-icon: var(--icon-tablet); }
+body .btn.tile.deviceTile-web { --tile-icon: var(--icon-globe); }
+body .btn.tile.deviceTile-pc { --tile-icon: var(--icon-monitor); }
+
+body .btn.tile.deviceTile {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "icon title"
+      "icon desc";
+}
+
+body .btn.tile.deviceTile.is-selected {
+    border-color: var(--accent);
+    background-color: color-mix(in srgb, var(--accent) 10%, var(--card));
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+body .btn.tile.deviceTile.is-selected::before {
+    background: var(--accent);
+}
+
+body .btn.tile.deviceTile.is-selected::after {
+    background: var(--btn-text);
+}
+
+body #deviceSelectCard > div[class^="grid"] {
+    gap: 12px;
+}
+
+/* App cards: title, then steps as a quiet numbered list. */
+body .iosAppGroup {
+    container: setupapp / inline-size;
+}
+
+body .iosAppGroupTitle {
+    margin: 0 0 4px;
+    padding-bottom: 14px;
+    font-size: 18px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+body .iosStep {
+    gap: 10px;
+}
+
+body .iosStep + .iosStep {
+    margin-top: 20px;
+    padding-top: 0;
+    border-top: 0;
+}
+
+body .iosAppGroupTitle + .iosStep {
+    margin-top: 14px;
+}
+
+body .iosStepHeading {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+
+body .iosStep > .grid2 {
+    gap: 10px;
+}
+
+/* Numbered steps on a rail. "Step N:" stays in the markup for screen
+   readers (.iosStepNum, visually hidden); the circle shows the number. */
+body .iosAppGroup {
+    counter-reset: setupstep;
+}
+
+body .iosStepNum {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+body .iosStep:has(> .iosStepHeading .iosStepNum) {
+    position: relative;
+    padding-left: 42px;
+    counter-increment: setupstep;
+}
+
+body .iosStepHeading:has(.iosStepNum) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-height: 28px;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: var(--text);
+}
+
+body .iosStepHeading:has(.iosStepNum)::before {
+    content: counter(setupstep);
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--btn) 22%, var(--card));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--btn) 55%, transparent);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Rail joining one step's circle to the next */
+body .iosStep:has(> .iosStepHeading .iosStepNum):has(+ .iosStep > .iosStepHeading .iosStepNum)::after {
+    content: "";
+    position: absolute;
+    left: 13.5px;
+    top: 34px;
+    bottom: -16px;
+    width: 1px;
+    background: var(--line-strong);
+}
+
+/* A step with two options: "Choose one", recommended first, "or" between. */
+body .iosStep:has(> .grid2) > .iosStepHeading::after {
+    content: "Choose one";
+    padding: 1px 8px;
+    border-radius: 999px;
     background: var(--hover-strong);
-    border-color: var(--line);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
+}
+
+body .iosStep > .grid2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: 10px;
+}
+
+body .iosStep > .grid2::after {
+    content: "or";
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+body .iosStep > .grid2 > :first-child { grid-column: 1; grid-row: 1; }
+body .iosStep > .grid2 > :nth-child(2) { grid-column: 3; grid-row: 1; }
+
+/* The recommended option carries the accent; the other stays quiet. */
+body .iosStep > .grid2 > .btn.tile:has(.tileBadge) {
+    border-color: color-mix(in srgb, var(--btn) 60%, transparent);
+    background-color: color-mix(in srgb, var(--btn) 8%, var(--card));
+}
+
+body .iosStep > .grid2 > .btn.tile:not(:has(.tileBadge)) {
+    background-color: transparent;
+}
+
+@container setupapp (max-width: 620px) {
+    /* Narrow card: options stack with an "or" rule between them. */
+    body .iosStep > .grid2 {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+    }
+
+    body .iosStep > .grid2::after {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: center;
+        width: 30px;
+        height: 30px;
+        margin: -2px 0;
+    }
+
+    body .iosStep > .grid2 > :first-child { grid-column: 1; grid-row: 1; }
+    body .iosStep > .grid2 > :nth-child(2) { grid-column: 1; grid-row: 3; }
+}
+
+@media (max-width: 640px) {
+    body .iosStep:has(> .iosStepHeading .iosStepNum) {
+        padding-left: 38px;
+    }
+}
+
+body .customClientInstructions {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body .btn.tile {
+        transition: none;
+    }
+
+    body .btn.tile:active:not(:disabled) {
+        transform: none;
+    }
+}
+
+/* Desktop list rows keep their action buttons on one line (Templates,
+   Groups); the name column wraps instead. */
+@media (min-width: 991px) {
+    body .templatesTable .cardActionsRow,
+    body .groupsListTable .cardActionsRow {
+        flex-wrap: nowrap;
+    }
+}
+
+@media (min-width: 991px) and (max-width: 1150px) {
+    body .templatesTable th,
+    body .templatesTable td {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+}
+
+/* Page-local accent leftovers mapped onto the button roles */
+body .btn.qrEmail,
+body .btn.btn-grey {
+    background: var(--card);
+    border-color: var(--line-strong);
+    color: var(--text);
+    filter: none;
+}
+
+body .btn.qrEmail:hover:not(:disabled),
+body .btn.btn-grey:hover:not(:disabled) {
+    background: var(--raised);
+    border-color: var(--muted);
+    filter: none;
+}
+
+/* Accent fill without the primary right-align: .btn-accent (dashboard
+   bookmarks, ATAK plugin downloads) and older one-off accent buttons. */
+body .btn.btn-accent,
+body .btn.maAddUser,
+body .btn.qrPacketBtn,
+body .mouSignMethodButton.is-active {
+    background: var(--btn);
+    border-color: var(--btn);
+    color: var(--btn-text);
+    filter: none;
+}
+
+body .btn.btn-accent:hover:not(:disabled),
+body .btn.maAddUser:hover:not(:disabled),
+body .btn.qrPacketBtn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--btn) 85%, #000 15%);
+    border-color: color-mix(in srgb, var(--btn) 85%, #000 15%);
+    filter: none;
+}
+
+/* Row actions (tables and card action strips): one family. Same size,
+   borderless, quiet neutral fill; meaning carried by text colour (red
+   destructive, amber reversible risk). Only the Users enrollment pair carries
+   the accent: Enroll QR solid, Pref QR tinted. Page <style> blocks size these
+   buttons too, so the body-prefixed selectors here win. */
+body td .btn,
+body .cardActionsRow .btn,
+body .userActionsRow .btn {
+    min-height: 34px;
+    padding: 6px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: var(--btn-quiet);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    filter: none;
+}
+
+body td .btn:hover:not(:disabled),
+body .cardActionsRow .btn:hover:not(:disabled),
+body .userActionsRow .btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--text) 14%, transparent);
+    border-color: transparent;
+}
+
+body td .btn.danger,
+body .cardActionsRow .btn.danger,
+body .userActionsRow .btn.danger {
+    color: var(--bad-text);
+}
+
+body td .btn.danger:hover:not(:disabled),
+body .cardActionsRow .btn.danger:hover:not(:disabled),
+body .userActionsRow .btn.danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 22%, transparent);
+    color: var(--bad-text);
+}
+
+body td .btn.warning,
+body td .btn.caution,
+body .cardActionsRow .btn.warning,
+body .cardActionsRow .btn.caution,
+body .userActionsRow .btn.warning,
+body .userActionsRow .btn.caution {
+    color: var(--pending-text);
+}
+
+body td .btn.warning:hover:not(:disabled),
+body td .btn.caution:hover:not(:disabled),
+body .cardActionsRow .btn.warning:hover:not(:disabled),
+body .cardActionsRow .btn.caution:hover:not(:disabled),
+body .userActionsRow .btn.warning:hover:not(:disabled),
+body .userActionsRow .btn.caution:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--warning) 20%, transparent);
+}
+
+/* QR pair: both carry a drawn QR mark in accent text, so they read as the
+   enrollment tools without shouting. Enroll QR adds an accent tint and a
+   hairline (first choice); Pref QR stays on the quiet row fill. Solid accent
+   remains reserved for the page's one primary action. */
+body .userActionsRow .btn.userEnrollQrBtn,
+body .userActionsRow .btn.userPrefQrBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--accent);
+}
+
+/* Disabled users: the Enroll / Pref QR spots stay as invisible, same-size
+   slots, so Edit, Enable and Delete sit exactly where Edit, Disable and
+   Delete sit on active rows (views/users.ejs renders .userQrSlot). */
+body .userActionsRow .userQrSlot {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Enable and Disable share one width so Delete never moves. */
+body .userActionsRow .btn.userToggleBtn {
+    min-width: 5.9em;
+    justify-content: center;
+    text-align: center;
+}
+
+/* Edit carries a pencil the same way the QR pair carries its mark. */
+body .userActionsRow .btn.userEditBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+body .userActionsRow .btn.userEditBtn::before {
+    content: "";
+    width: 13px;
+    height: 13px;
+    flex: 0 0 auto;
+    background: currentColor;
+    -webkit-mask: var(--icon-pencil) center / contain no-repeat;
+    mask: var(--icon-pencil) center / contain no-repeat;
+}
+
+/* Every Edit button on the site carries the Users pencil, and every Members
+   button a two-person mark (.btn-edit / .btn-members on the button). */
+body .btn.btn-edit,
+body .btn.btn-members {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+body .btn.btn-edit::before,
+body .btn.btn-members::before {
+    content: "";
+    width: 13px;
+    height: 13px;
+    flex: 0 0 auto;
+    background: currentColor;
+    -webkit-mask: var(--icon-pencil) center / contain no-repeat;
+    mask: var(--icon-pencil) center / contain no-repeat;
+}
+
+body .btn.btn-members::before {
+    width: 14px;
+    -webkit-mask-image: var(--icon-members);
+    mask-image: var(--icon-members);
+}
+
+body .userActionsRow .btn.userEnrollQrBtn::before,
+body .userActionsRow .btn.userPrefQrBtn::before {
+    content: "";
+    width: 13px;
+    height: 13px;
+    flex: 0 0 auto;
+    background: currentColor;
+    -webkit-mask: var(--icon-qr) center / contain no-repeat;
+    mask: var(--icon-qr) center / contain no-repeat;
+}
+
+body .userActionsRow .btn.userEnrollQrBtn {
+    background: color-mix(in srgb, var(--btn) 16%, var(--card));
+    border-color: color-mix(in srgb, var(--btn) 45%, transparent);
+}
+
+body .userActionsRow .btn.userEnrollQrBtn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--btn) 26%, var(--card));
+    border-color: color-mix(in srgb, var(--btn) 65%, transparent);
+}
+
+body .userActionsRow .btn.userPrefQrBtn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--btn) 14%, var(--card));
+}
+
+/* Users table status legend: dot in the Status cell (desktop), bordered chip
+   for the phone badge. Green active, red disabled, grey no logins / web only. */
+body .usersListTable .userStatusCell::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border-radius: 50%;
+    vertical-align: 1px;
+    background: var(--success);
+}
+
+body .usersListTable tr.row-no-logins .userStatusCell::before,
+body .usersListTable tr.row-web-only .userStatusCell::before {
+    background: var(--muted);
+}
+
+body .usersListTable tr.row-disabled .userStatusCell::before {
+    background: var(--danger);
+}
+
+body .usersListTable .userStatusBadge {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--muted);
+}
+
+body .usersListTable tr.row-disabled .userStatusBadge {
+    border-color: color-mix(in srgb, var(--danger) 60%, transparent);
+    color: var(--bad-text);
+}
+
+/* Status notices (dashboard, users, groups). Neutral surface; the status
+   legend colour lives in the dot and border only. Clickable ones carry a
+   wayfinding arrow. */
+body .userReqBanner,
+body .maBanner,
+body .channelPatchBanner,
+body .mouPendingBanner {
+    --tone: var(--warning);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 10px 14px;
+    margin: 0 0 8px;
+    border: 1px solid color-mix(in srgb, var(--tone) 60%, var(--line));
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    transition: background-color var(--dur-fast) ease-out, border-color var(--dur-fast) ease-out;
+}
+
+body .userReqBanner::before,
+body .maBanner::before,
+body .channelPatchBanner::before,
+body .mouPendingBanner::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--tone);
+}
+
+body a .userReqBanner::after,
+body a .maBanner::after,
+body a .channelPatchBanner::after,
+body a .mouPendingBanner::after {
+    content: "";
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+    background: currentColor;
+    -webkit-mask: var(--icon-arrow) center / contain no-repeat;
+    mask: var(--icon-arrow) center / contain no-repeat;
+    margin-left: auto;
+    color: var(--muted);
+}
+
+body a:hover .userReqBanner,
+body a:hover .maBanner,
+body a:hover .channelPatchBanner,
+body a:hover .mouPendingBanner {
+    background: var(--raised);
+    border-color: var(--tone);
+}
+
+body a:hover .userReqBanner::after,
+body a:hover .maBanner::after,
+body a:hover .channelPatchBanner::after,
+body a:hover .mouPendingBanner::after {
+    color: var(--text);
+}
+
+body .maBannerIncident {
+    --tone: var(--danger);
+}
+
+body .userReqBanner {
+    --tone: var(--info-text);
 }
 
 body tr.row-disabled,
 body .agenciesTable tr.row-disabled {
-    background: color-mix(in srgb, var(--muted) 16%, var(--card));
+    background: transparent;
     color: var(--muted);
 }
 
@@ -4610,5 +6265,778 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
 
     .settings-video-stream-configure .btn {
         min-height: 44px;
+/* Respect reduced-motion: keep state changes, drop movement */
+/* ======================
+   APPEARANCE MENU (theme-toggle.js)
+   Small panel under the top-right button: theme and personal accent.
+   ====================== */
+.appearance-menu {
+    position: fixed;
+    top: 60px;
+    right: 14px;
+    z-index: 1201;
+    width: 236px;
+    padding: 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    background: var(--raised);
+    box-shadow: var(--elevate-lg);
+    color: var(--text);
+    transform-origin: top right;
+    animation: appearance-menu-in var(--dur-fast) var(--ease-out);
+}
+
+.appearance-menu[hidden] {
+    display: none;
+}
+
+@keyframes appearance-menu-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96) translateY(-4px);
+    }
+}
+
+.appearance-menu__label {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.appearance-menu__label:not(:first-child) {
+    margin-top: 16px;
+}
+
+.appearance-menu__seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--input-bg);
+}
+
+.appearance-menu__seg button {
+    min-height: 34px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.appearance-menu__seg button:hover {
+    color: var(--text);
+}
+
+.appearance-menu__seg button[aria-checked="true"] {
+    background: var(--btn-quiet);
+    color: var(--text);
+}
+
+.appearance-menu__swatches {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.appearance-menu__swatch {
+    position: relative;
+    height: 34px;
+    border: 1px solid color-mix(in srgb, var(--swatch) 70%, #000);
+    border-radius: var(--radius);
+    background: var(--swatch);
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.appearance-menu__swatch:active {
+    transform: scale(0.94);
+}
+
+.appearance-menu__swatch[aria-checked="true"] {
+    box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--text);
+}
+
+.appearance-menu__reset {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 34px;
+    margin-top: 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.appearance-menu__reset-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--swatch);
+}
+
+.appearance-menu__reset:hover {
+    background: var(--btn-quiet);
+}
+
+.appearance-menu__reset[aria-checked="true"] {
+    border-color: var(--text);
+}
+
+@media (max-width: 640px) {
+    .appearance-menu {
+        top: 56px;
+        right: 12px;
+    }
+}
+
+/* ======================
+   PHONE DENSITY
+   Desktop renders at zoom 0.8; phones get no zoom, so the same sizes felt
+   oversized there. This scales type, controls and cards down to roughly the
+   desktop's rendered size. Inputs stay at 16px so iOS does not zoom on focus.
+   ====================== */
+@media (max-width: 640px) {
+    body {
+        font-size: 15px;
+    }
+
+    body .main {
+        padding: 60px 12px 16px;
+    }
+
+    body h1 {
+        margin-bottom: 12px;
+        font-size: 23px;
+    }
+
+    body h2 {
+        margin-bottom: 10px;
+        font-size: 16px;
+    }
+
+    body h3 {
+        font-size: 14px;
+    }
+
+    body .card {
+        margin: 10px 0;
+        padding: 14px;
+    }
+
+    body label {
+        font-size: 13px;
+    }
+
+    body input:not([type="checkbox"]):not([type="radio"]):not(.audit-date-part),
+    body select,
+    body textarea {
+        min-height: 40px;
+        padding: 8px 10px;
+        font-size: 16px;
+    }
+
+    body .btn {
+        min-height: 38px;
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+
+    body td .btn,
+    body .cardActionsRow .btn,
+    body .userActionsRow .btn {
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 13px;
+    }
+
+    body .theme-toggle,
+    body .sidebarToggle {
+        top: 10px;
+        min-height: 38px;
+    }
+
+    body .theme-toggle {
+        width: 38px;
+        height: 38px;
+        right: 12px;
+    }
+
+    body .sidebarToggle {
+        left: 12px;
+        padding: 6px 12px;
+    }
+
+    body .sidebarToggle::after {
+        font-size: 14px;
+    }
+
+    body .userReqBanner,
+    body .maBanner,
+    body .channelPatchBanner,
+    body .mouPendingBanner {
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+
+    /* Shared phone record cards (.listCardTable on Groups, Agencies, Templates,
+       Access Control, Integrations, Data Sync, Data Package, Mutual Aid,
+       Pending Requests, Audit Log...). Pages each carry their own older copy of
+       this layout; these body-prefixed rules make them one family. Users keeps
+       its own tuned grid. Name first, fields two per row (long values such as
+       email or description get a full row), actions as a wrapping strip. */
+    body .listCardTable:not(.usersListTable) tbody tr:not(.emptyStateRow) {
+        margin: 0 0 6px;
+        padding: 6px 0;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-lg);
+        background: var(--panel);
+    }
+
+    /* Compact cards: field labels sit inline before the value (not stacked
+       above it), cells are tight, and actions share one row. The doubled
+       class out-ranks page rules such as .ac-user-table.listCardTable td. */
+    body .listCardTable.listCardTable tbody td {
+        min-width: 0;
+        padding: 2px 12px;
+        border: 0;
+        font-size: 13.5px;
+        line-height: 1.35;
+    }
+
+    body .listCardTable.listCardTable tbody td[data-label]::before {
+        display: inline;
+        margin: 0 6px 0 0;
+        font-size: 10px;
+        letter-spacing: 0.04em;
+        vertical-align: 1px;
+    }
+
+    body .listCardTable .cardTitleCell {
+        padding-top: 2px;
+        padding-bottom: 2px;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    body .listCardTable .cardActionsCell {
+        padding-top: 6px;
+        padding-bottom: 2px;
+    }
+
+    /* Grid placement only for lists without their own named-area layout
+       (.usersListTable, .ac-user-table, .audit-log-table, .connected-clients-table, .data-packages-table, .data-sync-table-active, .data-sync-table-archived). */
+    body .listCardTable:not(.usersListTable, .ac-user-table, .audit-log-table, .connected-clients-table, .data-packages-table, .data-sync-table-active, .data-sync-table-archived) tbody tr:not(.emptyStateRow) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 12px;
+    }
+
+    body .listCardTable:not(.usersListTable, .ac-user-table, .audit-log-table, .connected-clients-table, .data-packages-table, .data-sync-table-active, .data-sync-table-archived) tbody td {
+        display: block;
+    }
+
+    body .listCardTable:not(.usersListTable, .ac-user-table, .audit-log-table, .connected-clients-table, .data-packages-table, .data-sync-table-active, .data-sync-table-archived) .cardTitleCell {
+        order: -1;
+        grid-column: 1 / -1;
+    }
+
+    body .listCardTable:not(.usersListTable, .ac-user-table, .audit-log-table, .connected-clients-table, .data-packages-table, .data-sync-table-active, .data-sync-table-archived) td[data-label*="email" i],
+    body .listCardTable:not(.usersListTable, .ac-user-table, .audit-log-table, .connected-clients-table, .data-packages-table, .data-sync-table-active, .data-sync-table-archived) td[data-label*="description" i],
+    body .listCardTable:not(.usersListTable, .ac-user-table, .audit-log-table, .connected-clients-table, .data-packages-table, .data-sync-table-active, .data-sync-table-archived) td[data-label*="groups" i],
+    body .listCardTable:not(.usersListTable, .ac-user-table, .audit-log-table, .connected-clients-table, .data-packages-table, .data-sync-table-active, .data-sync-table-archived) td[data-label*="channels" i],
+    body .listCardTable:not(.usersListTable, .ac-user-table, .audit-log-table, .connected-clients-table, .data-packages-table, .data-sync-table-active, .data-sync-table-archived) td[data-label*="target" i] {
+        grid-column: 1 / -1;
+    }
+
+    body .listCardTable:not(.usersListTable, .ac-user-table, .audit-log-table, .connected-clients-table, .data-packages-table, .data-sync-table-active, .data-sync-table-archived) .cardActionsCell {
+        order: 99;
+        grid-column: 1 / -1;
+    }
+
+    body .listCardTable .cardActionsRow {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 5px;
+    }
+
+    body .listCardTable .cardActionsRow .btn {
+        flex: 1 1 auto;
+        width: auto !important;
+        min-width: 0;
+        min-height: 32px;
+        padding: 4px 6px;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    body .listCardTable .cardActionsRow .btn.btn-edit,
+    body .listCardTable .cardActionsRow .btn.btn-members {
+        gap: 4px;
+    }
+
+    body .listCardTable .cardActionsRow .btn.btn-edit::before,
+    body .listCardTable .cardActionsRow .btn.btn-members::before {
+        width: 11px;
+        height: 11px;
+    }
+
+    /* Users phone card: four short lines.
+         username [Disabled]   AGENCY x
+         Name                  TEMPLATE x
+         email
+         [Edit][Enroll QR][Pref QR][Disable][Delete]          */
+    body .usersListTable tbody tr {
+        grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+        grid-template-areas:
+          "title agency"
+          "name template"
+          "email email"
+          "actions actions";
+        column-gap: 10px;
+        margin: 0 0 6px;
+        padding: 8px 0 6px;
+    }
+
+    body .usersListTable .cardTitleCell {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    body .usersListTable .cardTitleText {
+        overflow-wrap: anywhere;
+    }
+
+    body .usersListTable .userStatusBadge {
+        margin-top: 0;
+        padding: 0 6px;
+        font-size: 10.5px;
+    }
+
+    body .usersListTable .userAgencyCell,
+    body .usersListTable .userTemplateCell {
+        text-align: right;
+        color: var(--muted);
+        font-size: 12.5px;
+        overflow-wrap: anywhere;
+    }
+
+    body .usersListTable .userAgencyCell,
+    body .usersListTable .userNameCell {
+        padding-right: 12px;
+    }
+
+    body .usersListTable .userNameCell::before,
+    body .usersListTable .userEmailCell::before {
+        display: none !important;
+    }
+
+    body .usersListTable .userEmailCell {
+        color: var(--muted);
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+
+    /* Phone action strip: buttons keep their icons and full labels and share
+       the row by label width (five equal widths can't fit "Enroll QR"); on
+       very narrow phones the strip wraps rather than clipping a label. */
+    body .usersListTable .userActionsRow {
+        flex-wrap: wrap;
+    }
+
+    body .usersListTable .userActionsRow .btn {
+        flex: 1 1 auto;
+        gap: 4px;
+        padding: 4px 3px;
+        font-size: 11.5px;
+    }
+
+    body .usersListTable .userActionsRow .btn::before {
+        width: 11px !important;
+        height: 11px !important;
+    }
+
+    /* Fixed proportional slots (Edit, Enroll QR, Pref QR, Enable/Disable,
+       Delete), so every row, active or disabled, lines up exactly. The very
+       narrowest phones keep the wrapping strip instead. */
+    @media (min-width: 341px) {
+        body .usersListTable .userActionsRow {
+            display: grid;
+            grid-template-columns: 47fr 77fr 68fr 52fr 46fr;
+        }
+
+        body .usersListTable .userActionsRow > * {
+            min-width: 0 !important;
+            width: auto !important;
+        }
+    }
+
+    @media (max-width: 380px) {
+        body .usersListTable .userActionsRow {
+            gap: 4px;
+        }
+
+        body .usersListTable .userActionsRow .btn {
+            gap: 3px;
+            padding: 4px 2px;
+            font-size: 11px;
+        }
+    }
+
+    /* Create forms: short fields pair up two per row instead of one per row.
+       Labels bottom-align their control so wrapped label text doesn't stagger
+       the inputs. Text areas, checkboxes, group lists and non-label rows
+       (actions, toolbars) keep the full width. */
+    body .createForm.grid2,
+    body .createForm.grid3,
+    body .createForm .grid3,
+    body .createForm .agencyCreateRow,
+    body .createForm .createEmailPwdRow,
+    body .createForm .createFinalRow,
+    body .createForm .templateTopRow,
+    body .createForm .templateSecondRow,
+    body .createForm .createMaFields,
+    body .createForm .loc-create-row,
+    body .createForm .data-sync-create-top,
+    body .createForm > .row:has(> label + label) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 10px;
+        row-gap: 10px;
+    }
+
+    body .createForm.grid2 > :not(label),
+    body .createForm.grid3 > :not(label),
+    body .createForm .grid3 > :not(label),
+    body .createForm .agencyCreateRow > :not(label),
+    body .createForm .createEmailPwdRow > :not(label),
+    body .createForm .createFinalRow > :not(label),
+    body .createForm .templateTopRow > :not(label),
+    body .createForm .templateSecondRow > :not(label),
+    body .createForm .createMaFields > :not(label),
+    body .createForm .loc-create-row > :not(label),
+    body .createForm .data-sync-create-top > :not(label),
+    body .createForm > .row:has(> label + label) > :not(label),
+    body .createForm label:has(textarea),
+    body .createForm label:has(input[type="checkbox"]),
+    body .createForm label:has(.groupsBox) {
+        grid-column: 1 / -1;
+    }
+
+    body .createForm label:not(:has(input[type="checkbox"], input[type="radio"])) {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        min-width: 0 !important;
+    }
+
+    /* Search + Select All / Clear All toolbars: buttons share one row */
+    body .cp-channelToolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    body .cp-channelToolbar > input {
+        grid-column: 1 / -1;
+    }
+
+    body .groupFilterActions {
+        display: flex;
+        gap: 8px;
+    }
+
+    body .groupFilterActions .btn,
+    body .groupFilterRow .btn {
+        white-space: nowrap;
+    }
+
+    /* Users create form: the email/password/callsign and template/role/
+       permissions rows flow through the form's own two-column grid, so no
+       half-empty row is left after Radio Callsign. */
+    body #createForm.createForm.grid2 > .createEmailPwdRow,
+    body #createForm.createForm.grid2 > .createFinalRow {
+        display: contents;
+    }
+
+    /* Groups: when "Hide From Agency Admins" is hidden (global groups),
+       Channel Behavior takes the full row instead of leaving a gap. */
+    body .createForm label:has(+ #privateWrap[style*="none"]) {
+        grid-column: 1 / -1;
+    }
+
+    /* Audit Log toolbar: date range on one row, search full width, the three
+       filters in thirds, Clear / Export full width. */
+    body #auditFilterForm {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px !important;
+        width: 100%;
+    }
+
+    body #auditFilterForm > .audit-date-row {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        gap: 6px;
+    }
+
+    body #auditFilterForm .audit-date-control {
+        width: 100%;
+        min-width: 0;
+        padding-left: 10px;
+        padding-right: 30px;
+        justify-content: flex-start;
+    }
+
+    /* 16px keeps iOS from zooming on focus; narrower cells make it fit. */
+    body #auditFilterForm .audit-date-control .audit-date-part {
+        padding: 0;
+        font-size: 16px;
+    }
+
+    body #auditFilterForm .audit-date-part[data-part="month"] {
+        width: 3ch;
+        min-width: 3ch;
+    }
+
+    body #auditFilterForm .audit-date-part[data-part="day"] {
+        width: 2.4ch;
+        min-width: 2.4ch;
+    }
+
+    body #auditFilterForm .audit-date-part[data-part="year"] {
+        width: 4.3ch;
+        min-width: 4.3ch;
+    }
+
+    body #auditFilterForm .audit-date-sep {
+        padding: 0 1px;
+    }
+
+    body #auditFilterForm .audit-date-control {
+        padding-left: 8px;
+        padding-right: 28px;
+    }
+
+    body #auditFilterForm .audit-date-cal {
+        width: 26px;
+        height: 36px;
+        right: 2px;
+    }
+
+    body #auditFilterForm > .audit-search-input,
+    body #auditFilterForm > .btn {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    body #auditFilterForm > .filter-multiselect {
+        min-width: 0;
+    }
+
+    body #auditFilterForm > .filter-multiselect > .filter-toggle {
+        width: 100%;
+        min-width: 0;
+        padding-left: 10px;
+        padding-right: 28px;
+        background-position: right 9px center;
+    }
+
+    /* Pagination stays on one line */
+    body .pagination {
+        flex-wrap: nowrap;
+        gap: 4px;
+    }
+
+    body .pagination .btn {
+        min-height: 34px;
+        padding: 6px 8px;
+        font-size: 13px;
+    }
+
+    body #pageInfoTop,
+    body #pageInfoBottom {
+        white-space: nowrap;
+    }
+
+    body .createForm label :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+        min-width: 0;
+        width: 100%;
+        text-overflow: ellipsis;
+    }
+
+    /* Modals: windows sit 8px from the edges and scroll inside themselves so
+       the sticky header and action bar stay put. Pages that open editors full
+       screen (Edit Group, Members, Edit Agency, Edit Template, Mutual Aid) keep
+       that via their own #id rules, which out-rank these. */
+    body .modalOverlay {
+        padding: 8px;
+    }
+
+    body .modalOverlay > .modal {
+        width: 100%;
+        max-height: calc(100dvh - 16px);
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+
+    body .modalHeader {
+        padding: 10px 14px;
+    }
+
+    body .modalHeader h2,
+    body .modalHeader h3 {
+        font-size: 17px;
+    }
+
+    body .modalBody {
+        padding: 12px 14px;
+    }
+
+    body .modal .card {
+        margin: 8px 0;
+        padding: 12px;
+    }
+
+    /* Full-screen editors pair short fields too (their own #id rules force a
+       single column, so these use the same ids to out-rank them). */
+    body #editAgencyOverlay .agencyCreateRow,
+    body #editTemplateOverlay .templateTopRow,
+    body #editTemplateOverlay .templateSecondRow {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 10px;
+        row-gap: 10px;
+    }
+
+    body #editAgencyOverlay .agencyCreateRow > :not(label),
+    body #editTemplateOverlay .templateTopRow > :not(label),
+    body #editTemplateOverlay .templateSecondRow > :not(label) {
+        grid-column: 1 / -1;
+    }
+
+    body #editAgencyOverlay .agencyCreateRow > label,
+    body #editTemplateOverlay .templateTopRow > label,
+    body #editTemplateOverlay .templateSecondRow > label {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        min-width: 0 !important;
+    }
+
+    body #editAgencyOverlay .agencyCreateRow > label :is(input, select),
+    body #editTemplateOverlay :is(.templateTopRow, .templateSecondRow) > label :is(input, select) {
+        min-width: 0;
+        width: 100%;
+    }
+
+    /* Integration data feed: TLS checkboxes wrap instead of overlapping */
+    body label > div:has(> label > input[name="tlsv1"]) {
+        flex-direction: row !important;
+        flex-wrap: wrap;
+        row-gap: 6px;
+    }
+
+    body label > div:has(> label > input[name="tlsv1"]) > span {
+        flex: 1 0 100%;
+    }
+
+    body label > div:has(> label > input[name="tlsv1"]) > label {
+        display: inline-flex;
+        flex-direction: row;
+        justify-content: flex-start !important;
+        align-items: center;
+        flex: 0 0 auto !important;
+        gap: 4px;
+        width: auto !important;
+        white-space: nowrap;
+    }
+
+    /* Settings hub: two compact icon tiles per row (chip on top, title,
+       two-line description). Tiles in a row share a height. */
+    body .settings-hub-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    body .settings-hub-card {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        align-content: start;
+        row-gap: 8px;
+        min-height: 0;
+        padding: 11px 12px;
+        font-size: 14px;
+    }
+
+    body .settings-hub-card-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+    }
+
+    body .settings-hub-card-icon svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    body .settings-hub-card-title {
+        font-size: 14px;
+    }
+
+    body .settings-hub-card-desc {
+        font-size: 12px;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+    }
+
+    /* Long editors (MOU markdown and similar) don't fill the whole phone screen */
+    body textarea[rows] {
+        max-height: 40vh;
+    }
+}
+
+.settings-hub-card:hover .settings-hub-card-icon,
+.settings-hub-card:focus-visible .settings-hub-card-icon {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* Very narrow phones: a five-button strip (Mutual Aid) drops the Edit /
+   Members marks so every label still fits on one row. */
+@media (max-width: 380px) {
+    body .listCardTable .cardActionsRow:has(> .btn:nth-child(5)) .btn.btn-edit::before,
+    body .listCardTable .cardActionsRow:has(> .btn:nth-child(5)) .btn.btn-members::before {
+        content: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 1ms !important;
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
     }
 }

@@ -32,5 +32,18 @@
       "Bash(git tag:*)",
       "Bash(gh release:*)"
     ]
+  },
+  "extraKnownMarketplaces": {
+    "impeccable": {
+      "source": { "source": "github", "repo": "pbakaus/impeccable" }
+    },
+    "emilkowalski": {
+      "source": { "source": "github", "repo": "emilkowalski/skills" }
+    }
+  },
+  "enabledPlugins": {
+    "impeccable@impeccable": true,
+    "emil@emilkowalski": true,
+    "mattpocock-skills@claude-plugins-official": true
   }
 }

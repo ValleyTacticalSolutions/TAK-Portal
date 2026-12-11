@@ -641,7 +641,7 @@
         tdAct.className = "locate-actions-cell cardActionsCell";
         var wrap = document.createElement("div");
         wrap.className = "cardActionsRow locate-actions-cell";
-        addBtn(wrap, "Edit", function () { beginEdit(loc); });
+        addBtn(wrap, "Edit", function () { beginEdit(loc); }, "btn-edit");
         addBtn(wrap, "Send Link", function () { openSendLink(loc); }, "success");
         addBtn(wrap, "History", function () { openHistory(loc.id); });
         addBtn(wrap, "Generate PDF Report", function () { downloadReport(loc, listMsg); }, "qr");

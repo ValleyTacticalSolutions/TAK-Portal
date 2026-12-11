@@ -15,7 +15,7 @@
       id="locateSshWarn"
       class="msg bad"
       role="alert"
-      style="display:none; margin-left:0; margin-bottom:1rem; padding:10px 12px; border-radius:6px; background:rgba(255,80,80,.12); border:1px solid rgba(255,120,120,.35);"
+      style="display:none; margin-left:0; margin-bottom:1rem; padding:10px 12px; border-radius:var(--radius); background:rgba(255,80,80,.12); border:1px solid rgba(255,120,120,.35);"
     ></div>
 
     <div class="row locate-config-row">
@@ -143,12 +143,12 @@
       </div>
       <div class="modalBody">
         <label for="sendLinkPhonesIn" style="display:block;margin-top:12px;font-weight:600;">Phone numbers (SMS)</label>
-        <input type="text" id="sendLinkPhonesIn" autocomplete="tel" placeholder="+15551234567, 5559876543" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:var(--panel-bg, #1e1e1e);color:inherit;" />
+        <input type="text" id="sendLinkPhonesIn" autocomplete="tel" placeholder="+15551234567, 5559876543" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border-radius:var(--radius);border:1px solid rgba(255,255,255,.12);background:var(--panel-bg, #1e1e1e);color:inherit;" />
         <div style="margin-top:10px;">
           <button type="button" class="btn success" id="sendLinkSmsBtn">Send SMS</button>
         </div>
         <label for="sendLinkRecipientsIn" style="display:block;margin-top:18px;font-weight:600;">Email addresses</label>
-        <input type="text" id="sendLinkRecipientsIn" autocomplete="email" placeholder="one@example.com, two@example.com" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:var(--panel-bg, #1e1e1e);color:inherit;" />
+        <input type="text" id="sendLinkRecipientsIn" autocomplete="email" placeholder="one@example.com, two@example.com" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border-radius:var(--radius);border:1px solid rgba(255,255,255,.12);background:var(--panel-bg, #1e1e1e);color:inherit;" />
         <div style="margin-top:10px;">
           <button type="button" class="btn success" id="sendLinkEmailBtn">Send Email</button>
         </div>
@@ -278,7 +278,7 @@
           "last last"
           "actions actions";
         border: 1px solid var(--line);
-        border-radius: 12px;
+        border-radius: var(--radius-lg);
         background: var(--panel);
         overflow: hidden;
       }

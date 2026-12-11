@@ -629,7 +629,7 @@
           "<td class=\"intStatusCell\" data-label=\"Status\">" + statusPill + "</td>" +
           "<td class=\"cardActionsCell\"><div class=\"row cardActionsRow\" style=\"gap:8px; flex-wrap:wrap;\">" +
           "<button class=\"btn success\" type=\"button\" data-action=\"download-certs\" data-pk=\"" + esc(u.pk) + "\" data-username=\"" + esc(u.username) + "\">Download Certs</button>" +
-          "<button class=\"btn\" type=\"button\" data-action=\"edit\" data-pk=\"" + esc(u.pk) + "\" data-username=\"" + esc(u.username) + "\" data-integration-title=\"" + esc(u.integrationTitle || "") + "\">Edit Groups</button>" +
+          "<button class=\"btn btn-edit\" type=\"button\" data-action=\"edit\" data-pk=\"" + esc(u.pk) + "\" data-username=\"" + esc(u.username) + "\" data-integration-title=\"" + esc(u.integrationTitle || "") + "\">Edit Groups</button>" +
           "<button class=\"btn danger\" type=\"button\" data-action=\"delete\" data-pk=\"" + esc(u.pk) + "\" data-username=\"" + esc(u.username) + "\">Delete</button>" +
           "</div></td>" +
           "</tr>";
@@ -1270,7 +1270,7 @@
   margin-top: 10px;
   border: 1px solid var(--line);
   background: var(--panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 10px;
   max-height: 320px;
   overflow-y: auto;
@@ -1287,7 +1287,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -1384,7 +1384,7 @@
       "feed feed"
       "actions actions";
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--panel);
     overflow: hidden;
   }

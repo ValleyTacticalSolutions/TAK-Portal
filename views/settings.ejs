@@ -4,7 +4,6 @@
 <main class="main settings-page">
   <h1>Settings</h1>
   <div id="settingsAutoSaveStatus" class="muted settings-autosave-status" aria-live="polite"></div>
-  <div id="legacyImportPageNotice" class="legacy-import-page-notice" role="status" aria-live="polite" hidden></div>
 
 <% if (typeof smsTest !== 'undefined' && smsTest === 'ok') { %>
   <div class="alert success" style="margin-top: 12px;">
@@ -41,13 +40,16 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="authentik">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Authentik</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3M18.5 4.5l2 2"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Authentik</span><span class="settings-hub-card-desc">Connection, API token and prefixes</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="portal-access">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Portal Access Control</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Portal Access Control</span><span class="settings-hub-card-desc">Login, public URLs and admin groups</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="password-policy">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Password Policy</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 12h.01M12 12h.01M17 12h.01"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Password Policy</span><span class="settings-hub-card-desc">Rules for new and reset passwords</span></span>
         </div>
       </div>
     </section>
@@ -59,11 +61,13 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="tak-server">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Connection &amp; Certificates</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Connection &amp; Certificates</span><span class="settings-hub-card-desc">Marti URL, certificates and SSH</span></span>
         </div>
         <% if (typeof takSshMaintenanceVisible !== "undefined" && takSshMaintenanceVisible) { %>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="tak-maintenance">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Maintenance</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Maintenance</span><span class="settings-hub-card-desc">TAK logs, restart and reboot</span></span>
         </div>
         <% } %>
       </div>
@@ -76,18 +80,22 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="email">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Email</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Email</span><span class="settings-hub-card-desc">SMTP and notification options</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="sms">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">SMS</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">SMS</span><span class="settings-hub-card-desc">Twilio or Brevo text alerts</span></span>
         </div>
         <% if (typeof emailTemplates !== "undefined" && Array.isArray(emailTemplates) && emailTemplates.length) { %>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="email-templates">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Email Templates</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Email Templates</span><span class="settings-hub-card-desc">Notification email bodies</span></span>
         </div>
         <% } %>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="mou">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">MOU</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m9 15 2 2 4-4"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">MOU</span><span class="settings-hub-card-desc">Workflow, reminders and limits</span></span>
         </div>
       </div>
     </section>
@@ -99,28 +107,36 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="branding">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Branding &amp; Appearance</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.2-4-7.7-9-7.7z"/><path d="M7.5 11.5h.01M9.5 7.5h.01M14.5 7.5h.01"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Branding &amp; Appearance</span><span class="settings-hub-card-desc">Server name, logo and beta features</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="callsign">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Callsign Format</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="12" rx="2"/><path d="M8 9 17 3M8 15h.01M12 15h4M12 18h4"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Callsign Format</span><span class="settings-hub-card-desc">How callsigns are displayed</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="live-map">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Live Map</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Live Map</span><span class="settings-hub-card-desc">Map page, basemap and address search</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="bookmarks">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Dashboard Bookmarks</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Dashboard Bookmarks</span><span class="settings-hub-card-desc">Dashboard links for global admins</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="auto-create-groups">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Auto Create Groups / Channels</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Auto Create Groups / Channels</span><span class="settings-hub-card-desc">Groups made with each new agency</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="auto-create-data-sync">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Auto Create Data Sync Missions</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Auto Create Data Sync Missions</span><span class="settings-hub-card-desc">Missions made with each new agency</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="allowed-client-devices">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Supported TAK Clients</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Supported TAK Clients</span><span class="settings-hub-card-desc">Apps shown on Setup My Device</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="request-access">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Request Access Page</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Request Access Page</span><span class="settings-hub-card-desc">Public form, agency requests, hCaptcha</span></span>
         </div>
       </div>
     </section>
@@ -141,17 +157,20 @@
       <div class="settings-hub-grid">
         <% if (_settingsPerm("page.audit_log")) { %>
         <a href="/audit-log" class="settings-hub-card">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Audit Log</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Audit Log</span><span class="settings-hub-card-desc">History of portal changes</span></span>
         </a>
         <% } %>
         <% if (_settingsPerm("page.plugin_manager")) { %>
         <a href="/plugin-manager" class="settings-hub-card">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">ATAK Plugin Manager</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4M15 3v4M7 7h10v5a5 5 0 0 1-10 0V7zM12 17v4"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">ATAK Plugin Manager</span><span class="settings-hub-card-desc">ATAK plugins and updates</span></span>
         </a>
         <% } %>
         <% if (_settingsPerm("page.access_control")) { %>
         <a href="/access-control" class="settings-hub-card">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Access Control</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Access Control</span><span class="settings-hub-card-desc">Roles and permissions</span></span>
         </a>
         <% } %>
       </div>
@@ -165,16 +184,20 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="agency-types">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Agency Types</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Agency Types</span><span class="settings-hub-card-desc">Types in the Agencies dropdown</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="regions">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Regions</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Regions</span><span class="settings-hub-card-desc">Named regions by state or county</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="deployment-packet-colors">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Colors / Teams</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7 6.3 8.4a8 8 0 1 0 11.4 0z"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Colors / Teams</span><span class="settings-hub-card-desc">Team colors for deployment packets</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="deployment-packet-roles">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Roles</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16a3 3 0 0 1 6 0M14 10h4M14 14h3"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Roles</span><span class="settings-hub-card-desc">Role labels for deployment packets</span></span>
         </div>
       </div>
     </section>
@@ -186,10 +209,12 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="portal-database">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Connection</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Connection</span><span class="settings-hub-card-desc">Read-only Postgres access</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="backup">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Import / Export</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Import / Export</span><span class="settings-hub-card-desc">Export or import portal data</span></span>
         </div>
       </div>
     </section>
@@ -201,7 +226,8 @@
       </h2>
       <div class="settings-hub-grid">
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="cloudtak-marketplace">
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">CloudTAK Plugin Marketplace (BETA)</span></span>
+          <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">CloudTAK Plugin Marketplace</span><span class="settings-hub-card-desc">Community CloudTAK plugins</span></span>
         </div>
       </div>
     </section>
@@ -557,7 +583,7 @@
             <h2 id="settingsModalTitle-portal-database">Portal database</h2>
             <span class="settings-help-tip">
               <button type="button" class="settings-help-btn" aria-label="Help" aria-expanded="false">?</button>
-              <span class="settings-help-popover">Read-only Postgres connection for DBeaver/psql. Changing .env after the volume exists does not rotate this password. If a 1.4.9 upgrade left agencies or other records empty, restore the migrated JSON backup and re-run the import from this same dialog.</span>
+              <span class="settings-help-popover">Read-only Postgres connection for DBeaver/psql. Changing .env after the volume exists does not rotate this password.</span>
             </span>
           </div>
           <button type="button" class="btn settings-modal-close" data-close-settings-modal aria-label="Close">Close</button>
@@ -633,30 +659,6 @@
             })();
           </script>
 
-          <hr class="legacy-import-divider" />
-          <h3 class="legacy-import-heading">1.4.9 data migration</h3>
-          <div id="legacyImportNotice" class="legacy-import-notice" role="status" aria-live="polite" hidden></div>
-          <p id="legacyImportStatus" class="muted backup-status" role="status">Checking JSON files…</p>
-          <div id="legacyImportProgressWrap" class="legacy-import-progress" hidden>
-            <div class="legacy-import-progress-bar" id="legacyImportProgressBar"></div>
-          </div>
-          <div class="backup-actions" style="margin-bottom:12px;">
-            <button type="button" class="btn danger" id="legacyImportRerunBtn">Restore backup and re-run import</button>
-          </div>
-          <div class="legacy-import-table-wrap">
-            <table class="legacy-import-table" id="legacyImportTable">
-              <thead>
-                <tr>
-                  <th>File</th>
-                  <th>JSON in data volume</th>
-                  <th>Migrated backup</th>
-                  <th>Last import</th>
-                </tr>
-              </thead>
-              <tbody id="legacyImportTableBody"></tbody>
-            </table>
-          </div>
-          <pre id="legacyImportReport" class="backup-report" hidden></pre>
         </div>
       </div>
     </div>
@@ -1068,7 +1070,7 @@
                   <span
                     class="email-template-badge"
                     data-badge="<%= tpl.idSafe %>"
-                    style="<%= tpl.overridden ? 'background:#2563eb;color:#fff;' : 'background:#e5e7eb;color:#374151;' %>padding:0.1rem 0.4rem;border-radius:999px;font-size:0.75rem;"
+                    style="<%= tpl.overridden ? 'background:var(--btn);color:var(--btn-text);' : 'background:var(--hover-strong);color:var(--text);' %>padding:0.1rem 0.4rem;border-radius:999px;font-size:0.75rem;"
                   >
                     <%= tpl.overridden ? "Custom" : "Default" %>
                   </span>
@@ -2472,95 +2474,6 @@
               </select>
               
             </label>
-            <label class="settings-field">
-              <span class="settings-label">
-                <span>Site-wide Font Family</span>
-                <span class="settings-help-tip">
-                  <button type="button" class="settings-help-btn" aria-label="Help" aria-expanded="false">?</button>
-                  <span class="settings-help-popover">Applies globally to the portal UI.</span>
-                </span>
-              </span>
-              <%
-                const fontOptions = [
-                  { label: "System UI", value: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif" },
-                  { label: "Arial", value: "Arial, Helvetica, sans-serif" },
-                  { label: "Helvetica", value: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
-                  { label: "Verdana", value: "Verdana, Geneva, sans-serif" },
-                  { label: "Trebuchet MS", value: '"Trebuchet MS", Helvetica, sans-serif' },
-                  { label: "Tahoma", value: "Tahoma, Geneva, sans-serif" },
-                  { label: "Georgia", value: "Georgia, serif" },
-                  { label: '"Times New Roman"', value: '"Times New Roman", Times, serif' },
-                  { label: "Garamond", value: "Garamond, serif" },
-                  { label: '"Palatino Linotype"', value: '"Palatino Linotype", "Book Antiqua", Palatino, serif' },
-                  { label: '"Courier New"', value: '"Courier New", Courier, monospace' },
-                  { label: "Lucida Console", value: '"Lucida Console", Monaco, monospace' }
-                ];
-                const defaultSiteFont = fontOptions[0].value;
-                const configuredSiteFont = String(settings.SITE_FONT_FAMILY || "");
-                const hasCustomSiteFont = fontOptions.some(function (f) { return f.value === configuredSiteFont; });
-                const resolvedSiteFont = hasCustomSiteFont
-                  ? configuredSiteFont
-                  : defaultSiteFont;
-                const selectedSiteFontLabel = (fontOptions.find(function (f) { return f.value === resolvedSiteFont; }) || fontOptions[0]).label;
-              %>
-              <input
-                type="hidden"
-                id="siteFontFamilySettingValue"
-                name="settings[SITE_FONT_FAMILY]"
-                value="<%= hasCustomSiteFont ? configuredSiteFont : '' %>"
-              />
-              <select id="siteFontFamilySelect">
-                <% fontOptions.forEach(function (font) { %>
-                  <option
-                    value="<%= font.value %>"
-                    <%= font.value === resolvedSiteFont ? "selected" : "" %>
-                  >
-                    <%= font.label %>
-                  </option>
-                <% }); %>
-              </select>
-              <div style="margin-top:.4rem;">
-                <button type="button" class="btn reset-default-btn" id="resetSiteFontFamilyBtn">Reset to default</button>
-              </div>
-              <div class="muted" style="font-size:0.8rem;margin-top:0.35rem;">
-                Preview: <span id="siteFontPreview" style="font-family:<%= resolvedSiteFont %>;"><%= selectedSiteFontLabel %> - The quick brown fox jumps over the lazy dog.</span>
-              </div>
-            </label>
-            <label class="settings-field">
-              <span class="settings-label">
-                <span>Primary Button Color</span>
-                <span class="settings-help-tip">
-                  <button type="button" class="settings-help-btn" aria-label="Help" aria-expanded="false">?</button>
-                  <span class="settings-help-popover">Sets the default color used for primary action buttons across the portal.</span>
-                </span>
-              </span>
-              <%
-                const defaultPrimaryButtonColor = defaultThemeMode === "light" ? "#1d4ed8" : "#2563eb";
-                const configuredPrimaryButtonColor = String(settings.PRIMARY_BUTTON_COLOR || "").trim();
-                const hasCustomPrimaryButtonColor = /^#[0-9a-fA-F]{6}$/.test(configuredPrimaryButtonColor);
-                const primaryButtonColor = hasCustomPrimaryButtonColor
-                  ? configuredPrimaryButtonColor
-                  : defaultPrimaryButtonColor;
-              %>
-              <div class="branding-color-row">
-                <input
-                  type="hidden"
-                  id="primaryButtonColorSettingValue"
-                  name="settings[PRIMARY_BUTTON_COLOR]"
-                  value="<%= hasCustomPrimaryButtonColor ? configuredPrimaryButtonColor : '' %>"
-                />
-                <input
-                  id="primaryButtonColorInput"
-                  type="color"
-                  value="<%= primaryButtonColor %>"
-                  aria-label="Primary button color"
-                />
-                <code id="primaryButtonColorValue"><%= primaryButtonColor %></code>
-                <span id="primaryButtonColorPreview" class="btn" style="pointer-events:none;">Primary Button</span>
-                <button type="button" class="btn reset-default-btn" id="resetPrimaryButtonColorBtn">Reset to default</button>
-              </div>
-              
-            </label>
             <% renderField("USERNAME_PREFIX_LABEL","Username Descriptor Text","Displayed on Users, Pending User Requests, Request Access, and the user CSV import template. Default: Badge Number / Username","Badge Number / Username"); %>
             <% renderField("BETA_MODE","Enable Beta Features","Shows in-development features for global admins (e.g. Getting Started). Also selects the update channel: on tracks the latest main branch; off updates to the last GitHub Release (including rolling back if you were on main). Settings and other data in the Docker volume are kept. Data Package, Locate Persons, and Data Sync are available regardless of this setting."); %>
             <% renderField("USER_PHONE_NUMBER_FIELD_ENABLED","User's Phone Number Field","When on, shows an optional phone number field on the Users create form and edit modal, the request access page, and the pending user request approve form (after radio callsign). Also includes a phone column in the user CSV import template. Stored on the Authentik user as attribute phone."); %>
@@ -2585,96 +2498,6 @@
                 });
               }
 
-              var colorInput = document.getElementById("primaryButtonColorInput");
-              var colorSettingInput = document.getElementById("primaryButtonColorSettingValue");
-              var colorValue = document.getElementById("primaryButtonColorValue");
-              var colorPreview = document.getElementById("primaryButtonColorPreview");
-              var colorResetBtn = document.getElementById("resetPrimaryButtonColorBtn");
-              var select = document.getElementById("siteFontFamilySelect");
-              var fontSettingInput = document.getElementById("siteFontFamilySettingValue");
-              var fontResetBtn = document.getElementById("resetSiteFontFamilyBtn");
-              var preview = document.getElementById("siteFontPreview");
-              var defaultSiteFontFamily = <%- JSON.stringify(defaultSiteFont) %>;
-              function getThemeDefaultButtonColor() {
-                var body = document.body;
-                if (!body) return "#2563eb";
-                if (body.classList.contains("theme-light")) return "#1d4ed8";
-                return "#2563eb";
-              }
-              function syncThemeColorVisuals() {
-                var themeColor = getThemeDefaultButtonColor();
-                if (colorResetBtn) {
-                  colorResetBtn.style.background = themeColor;
-                  colorResetBtn.style.borderColor = themeColor;
-                }
-                if (colorSettingInput && !String(colorSettingInput.value || "").trim() && colorInput) {
-                  colorInput.value = themeColor;
-                }
-              }
-              function updateColorValue() {
-                if (!colorInput || !colorValue) return;
-                colorValue.textContent = colorInput.value || "";
-                if (colorPreview) {
-                  var selectedColor = colorInput.value || getThemeDefaultButtonColor();
-                  colorPreview.style.background = selectedColor;
-                  colorPreview.style.borderColor = selectedColor;
-                }
-              }
-              function updatePreview() {
-                if (!select || !preview) return;
-                var value = select.value || "";
-                preview.style.fontFamily = value;
-              }
-              if (colorInput) {
-                colorInput.addEventListener("input", function () {
-                  if (colorSettingInput) {
-                    colorSettingInput.value = colorInput.value || "";
-                    colorSettingInput.dispatchEvent(new Event("change", { bubbles: true }));
-                  }
-                  updateColorValue();
-                });
-              }
-              if (colorResetBtn) {
-                colorResetBtn.addEventListener("click", function () {
-                  if (!colorInput) return;
-                  if (colorSettingInput) {
-                    colorSettingInput.value = "";
-                    colorSettingInput.dispatchEvent(new Event("change", { bubbles: true }));
-                  }
-                  syncThemeColorVisuals();
-                  updateColorValue();
-                });
-              }
-              if (select) {
-                select.addEventListener("change", function () {
-                  if (fontSettingInput) {
-                    fontSettingInput.value = select.value || "";
-                    fontSettingInput.dispatchEvent(new Event("change", { bubbles: true }));
-                  }
-                  updatePreview();
-                });
-              }
-              if (fontResetBtn) {
-                fontResetBtn.addEventListener("click", function () {
-                  if (!select) return;
-                  select.value = defaultSiteFontFamily;
-                  if (fontSettingInput) {
-                    fontSettingInput.value = "";
-                    fontSettingInput.dispatchEvent(new Event("change", { bubbles: true }));
-                  }
-                  updatePreview();
-                });
-              }
-              if (typeof MutationObserver !== "undefined" && document.body) {
-                var mo = new MutationObserver(function () {
-                  syncThemeColorVisuals();
-                  updateColorValue();
-                });
-                mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-              }
-              syncThemeColorVisuals();
-              updateColorValue();
-              updatePreview();
             })();
           </script>
         
@@ -3849,7 +3672,7 @@
                 </span>
                 <% if (custom) { %>
                   <span class="settings-custom-client-actions" data-custom-client-actions>
-                    <button type="button" class="btn" data-custom-client-edit>Edit</button>
+                    <button type="button" class="btn btn-edit" data-custom-client-edit>Edit</button>
                     <button type="button" class="btn danger" data-custom-client-remove>Remove</button>
                   </span>
                 <% } %>
@@ -5656,7 +5479,7 @@
               </div>
             </div>
             <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn" id="cloudtakApiSaveBtn">Save API connection and test</button>
+              <button type="button" class="btn success" id="cloudtakApiSaveBtn">Save API connection and test</button>
               <span id="cloudtakApiMsg" class="settings-help" style="margin:0;min-width:0;overflow-wrap:anywhere;" role="status" aria-live="polite"></span>
             </div>
             <h3 style="margin:1rem 0 0.5rem;">SSH</h3>
@@ -5715,7 +5538,7 @@
             </select>
           </label>
               <div style="margin-top:0.75rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
-                <button type="button" class="btn" id="cloudtakMarketplaceSetupBtn">Save SSH, generate key, and test</button>
+                <button type="button" class="btn success" id="cloudtakMarketplaceSetupBtn">Save SSH, generate key, and test</button>
               </div>
               <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:0.75rem;">
                 <input type="file" id="cloudtakMarketplaceKeyFile" accept=".pem,.key,*" />
@@ -5854,7 +5677,7 @@
           </div>
           <p id="backupExportStatus" class="muted backup-status" role="status"></p>
           <div class="backup-actions">
-            <button type="button" class="btn" id="backupExportStartBtn">Start export</button>
+            <button type="button" class="btn success" id="backupExportStartBtn">Start export</button>
             <a id="backupExportDownload" class="btn" style="display:none;" href="#">Download</a>
           </div>
         </div>
@@ -5928,7 +5751,7 @@
           id="takMaintInProgress"
           role="status"
           aria-live="polite"
-          style="display:none;margin-top:.75rem;padding:.65rem .85rem;border-radius:8px;border:1px solid var(--line, #374151);background:rgba(255,102,0,0.14);font-weight:600;font-size:14px;line-height:1.4;"
+          style="display:none;margin-top:.75rem;padding:.65rem .85rem;border-radius:var(--radius);border:1px solid var(--line, #374151);background:rgba(255,102,0,0.14);font-weight:600;font-size:14px;line-height:1.4;"
         ></div>
         <div id="takMaintPanel" style="display:none;margin-top:1rem;">
           <div class="settings-label" style="margin-bottom:.35rem;">Status</div>
@@ -5937,7 +5760,7 @@
             <div class="settings-label" style="margin:0;">tail -f /opt/tak/logs/takserver-api.log</div>
             <button type="button" class="btn" id="takMaintCopyLogsBtn">Copy log</button>
           </div>
-          <pre id="takMaintLogPre" style="margin:0;max-height:360px;overflow:auto;padding:.75rem;background:var(--panel, #111827);border:1px solid var(--line, #374151);border-radius:8px;font-size:12px;line-height:1.35;white-space:pre-wrap;word-break:break-word;"></pre>
+          <pre id="takMaintLogPre" style="margin:0;max-height:360px;overflow:auto;padding:.75rem;background:var(--panel, #111827);border:1px solid var(--line, #374151);border-radius:var(--radius);font-size:12px;line-height:1.35;white-space:pre-wrap;word-break:break-word;"></pre>
         </div>
       </div>
     </div>
@@ -6361,209 +6184,6 @@
     })();
   </script>
 
-  <script>
-    (function () {
-      var pollTimer = null;
-      var watching = false;
-      var modalOpen = false;
-      var statusEl = document.getElementById("legacyImportStatus");
-      var tbody = document.getElementById("legacyImportTableBody");
-      var report = document.getElementById("legacyImportReport");
-      var rerunBtn = document.getElementById("legacyImportRerunBtn");
-      var noticeEl = document.getElementById("legacyImportNotice");
-      var pageNotice = document.getElementById("legacyImportPageNotice");
-      var progressWrap = document.getElementById("legacyImportProgressWrap");
-      var progressBar = document.getElementById("legacyImportProgressBar");
-      if (!statusEl || !tbody) return;
-
-      function setStatus(text, isError) {
-        statusEl.textContent = text || "";
-        statusEl.style.color = isError ? "var(--danger, #ff3b3b)" : "";
-      }
-
-      function setNotice(text, kind) {
-        var show = !!text;
-        if (noticeEl) {
-          noticeEl.hidden = !show;
-          noticeEl.textContent = text || "";
-          noticeEl.className = "legacy-import-notice" + (kind ? " is-" + kind : "");
-        }
-        if (pageNotice) {
-          pageNotice.hidden = !show;
-          pageNotice.textContent = text || "";
-          pageNotice.className = "legacy-import-page-notice" + (kind ? " is-" + kind : "");
-        }
-      }
-
-      function setProgressBar(percent, visible) {
-        if (!progressWrap || !progressBar) return;
-        progressWrap.hidden = !visible;
-        var pct = Math.max(0, Math.min(100, Number(percent) || 0));
-        progressBar.style.width = pct + "%";
-      }
-
-      function bytesLabel(n) {
-        var bytes = Number(n) || 0;
-        if (bytes < 1024) return bytes + " B";
-        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-      }
-
-      function importLabel(file) {
-        if (file.importError) return "Error: " + file.importError;
-        if (file.importStatus === "ok") {
-          return "Imported " + (file.importRows || 0) + " row" + (file.importRows === 1 ? "" : "s");
-        }
-        if (file.importStatus) return file.importStatus;
-        return "Not imported";
-      }
-
-      function render(data) {
-        var files = (data && data.files) || [];
-        tbody.innerHTML = "";
-        files.forEach(function (file) {
-          var tr = document.createElement("tr");
-          function td(text) {
-            var cell = document.createElement("td");
-            cell.textContent = text;
-            tr.appendChild(cell);
-          }
-          td(file.name || "");
-          td(file.originalPresent ? "Present (" + bytesLabel(file.originalBytes) + ")" : "Missing");
-          td(file.latestBackup ? "Yes (" + (file.backupCount || 1) + ")" : "None");
-          td(importLabel(file));
-          tbody.appendChild(tr);
-        });
-        var progress = (data && data.progress) || {};
-        var phase = progress.phase || "";
-        if (phase === "running") {
-          var pct = Math.max(0, Math.min(100, Number(progress.percent) || 0));
-          var msg = progress.message || "Importing…";
-          if (progress.currentFile) msg += " (" + progress.currentFile + ")";
-          setStatus(pct + "% — " + msg);
-          setProgressBar(pct, true);
-          if (rerunBtn) rerunBtn.disabled = true;
-        } else if (phase === "failed") {
-          setStatus(progress.message || "Import failed", true);
-          setProgressBar(0, false);
-          if (rerunBtn) rerunBtn.disabled = !data.canRerun;
-          if (watching) setNotice(progress.message || "Data migration failed.", "error");
-        } else if (phase === "complete") {
-          setStatus(progress.message || "Import complete.");
-          setProgressBar(0, false);
-          if (rerunBtn) rerunBtn.disabled = !data.canRerun;
-          if (watching) setNotice("Data migration completed successfully.", "success");
-        } else {
-          setProgressBar(0, false);
-          if (!data.hasSource) {
-            setStatus("No leftover JSON files or migrated backups were found.");
-          } else {
-            setStatus("Ready. JSON still in the data volume is kept; missing files are restored from data/migrated/.");
-          }
-          if (rerunBtn) rerunBtn.disabled = !data.canRerun;
-        }
-      }
-
-      function shouldKeepPolling(phase) {
-        return watching || phase === "running";
-      }
-
-      function loadStatus() {
-        return fetch("/api/settings/legacy-import/status", {
-          headers: { Accept: "application/json" },
-          cache: "no-store"
-        }).then(function (res) {
-          return res.json().catch(function () { return {}; }).then(function (body) {
-            if (!res.ok) throw new Error(body.error || res.statusText || "Request failed");
-            return body;
-          });
-        }).then(function (data) {
-          var phase = data && data.progress && data.progress.phase;
-          render(data);
-          if (watching && (phase === "complete" || phase === "failed")) {
-            watching = false;
-          }
-          if (shouldKeepPolling(phase)) schedulePoll();
-          else stopPoll();
-          return data;
-        }).catch(function (err) {
-          setStatus(err.message || "Could not read migration status", true);
-          if (watching || modalOpen) schedulePoll();
-        });
-      }
-
-      function schedulePoll() {
-        if (pollTimer) return;
-        pollTimer = setTimeout(function () {
-          pollTimer = null;
-          loadStatus();
-        }, 1000);
-      }
-
-      function stopPoll() {
-        if (!pollTimer) return;
-        clearTimeout(pollTimer);
-        pollTimer = null;
-      }
-
-      if (rerunBtn) {
-        rerunBtn.addEventListener("click", function () {
-          if (!window.confirm("Restore migrated JSON backups and re-import them into Postgres? This replaces matching portal tables from those files.")) return;
-          rerunBtn.disabled = true;
-          watching = true;
-          setNotice("", "");
-          setProgressBar(1, true);
-          if (report) {
-            report.hidden = true;
-            report.textContent = "";
-          }
-          setStatus("Restoring backups and starting import…");
-          fetch("/api/settings/legacy-import/rerun", {
-            method: "POST",
-            headers: { Accept: "application/json", "Content-Type": "application/json" },
-            body: "{}"
-          }).then(function (res) {
-            return res.json().catch(function () { return {}; }).then(function (body) {
-              if (!res.ok) throw new Error(body.error || res.statusText || "Request failed");
-              return body;
-            });
-          }).then(function (body) {
-            var lines = (body.restore || []).map(function (row) {
-              var action = row.action === "kept_original"
-                ? "kept existing JSON"
-                : row.action === "replaced_empty"
-                  ? "replaced empty JSON from backup"
-                  : row.action === "restored"
-                    ? "restored from backup"
-                    : "no source";
-              return row.name + ": " + action + (row.from ? " (" + row.from + ")" : "");
-            });
-            if (report) {
-              report.textContent = lines.join("\n") || "Queued.";
-              report.hidden = false;
-            }
-            setStatus("Import queued. Watching progress…");
-            return loadStatus();
-          }).catch(function (err) {
-            watching = false;
-            rerunBtn.disabled = false;
-            setProgressBar(0, false);
-            setStatus(err.message || "Could not start import", true);
-            setNotice(err.message || "Could not start import", "error");
-          });
-        });
-      }
-
-      window.startLegacyImportStatus = function () {
-        modalOpen = true;
-        loadStatus();
-      };
-      window.stopLegacyImportStatus = function () {
-        modalOpen = false;
-        if (!watching) stopPoll();
-      };
-    })();
-  </script>
 
   <script>
   function wirePasswordToggle(inputId, toggleId) {
@@ -7695,7 +7315,6 @@
       function closeSettingsModal() {
         var wasMaintenance = openId === "tak-maintenance";
         var wasLiveMap = openId === "live-map";
-        var wasPortalDb = openId === "portal-database";
         if (openId === "allowed-client-devices" && typeof window.resetEmptySelectedClients === "function") {
           window.resetEmptySelectedClients();
         }
@@ -7723,9 +7342,6 @@
         if (wasLiveMap && typeof window.stopOpenAddressesPoll === "function") {
           window.stopOpenAddressesPoll();
         }
-        if (wasPortalDb && typeof window.stopLegacyImportStatus === "function") {
-          window.stopLegacyImportStatus();
-        }
       }
 
       function openSettingsModal(id) {
@@ -7744,9 +7360,6 @@
         }
         if (id === "live-map" && typeof window.startOpenAddressesPoll === "function") {
           window.startOpenAddressesPoll();
-        }
-        if (id === "portal-database" && typeof window.startLegacyImportStatus === "function") {
-          window.startLegacyImportStatus();
         }
         if (id === "cloudtak-marketplace" && typeof window.refreshCloudtakHostStatus === "function") {
           window.refreshCloudtakHostStatus();
@@ -7946,6 +7559,8 @@
             var sectionTitle = "";
             var titleEl = card.querySelector(".settings-hub-card-title");
             if (titleEl) sectionTitle = cleanText(titleEl.textContent);
+            var descEl = card.querySelector(".settings-hub-card-desc");
+            var cardDesc = descEl ? cleanText(descEl.textContent) : "";
             var modal = document.getElementById("settingsModal-" + modalId);
             if (!modal) return;
 
@@ -7985,7 +7600,7 @@
                 sectionTitle: sectionTitle,
                 label: sectionTitle,
                 key: "",
-                haystack: [sectionTitle, sectionHelp, modalId.replace(/-/g, " ")].join(" ").toLowerCase(),
+                haystack: [sectionTitle, cardDesc, sectionHelp, modalId.replace(/-/g, " ")].join(" ").toLowerCase(),
                 fieldIndex: -1,
                 sectionOnly: true,
               });
@@ -7995,6 +7610,8 @@
           hub.querySelectorAll("a.settings-hub-card[href]").forEach(function (card) {
             var titleEl = card.querySelector(".settings-hub-card-title");
             var sectionTitle = titleEl ? cleanText(titleEl.textContent) : "";
+            var linkDescEl = card.querySelector(".settings-hub-card-desc");
+            var linkDesc = linkDescEl ? cleanText(linkDescEl.textContent) : "";
             var href = card.getAttribute("href") || "";
             if (!sectionTitle || !href) return;
             items.push({
@@ -8003,7 +7620,7 @@
               sectionTitle: sectionTitle,
               label: sectionTitle,
               key: "",
-              haystack: [sectionTitle, href.replace(/[\/_-]+/g, " ")].join(" ").toLowerCase(),
+              haystack: [sectionTitle, linkDesc, href.replace(/[\/_-]+/g, " ")].join(" ").toLowerCase(),
               fieldIndex: -1,
               sectionOnly: true,
             });

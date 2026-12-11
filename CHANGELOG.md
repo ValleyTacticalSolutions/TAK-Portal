@@ -11,8 +11,18 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
-### v2.1.9 - IN PROGRESS
+### v2.1.10 - IN PROGRESS
 🎉 `New Feature` - Admin-set video stream QR for the ICU ATAK plugin (#251)<br>
+
+### v2.1.9 - 12/11/26
+🎉 `New Feature` - Appearance menu: per-device theme and accent, replaces color/font settings<br>
+✨ `Enhancement` - Make the pre-push hook run on macOS and skip Linux-only helper test there<br>
+✨ `Enhancement` - Refreshed portal design: new layout, type and controls<br>
+🐛 `Bug Fix` - Marketplace shows each plugin's latest GitHub release version<br>
+🐛 `Bug Fix` - Live Map shows patched users only in their own channels<br>
+🔒 `Security` - Update protobufjs to fix three moderate advisories<br>
+🔒 `Security` - Live Map and Data Packages limit packages and markers to user's channels<br>
+⬆️ `Dependency Update` - protobufjs updated to 8.8.1 for two denial-of-service fixes<br>
 
 ### v2.1.8 - 12/9/26
 🔒 `Security` - Agency admins can no longer change Global Admins or gain admin rights<br>

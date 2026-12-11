@@ -2188,16 +2188,69 @@ function pluginVersionBubble(row) {
 
 const REMOTE_VERSION_TTL_MS = 10 * 60 * 1000;
 const remoteVersionCache = new Map();
+const latestReleaseCache = new Map();
+
+/** Higher of two plugin versions ("" when both are empty). */
+function higherPluginVersion(a, b) {
+  const x = cleanPluginVersion(a);
+  const y = cleanPluginVersion(b);
+  if (!x) return y;
+  if (!y) return x;
+  return compareCloudtakVersions(y, x) > 0 ? y : x;
+}
 
 /**
- * Version string from the plugin repo's package.json at a ref/SHA (root, then plugin/).
- * "" if none. Optional `refOverride` is used for installed-commit lookups.
+ * Version of the repo's latest GitHub release ("" when none or unreadable). Uses the website's
+ * /releases/latest redirect, which does not count against the 60-an-hour API limit. A renamed
+ * or moved repo answers with a redirect to the new /releases/latest first; up to 3 hops are
+ * followed, only on github.com.
+ */
+async function latestReleaseVersion(plugin, now = Date.now(), deps = {}) {
+  const gh = plugin && parseGitHubRepo(plugin.repo);
+  if (!gh) return "";
+  const key = gh.owner + "/" + gh.repo;
+  const hit = latestReleaseCache.get(key);
+  if (hit && now - hit.at < REMOTE_VERSION_TTL_MS) return hit.version;
+  const get = deps.get || ((url, cfg) => guardedAxios(axios).get(url, cfg));
+  const cfg = { timeout: 8000, maxRedirects: 0, validateStatus: (s) => s >= 200 && s < 400, headers: { "User-Agent": "TAK-Portal" } };
+  let url = `https://github.com/${gh.owner}/${gh.repo}/releases/latest`;
+  let version = "";
+  try {
+    for (let hop = 0; hop < 4; hop += 1) {
+      const res = await get(url, cfg);
+      const loc = String((res && res.headers && res.headers.location) || "");
+      if (!loc) break;
+      const next = new URL(loc, url);
+      if (next.hostname !== "github.com") break;
+      const tag = next.pathname.match(/^\/[^/]+\/[^/]+\/releases\/tag\/([^/]+)$/);
+      if (tag) {
+        version = cleanPluginVersion(decodeURIComponent(tag[1]));
+        break;
+      }
+      // Renamed repo: follow to its new /releases/latest. Anything else (e.g. /releases) = no release.
+      if (!/^\/[^/]+\/[^/]+\/releases\/latest$/.test(next.pathname)) break;
+      url = next.href;
+    }
+  } catch (err) {
+    const status = err && err.response && err.response.status;
+    if (status !== 404) return ""; // unknown: not cached, retried next time
+  }
+  latestReleaseCache.set(key, { at: now, version });
+  return version;
+}
+
+/**
+ * Latest version of a plugin: the higher of its repo package.json version at a ref/SHA
+ * (root, then plugin/) and its latest GitHub release tag. Many plugin authors cut releases
+ * without bumping package.json (or have none), so the release alone can be the newest.
+ * "" if neither exists. Optional `refOverride` is used for installed-commit lookups and
+ * reads package.json only (a release says nothing about an older commit).
  */
 async function remoteVersionForPlugin(plugin, now = Date.now(), refOverride) {
   const gh = plugin && parseGitHubRepo(plugin.repo);
   if (!gh) return "";
   const ref = String(refOverride || plugin.ref || "main").trim() || "main";
-  const key = gh.owner + "/" + gh.repo + "@" + ref;
+  const key = gh.owner + "/" + gh.repo + "@" + ref + (refOverride ? "" : "+release");
   const hit = remoteVersionCache.get(key);
   if (hit && now - hit.at < REMOTE_VERSION_TTL_MS) return hit.version;
   let version = "";
@@ -2214,6 +2267,7 @@ async function remoteVersionForPlugin(plugin, now = Date.now(), refOverride) {
       /* no package.json here; try the next location */
     }
   }
+  if (!refOverride) version = higherPluginVersion(version, await latestReleaseVersion(plugin, now));
   remoteVersionCache.set(key, { at: now, version });
   return version;
 }
@@ -2489,11 +2543,12 @@ async function enrichUpdateShas(rows, serverVersion) {
       next.installedSha = rec.sha || "";
       next.remoteSha = "";
       next.installedVersion = installedVer;
-      // A new version is a higher package.json version at the catalog ref (no GitHub release needed
-      // to notice it). Publishing still needs a bundle for that version, never an older one.
+      // A new version is a higher package.json version at the catalog ref or a newer release
+      // (remoteVersionForPlugin takes the higher). Publishing still needs a bundle for that
+      // version, never an older one.
       const pkgVer = await remoteVersionForPlugin(row.catalog);
       const bundleVer = cleanPluginVersion((bundle && bundle.version) || "");
-      const targetVer = pkgVer || bundleVer;
+      const targetVer = higherPluginVersion(pkgVer, bundleVer);
       const bundleReady = !!bundle && (!targetVer || compareCloudtakVersions(bundleVer, targetVer) >= 0);
       next.remoteVersion = targetVer;
       const newer = !!(installedVer && targetVer && compareCloudtakVersions(targetVer, installedVer) > 0);
@@ -2566,6 +2621,14 @@ async function enrichUpdateShas(rows, serverVersion) {
     // the Installed pill still shows "Installed vX" when an update is available.
     if (row.installed && !next.installedVersion && next.installedSha && row.catalog) {
       next.installedVersion = await remoteVersionForPlugin(row.catalog, Date.now(), next.installedSha);
+    }
+    // Installed at the catalog ref's current commit: it already contains the latest release, even
+    // when the plugin's package.json was never bumped (e.g. package.json 0.1.0, release v0.6.2).
+    if (
+      row.installed && !next.updateAvailable && next.remoteSha && next.installedSha &&
+      (next.remoteSha.startsWith(next.installedSha.slice(0, 7)) || next.installedSha.startsWith(next.remoteSha.slice(0, 7)))
+    ) {
+      next.installedVersion = higherPluginVersion(next.installedVersion, next.remoteVersion);
     }
     const bubble = pluginVersionBubble(next);
     next.versionLabel = bubble.label;
@@ -7328,6 +7391,9 @@ module.exports = {
   cleanPluginVersion,
   pluginVersionBubble,
   remoteVersionForPlugin,
+  latestReleaseVersion,
+  latestReleaseCache,
+  higherPluginVersion,
   remoteMinCloudtakForPlugin,
   updateBlockedMessage,
   tryApiInstall,

@@ -90,7 +90,7 @@ assert.strictEqual(m.updateBlockedMessage("", "14.2.0"), "", "unknown server ver
   assert.ok(iApi > 0 && iSsh > iApi, "API connection section sits before the SSH section in Settings");
   assert.ok(!view.includes("mpApiBox") && !view.includes("mpApiToken"), "no API token form on the Marketplace page");
   assert.match(view, /id="mpApiBanner"[^>]*class="mp-banner error"|class="mp-banner error"[^>]*id="mpApiBanner"/);
-  assert.match(view, /\.mp-banner\.error\s*\{[^}]*#c0392b/);
+  assert.match(view, /\.mp-banner\.error\s*\{[^}]*var\(--danger\)/);
   assert.match(view, /api-connection\?test=1/);
   const srv = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
   assert.match(srv, /api-connection\(\\\/test\)\?/);

@@ -72,6 +72,36 @@ function featureInMapScope(feature, scopeKeys) {
   return keys.some((k) => scopeKeys.has(k));
 }
 
+/** Debug endpoints expose server-wide marker data: Global Admins only. */
+function requireMapGlobalAdmin(req, res, next) {
+  if (!req.authentikUser || !req.authentikUser.isGlobalAdmin) {
+    return res.status(403).json({ error: "Limited to global admins." });
+  }
+  return next();
+}
+
+// Package routes fetch with the portal's admin cert, so every hash must be one the
+// viewer may see (same rule as the Data Packages page). Raster tiles hit this often,
+// so a pass is remembered briefly per user + groups + hash.
+const PACKAGE_ACCESS_TTL_MS = 60 * 1000;
+const packageAccessPasses = new Map();
+
+async function assertMapPackageAllowed(req, hash) {
+  const user = req.authentikUser || null;
+  const groups = Array.isArray(user?.groups) ? user.groups.slice().sort().join("|") : "";
+  const key = [user?.username || user?.uid || "", groups, String(hash).toLowerCase()].join("\n");
+  const now = Date.now();
+  if ((packageAccessPasses.get(key) || 0) > now) return;
+  try {
+    await dataSyncAccess.assertDataPackageAllowed(user, hash);
+  } catch (err) {
+    if (err?.code === "FORBIDDEN") err.status = 403;
+    throw err;
+  }
+  if (packageAccessPasses.size > 5000) packageAccessPasses.clear();
+  packageAccessPasses.set(key, now + PACKAGE_ACCESS_TTL_MS);
+}
+
 function filterMarkersForMapScope(markers, scopeKeys) {
   if (scopeKeys == null) return markers;
   return (Array.isArray(markers) ? markers : []).filter((m) => markerInMapScope(m, scopeKeys));
@@ -159,6 +189,18 @@ router.get("/state", async (req, res) => {
   cotStream.ensureBridgeStarted();
   const ctx = getMapAccessContext(req);
   const snapshot = cotStream.getStateSnapshot();
+  const scopeKeys = resolveMapScopeKeys(ctx);
+  if (scopeKeys != null) {
+    const shapes = snapshot.liveShapes;
+    if (shapes && typeof shapes === "object") {
+      snapshot.liveShapes = Object.assign({}, shapes, {
+        features: (Array.isArray(shapes.features) ? shapes.features : []).filter((f) =>
+          featureInMapScope(f, scopeKeys)
+        ),
+      });
+    }
+    snapshot.markerCount = filterMarkersForMapScope(cotStream.getMarkerList(), scopeKeys).length;
+  }
   snapshot.icons = mapIcon.getStatus();
   try {
     await attachScopedGroupCatalog(snapshot, ctx);
@@ -192,13 +234,17 @@ router.get("/cot-raw", (req, res) => {
   if (!uid && !callsign) {
     return res.status(400).json({ error: "Pass ?uid= or ?callsign=" });
   }
+  // Out-of-scope markers answer exactly like missing ones (404), so a uid or
+  // callsign can't be used to probe what is on the server.
+  const scopeKeys = resolveMapScopeKeys(getMapAccessContext(req));
 
   let marker = uid ? cotStream.getMarkerByUid(uid) : null;
+  if (marker && !markerInMapScope(marker, scopeKeys)) marker = null;
   if (!marker && callsign) {
-    let matches = cotStream.findMarkersByCallsign(callsign);
+    let matches = filterMarkersForMapScope(cotStream.findMarkersByCallsign(callsign), scopeKeys);
     if (!matches.length) {
       const q = callsign.toLowerCase();
-      matches = cotStream.getMarkerList().filter((m) =>
+      matches = filterMarkersForMapScope(cotStream.getMarkerList(), scopeKeys).filter((m) =>
         String(m?.callsign || "")
           .trim()
           .toLowerCase()
@@ -457,7 +503,7 @@ router.get("/stream", (req, res) => {
   });
 });
 
-router.get("/debug/render-stats", (req, res) => {
+router.get("/debug/render-stats", requireMapGlobalAdmin, (req, res) => {
   cotStream.ensureBridgeStarted();
   res.setHeader("Cache-Control", "no-cache");
   return res.json({
@@ -472,7 +518,7 @@ router.get("/debug/render-stats", (req, res) => {
 });
 
 /** Debug icon resolution for a live marker or synthetic inputs. */
-router.get("/debug/icon", async (req, res) => {
+router.get("/debug/icon", requireMapGlobalAdmin, async (req, res) => {
   await mapIcon.ensureIconsets();
 
   const uid = String(req.query.uid || "").trim();
@@ -918,7 +964,8 @@ router.get("/missions/:missionName/attachment/:hash", async (req, res) => {
 /** Filtered data package list for map overlay picker (read-only). */
 router.get("/packages", async (req, res) => {
   try {
-    const list = await packageGeo.listMapPackages();
+    const allowed = await dataSyncAccess.listDataPackagesForUser(req.authentikUser || null);
+    const list = await packageGeo.listMapPackages({ items: allowed.items || [] });
     res.setHeader("Cache-Control", "no-cache");
     return res.json({ packages: list, total: list.length });
   } catch (err) {
@@ -937,6 +984,7 @@ router.get("/packages/:hash/cot-raw", async (req, res) => {
     const uid = String(req.query.uid || "").trim();
     if (!hash) return res.status(400).json({ error: "Missing package hash" });
     if (!uid) return res.status(400).json({ error: "Missing uid" });
+    await assertMapPackageAllowed(req, hash);
     const filename = String(req.query.filename || "").trim();
     const raw = await packageGeo.getPackageCotRaw(hash, uid, {
       filename: filename || undefined,
@@ -963,6 +1011,7 @@ router.get("/packages/:hash/geojson", async (req, res) => {
   try {
     const hash = String(req.params.hash || "").trim();
     if (!hash) return res.status(400).json({ error: "Missing package hash" });
+    await assertMapPackageAllowed(req, hash);
     const refresh = String(req.query.refresh || "") === "1";
     const filename = String(req.query.filename || "").trim();
     const geojson = await packageGeo.getPackageGeoJson(hash, {
@@ -998,6 +1047,7 @@ router.get("/packages/:hash/raster/:entryHash", async (req, res) => {
     if (!hash || !entryHash) {
       return res.status(400).json({ error: "Missing package or raster hash" });
     }
+    await assertMapPackageAllowed(req, hash);
     const boundsRaw = req.query.bounds;
     let bounds = null;
     if (boundsRaw) {
@@ -1030,6 +1080,7 @@ router.get("/packages/:hash/download", async (req, res) => {
   try {
     const hash = String(req.params.hash || "").trim();
     if (!hash) return res.status(400).json({ error: "Missing package hash" });
+    await assertMapPackageAllowed(req, hash);
     const fileNameHint = String(req.query.fileName || req.query.filename || "").trim();
     const r = await dataPackagesSvc.downloadDataPackageStream(hash);
 

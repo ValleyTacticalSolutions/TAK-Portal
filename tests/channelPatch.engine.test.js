@@ -405,6 +405,42 @@ assert.strictEqual(planB.overlap, false, "no overlap -> group addressing is exac
   store.listEnabled = origList;
   store.routingEpoch = origEpoch;
 }
+// Live Map: a patched user shows only in the channel they come in on, never in
+// the channels the patch forwards them to.
+{
+  const cotStream = require("../services/cotStream.service");
+  const mapMeta = require("../services/mapMeta.service");
+  const origBridge = cotStream.ensureBridgeStarted;
+  const origOnCot = cotStream.onCotProcessed;
+  const origList = store.listEnabled;
+  const origEpoch = store.routingEpoch;
+  cotStream.ensureBridgeStarted = () => {};
+  cotStream.onCotProcessed = () => () => {};
+  store.listEnabled = () => [
+    { id: "lm1", mode: "bidirectional", enabled: true, groups: ["tak_A Main", "tak_B Main"] },
+  ];
+  store.routingEpoch = () => 9999;
+  mapMeta.rebuildSubscriptionIndex([{ clientUid: "eud-in-a", groups: "tak_A Main" }]);
+  engine.start();
+  try {
+    assert.deepStrictEqual(
+      mapMeta.resolveGroupsForMarker({
+        uid: "eud-in-a",
+        type: "a-f-G-U-C",
+        stale: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+      }),
+      ["tak_A Main"],
+      "patched EUD keeps only its own channel on the Live Map"
+    );
+  } finally {
+    engine.stop();
+    mapMeta.rebuildSubscriptionIndex([]);
+    cotStream.ensureBridgeStarted = origBridge;
+    cotStream.onCotProcessed = origOnCot;
+    store.listEnabled = origList;
+    store.routingEpoch = origEpoch;
+  }
+}
 const e0 = store.routingEpoch();
 store.invalidateCache();
 assert.ok(store.routingEpoch() > e0, "invalidateCache bumps the routing epoch");

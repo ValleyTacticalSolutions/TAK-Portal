@@ -23,7 +23,7 @@
     .ac-user-table-wrap {
       margin-top: 12px;
       border: 1px solid var(--line);
-      border-radius: 10px;
+      border-radius: var(--radius-lg);
       overflow: hidden;
     }
     .ac-user-table-scroll {
@@ -67,7 +67,7 @@
       margin-bottom: 14px;
       padding: 12px 14px;
       border: 1px solid var(--line);
-      border-radius: 10px;
+      border-radius: var(--radius-lg);
       background: rgba(255,255,255,.02);
     }
     .ac-managed-header {
@@ -89,7 +89,7 @@
     }
     .ac-legend-item {
       padding: 4px 8px;
-      border-radius: 6px;
+      border-radius: var(--radius);
       font-size: 0.84rem;
       border: 1px solid transparent;
     }
@@ -104,7 +104,7 @@
       align-items: center;
       padding: 8px;
       border: 1px solid var(--line);
-      border-radius: 8px;
+      border-radius: var(--radius);
       margin-bottom: 8px;
       transition: background-color .15s ease;
     }
@@ -136,11 +136,11 @@
         grid-template-columns: 1fr 1fr;
         grid-template-areas:
           "title title"
-          "name email"
-          "agency agency"
+          "name agency"
+          "email email"
           "actions actions";
         border: 1px solid var(--line);
-        border-radius: 12px;
+        border-radius: var(--radius-lg);
         background: var(--panel);
         overflow: hidden;
       }
@@ -768,7 +768,7 @@
         "<td class=\"acNameCell\" data-label=\"Name\">" + (name || "-") + "</td>" +
         "<td class=\"acEmailCell\" data-label=\"Email\">" + (email || "-") + "</td>" +
         "<td class=\"acAgencyCell\" data-label=\"Agency\">" + (agency || "-") + "</td>" +
-        "<td class=\"cardActionsCell\"><div class=\"cardActionsRow\"><button type=\"button\" class=\"btn success ac-edit-btn\">Edit Permissions</button></div></td>";
+        "<td class=\"cardActionsCell\"><div class=\"cardActionsRow\"><button type=\"button\" class=\"btn success btn-edit ac-edit-btn\">Edit Permissions</button></div></td>";
       body.appendChild(tr);
       tr.querySelector(".ac-edit-btn").addEventListener("click", function () {
         selectUser(u);

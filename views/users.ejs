@@ -2092,10 +2092,22 @@ async function fetchUserPreferenceQrData(userId) {
   };
 }
 
+// Clicking anywhere on a user row (not on a button, link or field) opens
+// Edit, the same as the row's Edit button. Rows with hidden actions don't.
+tbody.addEventListener("click", (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  if (t.closest("button, a, input, select, textarea, label")) return;
+  if (window.getSelection && String(window.getSelection()).length) return;
+  const row = t.closest("tr");
+  const editBtn = row && row.querySelector(".userEditBtn");
+  if (editBtn && !editBtn.disabled) editBtn.click();
+});
+
 // Event delegation for QR buttons in table
 tbody.addEventListener("click", async (e) => {
-  const enrollBtn = e.target && e.target.closest ? e.target.closest(".userEnrollQrBtn") : null;
-  const prefBtn = e.target && e.target.closest ? e.target.closest(".userPrefQrBtn") : null;
+  const enrollBtn = e.target && e.target.closest ? e.target.closest("button.userEnrollQrBtn") : null;
+  const prefBtn = e.target && e.target.closest ? e.target.closest("button.userPrefQrBtn") : null;
   if (!enrollBtn && !prefBtn) return;
 
   const userId = (enrollBtn || prefBtn).dataset.pk || (enrollBtn || prefBtn).dataset.userId || "";
@@ -2340,16 +2352,19 @@ function renderResults(users){
         <td class="userActionsCell cardActionsCell">
           ${locked ? `<span class="muted">Actions Hidden</span>` : `
             <div class="userActionsRow cardActionsRow">
-              <button class="btn" onclick="editUser('${pk}')">Edit</button>
+              <button class="btn userEditBtn" type="button" aria-label="Edit" title="Edit" onclick="editUser('${pk}')"><span class="userBtnText">Edit</span></button>
               ${u.is_active ? `
                 <button class="btn success userEnrollQrBtn" type="button"
                   data-pk="${pk}" data-username="${escapeHtml(u.username)}"
-                  data-name="${escapeHtml(String(u.name || "").trim())}">Enroll QR</button>
+                  data-name="${escapeHtml(String(u.name || "").trim())}">Enroll<span class="userBtnQrWord"> QR</span></button>
                 <button class="btn btn-access userPrefQrBtn" type="button"
                   data-pk="${pk}" data-username="${escapeHtml(u.username)}"
-                  data-name="${escapeHtml(String(u.name || "").trim())}">Pref QR</button>
-              ` : ""}
-              <button class="${toggleBtnClass}" onclick="toggleUserFromTable('${pk}')"${selfLocked ? ` disabled title="${selfDisableTitle}"` : ""}>${toggleLabel}</button>
+                  data-name="${escapeHtml(String(u.name || "").trim())}">Pref<span class="userBtnQrWord"> QR</span></button>
+              ` : `
+                <span class="btn success userEnrollQrBtn userQrSlot" aria-hidden="true">Enroll<span class="userBtnQrWord"> QR</span></span>
+                <span class="btn btn-access userPrefQrBtn userQrSlot" aria-hidden="true">Pref<span class="userBtnQrWord"> QR</span></span>
+              `}
+              <button class="${toggleBtnClass} userToggleBtn" onclick="toggleUserFromTable('${pk}')"${selfLocked ? ` disabled title="${selfDisableTitle}"` : ""}>${toggleLabel}</button>
               <button class="btn danger" onclick="deleteUserFromTable('${pk}')"${selfLocked ? ` disabled title="You cannot delete your own account."` : ""}>Delete</button>
             </div>
           `}
@@ -4629,8 +4644,8 @@ if (exportUsersCsvBtn) {
   overflow: auto;
   border: 1px solid var(--line);
   background: var(--panel);
-  border-radius: 16px;
-  box-shadow: 0 12px 40px rgba(0,0,0,.45);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevate-lg);
 }
 
 /* Large screens: keep the edit-user dialog inside the overlay; only the groups list scrolls.
@@ -4743,13 +4758,13 @@ body.noScroll .main{
 .panel{
   border:1px solid var(--glass-border);
   background: var(--glass-fill);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 12px;
 }
 
 .topPanels .panel.editTopPanel{
   padding: 8px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 .editTopPanelGrid{
@@ -4826,7 +4841,7 @@ body.noScroll .main{
   padding: 10px;
   border: 1px solid var(--line);
   background: var(--glass-fill);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   min-height: 44px;
 }
 .chip{
@@ -4861,7 +4876,7 @@ th.sortable:hover{
   margin-top: 10px;
   border: 1px solid var(--line);
   background: var(--panel);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 10px;
 
   max-height: 320px;
@@ -4883,7 +4898,7 @@ th.sortable:hover{
   gap: 8px;
 
   padding: 6px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -4909,7 +4924,7 @@ th.sortable:hover{
   display: flex;
   align-items: center;
   gap: 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--glass-border);
   background: var(--glass-fill);
 }
@@ -5052,7 +5067,7 @@ th.sortable:hover{
   border: 1px solid var(--line);
   color: var(--text);
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   font-size: 14px;
   font-weight: 400;
   font-family: inherit;
@@ -5094,8 +5109,7 @@ th.sortable:hover{
   align-items: center;
   justify-content: center;
   background: rgba(0,0,0,0.5);
-  border-radius: 0 0 12px 12px;
-  backdrop-filter: blur(2px);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 .editUserModalLoading[hidden]{
   display: none !important;
@@ -5103,7 +5117,7 @@ th.sortable:hover{
 .editUserModalLoadingCard{
   text-align: center;
   padding: 20px 28px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--panel, #1a1a1e);
   border: 1px solid var(--line, rgba(255,255,255,0.1));
   max-width: 320px;
@@ -5140,7 +5154,7 @@ th.sortable:hover{
     width: 100%;
     max-width: 100%;
     max-height: 100%;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
   }
   #modalOverlay .modalHeader{
     padding: 10px;
@@ -5323,7 +5337,12 @@ th.sortable:hover{
 }
 
 tr.row-disabled {
-  background: color-mix(in srgb, var(--muted) 16%, var(--card));
+  background: transparent;
+  color: var(--muted);
+}
+
+/* The list count is neutral information, not a success state. */
+#msg.msg.ok {
   color: var(--muted);
 }
 
@@ -5370,11 +5389,12 @@ tr.row-disabled td {
     grid-template-columns: 1fr 1fr;
     grid-template-areas:
       "title title"
-      "agency template"
-      "name email"
+      "name agency"
+      "template template"
+      "email email"
       "actions actions";
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--panel);
     overflow: hidden;
   }
@@ -5390,7 +5410,7 @@ tr.row-disabled td {
   .listCardTable tbody td {
     display: block;
     border-top: none;
-    padding: 8px 12px;
+    padding: 4px 12px;
     word-break: normal;
     overflow-wrap: anywhere;
     min-width: 0 !important;
@@ -5401,12 +5421,16 @@ tr.row-disabled td {
   .listCardTable tbody td[data-label]::before {
     content: attr(data-label);
     display: block;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     color: var(--muted);
-    margin-bottom: 4px;
+    margin-bottom: 2px;
+  }
+
+  .usersListTable tbody td[data-label] {
+    font-size: 14px;
   }
 
   .listCardTable .cardTitleCell::before,
@@ -5448,7 +5472,7 @@ tr.row-disabled td {
   }
 
   .listCardTable .cardActionsCell {
-    padding-top: 10px;
+    padding-top: 8px;
     padding-bottom: 12px;
   }
 
@@ -5478,9 +5502,17 @@ tr.row-disabled td {
     padding: 8px 0;
   }
 
-  /* Edit full width; QR pair + toggle/delete share rows below */
-  .usersListTable .cardActionsRow > .btn:first-child {
-    grid-column: 1 / -1;
+  /* Users: actions wrap as a compact strip (Edit / Enroll QR / Pref QR on
+     the first row, Disable / Delete below) instead of one button per line. */
+  .usersListTable .cardActionsRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .usersListTable .cardActionsRow .btn {
+    flex: 1 1 28%;
+    width: auto !important;
   }
 
   #searchForm select,
@@ -5585,7 +5617,7 @@ tr.row-disabled td {
   max-width: 280px;
   width: 100%;
   height: auto;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   display: block;
   margin: 0 auto;
 }
@@ -5623,7 +5655,7 @@ tr.row-disabled td {
   max-width: 100%;
   margin: 0 auto 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
@@ -5686,13 +5718,3 @@ tr.row-disabled td {
 }
 </style>
 
-<style>
-.userReqBanner{
-  padding: 12px 14px;
-  border-radius: 12px;
-  font-weight: 800;
-  color: #ffffff;
-  background: #1a49af;
-  display:block;
-}
-</style>

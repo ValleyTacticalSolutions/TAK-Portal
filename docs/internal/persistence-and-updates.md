@@ -25,7 +25,7 @@ Many "document" features store whole collections as rows but are read synchronou
 Older installs kept `data/*.json`. On first start of a new version web runs `run()` under advisory lock `738201`: for each file in `IMPORT_FILES` (regions, agencies, templates, permission overrides, auto-create ledgers, user requests, mutual aid, geofences, locators, channel patches, MOU files, audit log) it imports in a transaction, records the result in `json_import_runs`, and moves the file to `data/migrated/<name>.<stamp>.json` (`retireFile`). Progress is in `json_import_progress` (phase `idle|running|failed|complete`).
 
 - While `phase` is `running` or `failed`, `migrationGate` returns 503 (HTML `/migration` page or JSON `migration_in_progress`), and the worker blocks in `waitForImportComplete`.
-- `retry`, `restoreLatestBackups`, `startRerunFromBackup`, `inspectLegacySources` support recovery from the Settings legacy-import UI (`routes/settingsLegacyImport.routes.js`).
+- `retry`, `restoreLatestBackups`, `startRerunFromBackup`, `inspectLegacySources` back the legacy-import API (`routes/settingsLegacyImport.routes.js`, `/api/settings/legacy-import/status|rerun`). The Settings → Portal Database panel for it was removed in 2.1.9; the routes stay for manual recovery.
 - Adding a new JSON-backed feature now means a table + `pgCache` entry, not a new JSON file. Only extend `IMPORT_FILES` when migrating a file that exists in shipped releases.
 
 ## Backup and restore (`services/backup/`, worker-driven)

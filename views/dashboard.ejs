@@ -143,7 +143,7 @@
   <div class="<%= isGlobalAdmin ? 'grid4' : 'grid3' %>">
     <a href="/users" class="statCardLink">
       <div class="card stat">
-        <div class="statLabel">Total Users</div>
+        <div class="statLabel"><span class="statIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg></span><span>Total Users</span></div>
         <div class="statValue"><%= stats.totalUsers %></div>
         <div class="statHint"></div>
       </div>
@@ -151,7 +151,7 @@
 
     <a href="/groups" class="statCardLink">
       <div class="card stat">
-        <div class="statLabel">Total Groups</div>
+        <div class="statLabel"><span class="statIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span><span>Total Groups</span></div>
         <div class="statValue"><%= stats.totalGroups %></div>
         <div class="statHint"></div>
       </div>
@@ -161,7 +161,7 @@
     <a href="/templates" class="statCardLink">
     <% } %>
     <div class="card stat">
-      <div class="statLabel">Total Templates</div>
+      <div class="statLabel"><span class="statIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><span>Total Templates</span></div>
       <div class="statValue"><%= stats.totalTemplates || 0 %></div>
       <div class="statHint"></div>
     </div>
@@ -172,7 +172,7 @@
     <% if (isGlobalAdmin) { %>
     <a href="/agencies" class="statCardLink">
       <div class="card stat">
-        <div class="statLabel">Total Agencies</div>
+        <div class="statLabel"><span class="statIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M15 9h4a2 2 0 0 1 2 2v10M9 7h2M9 11h2M9 15h2"/></svg></span><span>Total Agencies</span></div>
         <div class="statValue"><%= stats.totalAgencies %></div>
         <div class="statHint"></div>
       </div>
@@ -184,7 +184,7 @@
   <% const takView = typeof takStatView !== "undefined" && takStatView ? takStatView : { connectedClients: "--", connectedIntegrations: "--", uptime: "--", disk: "--" }; %>
   <div class="<%= agencyDash ? 'gridTakStatsAgencyOnly' : 'gridTakStats' %> gridTight" id="takStatsRow" style="margin-top:8px;" <%= (isGlobalAdmin || isAgencyAdmin) ? 'data-can-expand-clients="true"' : '' %>>
     <div class="card stat" id="connectedClientsStatCard" role="<%= (isGlobalAdmin || isAgencyAdmin) ? 'button' : '' %>" tabindex="<%= (isGlobalAdmin || isAgencyAdmin) ? '0' : '-1' %>">
-      <div class="statLabel">Connected Users</div>
+      <div class="statLabel"><span class="statIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 9a15 15 0 0 1 21 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/></svg></span><span>Connected Users</span></div>
       <div class="statValue" id="takClients"><%= takView.connectedClients %></div>
       <div class="statHint"></div>
     </div>
@@ -192,7 +192,7 @@
     <% if (isGlobalAdmin) { %>
     <a href="/integrations" class="statCardLink">
     <div class="card stat">
-      <div class="statLabel">Connected Integrations</div>
+      <div class="statLabel"><span class="statIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4M15 3v4M7 7h10v5a5 5 0 0 1-10 0V7zM12 17v4"/></svg></span><span>Connected Integrations</span></div>
       <div class="statValue" id="takConnectedIntegrations"><%= takView.connectedIntegrations %></div>
       <div class="statHint"></div>
     </div>
@@ -201,18 +201,31 @@
 
     <% if (!agencyDash) { %>
     <div class="card stat">
-      <div class="statLabel">TAK Server Uptime</div>
+      <div class="statLabel"><span class="statIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>TAK Server Uptime</span></div>
       <div class="statValue" id="takUptime"><%= takView.uptime %></div>
       <div class="statHint" id="takUptimeHint"></div>
     </div>
 
-    <div class="card stat">
-      <div class="statLabel">Disk Usage %</div>
+    <div class="card stat" id="takDiskCard">
+      <div class="statLabel"><span class="statIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13 7.5 5h9L19 13M7 16.5h.01M11 16.5h5"/></svg></span><span>Disk Usage %</span></div>
       <div class="statValue" id="takDisk"><%= takView.disk %></div>
       <div class="statHint"></div>
     </div>
     <% } %>
   </div>
+  <script>
+    // Disk Usage chip follows the status legend: amber at 80%+, red at 90%+.
+    window.syncDiskTone = function () {
+      var card = document.getElementById("takDiskCard");
+      var el = document.getElementById("takDisk");
+      if (!card || !el) return;
+      var pct = parseFloat(String(el.textContent || "").replace(/[^0-9.]/g, ""));
+      var tone = !isFinite(pct) ? "" : pct >= 90 ? "bad" : pct >= 80 ? "warn" : "";
+      if (tone) card.setAttribute("data-tone", tone);
+      else card.removeAttribute("data-tone");
+    };
+    window.syncDiskTone();
+  </script>
 
   <% if (multiAgencyDash) { %>
   <div class="grid2 gridTight" style="margin-top:8px;">
@@ -262,7 +275,7 @@
       <h2>Bookmarks</h2>
       <div class="row" style="flex-wrap:wrap; gap:10px;">
         <% (bookmarks || []).forEach(function(bm) { %>
-          <a class="btn" href="<%= bm.url %>" target="_blank" rel="noopener noreferrer">
+          <a class="btn btn-accent" href="<%= bm.url %>" target="_blank" rel="noopener noreferrer">
             <%= bm.title %>
           </a>
         <% }); %>
@@ -347,12 +360,19 @@
             maintainAspectRatio: false,
             interaction: { mode: "nearest", intersect: true },
             layout: { padding: 16 },
-            elements: { arc: { hoverOffset: 8 } },
+            cutout: "62%",
+            elements: { arc: { hoverOffset: 6 } },
             plugins: {
               legend: {
                 display: !!showLegend,
                 position: "bottom",
-                labels: { boxWidth: 14, boxHeight: 14, padding: 12, font: { size: 15 } }
+                labels: {
+                  boxWidth: 12,
+                  boxHeight: 12,
+                  padding: 14,
+                  color: themeColor("--text", "#eef1f3"),
+                  font: { size: 15, family: themeFont() }
+                }
               },
               tooltip: {
                 callbacks: {
@@ -372,18 +392,34 @@
             }
           };
         }
+        // Chart chrome follows the portal theme tokens (styles.css).
+        function themeColor(name, fallback) {
+          try {
+            var v = getComputedStyle(document.body).getPropertyValue(name).trim();
+            return v || fallback;
+          } catch (e) {
+            return fallback;
+          }
+        }
+        function themeFont() {
+          try {
+            return getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
+          } catch (e) {
+            return "system-ui, sans-serif";
+          }
+        }
         function createPieChart(canvasId, labels, data, colors) {
           var canvas = document.getElementById(canvasId);
           if (!canvas) return;
           var showLegend = labels.length > 0 && labels.length <= LEGEND_MAX_ITEMS;
           new Chart(canvas, {
-            type: "pie",
+            type: "doughnut",
             data: {
               labels: labels,
               datasets: [{
                 data: data,
                 backgroundColor: colors,
-                borderColor: "#ffffff",
+                borderColor: themeColor("--card", "#181b1f"),
                 borderWidth: 2
               }]
             },
@@ -533,6 +569,7 @@
         if (diskEl) {
           var nextDisk = data && typeof data.diskUsagePercent === "number" ? data.diskUsagePercent : null;
           diskEl.textContent = fmtPct(nextDisk);
+          if (window.syncDiskTone) window.syncDiskTone();
         }
 
         var rawCc = data && typeof data.connectedClients === "number" ? data.connectedClients : null;
@@ -1682,6 +1719,7 @@
               window.__latestConnectedIntegrations = ciVal;
               var disk = document.getElementById("takDisk");
               if (disk) disk.textContent = data && typeof data.diskUsagePercent === "number" ? (data.diskUsagePercent < 10 ? data.diskUsagePercent.toFixed(1).replace(/\.0$/, "") : String(Math.round(data.diskUsagePercent))) : "--";
+              if (window.syncDiskTone) window.syncDiskTone();
               var up = document.getElementById("takUptime");
               if (up && data && typeof data.uptimeSeconds === "number") {
                 var s = Math.max(0, Math.floor(data.uptimeSeconds));
@@ -1708,56 +1746,65 @@
   .grid3{
     display:grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px; /* tightened */
+    gap: 12px;
   }
   .grid4{
     display:grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
+    gap: 12px;
   }
-  @media (max-width: 1100px){
-    .grid3{ grid-template-columns: 1fr; }
+  /* Breakpoints sit at 990 / 768: above 990 the desktop 80% scale leaves
+     more layout room than the window width suggests. */
+  @media (max-width: 990px){
     .grid4{ grid-template-columns: 1fr 1fr; }
   }
+  @media (max-width: 768px){
+    .grid3{ grid-template-columns: 1fr; }
+  }
   @media (max-width: 640px){
-    .grid4{ grid-template-columns: 1fr; }
+    .grid4{ grid-template-columns: 1fr 1fr; }
+    .grid4 .statValue{ font-size: 32px; }
+    .gridTakStats:not(.connected-clients-row-expanded){ grid-template-columns: 1fr 1fr; align-items: stretch; }
+    .gridTakStats:not(.connected-clients-row-expanded) > *, .gridTakStats:not(.connected-clients-row-expanded) .card{ height: 100%; }
+    .gridTakStats .statValue{ font-size: 32px; }
   }
 
   .gridTakStats{
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
+    gap: 12px;
     align-items: flex-start;
   }
   .gridTakStatsAgencyOnly{
     display: grid;
     grid-template-columns: 1fr;
-    gap: 5px;
+    gap: 12px;
     align-items: flex-start;
     width: 100%;
   }
   .dashboardAgencyStats{
-    gap: 5px;
+    gap: 12px;
   }
   .grid1{
     display: grid;
     grid-template-columns: 1fr;
-    gap: 5px;
+    gap: 12px;
   }
   .gridTakStats.connected-clients-row-expanded{
     grid-template-columns: 3fr 1fr 1fr 1fr;
   }
   @media (max-width: 1100px){
-    .gridTakStats{ grid-template-columns: 1fr; }
+    .gridTakStats:not(.connected-clients-row-expanded){ grid-template-columns: 1fr 1fr; align-items: stretch; }
+    .gridTakStats:not(.connected-clients-row-expanded) > *, .gridTakStats:not(.connected-clients-row-expanded) .card{ height: 100%; }
     .gridTakStats.connected-clients-row-expanded{ grid-template-columns: 1fr; }
   }
 
   .grid2{
     display:grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px; /* tightened */
+    gap: 12px;
   }
-  @media (max-width: 1100px){
+  @media (max-width: 768px){
     .grid2{ grid-template-columns: 1fr; }
   }
 
@@ -1783,25 +1830,53 @@
   /* Tighter vertical spacing between dashboard rows */
   .main .gridTight{ margin-top: 16px !important; }
 
-  /* Slightly refreshed card feel */
-  .card{
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--elevate);
-    border-radius: 16px;
-  }
-
-  .stat{ padding: 12px; } /* slightly tighter */
+  .stat{ padding: 14px 16px; }
 
   .statLabel{
-    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 700;
     color: var(--muted);
-    margin-bottom: 8px; /* tighter */
+    margin-bottom: 10px;
+  }
+  .statLabel > span:last-child{ min-width: 0; overflow-wrap: anywhere; }
+  /* Icon chip: same look as the Settings hub tiles. */
+  .statIcon{
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: color-mix(in srgb, var(--accent) 72%, var(--text));
+  }
+  .statIcon svg{ width: 17px; height: 17px; }
+  /* Disk Usage tone (status legend): chip and value turn amber / red. */
+  #takDiskCard[data-tone="warn"] .statIcon{
+    background: color-mix(in srgb, var(--warning) 18%, transparent);
+    color: var(--pending-text);
+  }
+  #takDiskCard[data-tone="warn"] .statValue{ color: var(--pending-text); }
+  #takDiskCard[data-tone="bad"] .statIcon{
+    background: color-mix(in srgb, var(--danger) 18%, transparent);
+    color: var(--bad-text);
+  }
+  #takDiskCard[data-tone="bad"] .statValue{ color: var(--bad-text); }
+  @media (max-width: 640px){
+    .statLabel{ gap: 8px; }
+    .statIcon{ width: 26px; height: 26px; border-radius: 7px; }
+    .statIcon svg{ width: 15px; height: 15px; }
   }
   .statValue{
-    font-size: 48px;
-    font-weight: 800;
+    font-size: 40px;
+    font-weight: 700;
     line-height: 1;
     letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
   }
   .statHint{
     margin-top: 8px; /* tighter */
@@ -1811,10 +1886,9 @@
 
   /* Chart titles */
   .cardTitle{
-    font-size:18px;
+    font-size: 17px;
     margin: 0 0 10px 0;
-    font-weight: 900;
-    letter-spacing: -0.01em;
+    font-weight: 700;
   }
 
   /* Chart.js owns canvas size. Forcing CSS width/height on the canvas
@@ -1827,32 +1901,6 @@
     margin: 0 auto;
   }
 
-  .maBanner{
-    padding: 12px 14px;
-    border-radius: 12px;
-    font-weight: 800;
-    color: #ffffff;
-    margin-bottom: 10px;
-  }
-  .maBannerIncident{ background: #992525; }
-  .maBannerEvent{ background: #995725; }
-  .channelPatchBanner{ background: #995725; }
-  .userReqBanner{
-    padding: 12px 14px;
-    border-radius: 12px;
-    font-weight: 800;
-    color: #ffffff;
-    background: #1a49af;
-    display:block;
-  }
-  .mouPendingBanner{
-    padding: 12px 14px;
-    border-radius: 12px;
-    font-weight: 800;
-    color: #ffffff;
-    background: #995725;
-    display: block;
-  }
 
   #connectedClientsStatCard[role="button"]:hover { border-color: color-mix(in srgb, var(--btn) 42%, var(--line)); }
   .connected-clients-expanded { padding: 12px; }
@@ -1890,7 +1938,7 @@
         "username tak"
         "battery role";
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: var(--radius-lg);
       background: var(--panel);
       overflow: hidden;
       cursor: pointer;
@@ -1968,7 +2016,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    border-radius: 8px;
+    border-radius: var(--radius);
     overflow: hidden;
     border: 1px solid var(--line);
     background: var(--input-bg);

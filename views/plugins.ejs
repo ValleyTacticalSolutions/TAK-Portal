@@ -85,7 +85,7 @@
         (desc ? '<div class="plugin-desc">' + esc(descShort) + (desc.length > 120 ? "…" : "") + '</div>' : '') +
         (exists ? '' : '<div class="plugin-meta" style="color: var(--danger);">File missing on disk</div>') +
         '<div class="plugin-actions">' +
-        (exists ? '<a href="' + downloadUrl + '" class="btn" download>Download</a>' : '') +
+        (exists ? '<a href="' + downloadUrl + '" class="btn btn-accent" download>Download</a>' : '') +
         '</div></div>';
     }
   %>
@@ -134,7 +134,7 @@
   .plugin-cards.onboarding-plugin-cards .plugin-card {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 14px;
     display: flex;
     flex-direction: column;

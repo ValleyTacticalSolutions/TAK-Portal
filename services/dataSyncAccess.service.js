@@ -650,10 +650,16 @@ async function assertDataPackageAllowed(authUser, hash, options = {}) {
     options.name || options.filename || options.fileName || options.title || ""
   ).trim();
   const data = await listDataPackagesForUser(authUser);
-  const record = dataPackagesSvc.pickPackageRecord(data.items || [], {
-    hash: h,
-    name: nameHint,
-  });
+  // Only the user's rows with this exact hash may grant access. pickPackageRecord
+  // falls back to another row (any name match, or the first item) when nothing
+  // matches the hash, which would let any hash through.
+  const want = h.toLowerCase();
+  const sameHash = (data.items || []).filter(
+    (item) => String(item?.hash || item?.Hash || "").trim().toLowerCase() === want
+  );
+  const record = sameHash.length
+    ? dataPackagesSvc.pickPackageRecord(sameHash, { hash: h, name: nameHint }) || sameHash[0]
+    : null;
   if (!record) {
     const err = new Error("Forbidden");
     err.code = "FORBIDDEN";

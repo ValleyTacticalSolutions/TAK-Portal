@@ -248,23 +248,23 @@
         <h2 class="iosAppGroupTitle">TAK Aware</h2>
 
         <section class="iosStep">
-          <h3 class="iosStepHeading">Step 1: Download TAK Aware</h3>
+          <h3 class="iosStepHeading"><span class="iosStepNum">Step 1:</span> Download TAK Aware</h3>
           <a
             href="https://apps.apple.com/us/app/tak-aware/id6738631659"
             target="_blank"
             rel="noopener noreferrer"
             class="btn tile<%= recommendTakAware ? ' success' : '' %>"
           >
-            <span class="title">iOS - TAK Aware<%= recommendTakAware ? ' (Recommended)' : '' %></span>
+            <span class="title">iOS - TAK Aware<%- recommendTakAware ? ' <span class="tileBadge">Recommended</span>' : '' %></span>
             <span class="desc">Download TAK Aware for iPhone or iPad.</span>
           </a>
         </section>
 
         <section class="iosStep">
-          <h3 class="iosStepHeading">Step 2: Enroll your device</h3>
+          <h3 class="iosStepHeading"><span class="iosStepNum">Step 2:</span> Enroll your device</h3>
           <div class="grid2">
             <button type="button" class="btn tile" id="scanQrBtnTakAware">
-              <span class="title">Open In App or Scan QR (Recommended)</span>
+              <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
               <span class="desc">Scan an enrollment QR code to automatically connect TAK Aware.</span>
             </button>
             <button type="button" class="btn tile" id="manualLoginBtnTakAware">
@@ -275,10 +275,10 @@
         </section>
 
         <section class="iosStep">
-          <h3 class="iosStepHeading">Step 3: Configure device preferences</h3>
+          <h3 class="iosStepHeading"><span class="iosStepNum">Step 3:</span> Configure device preferences</h3>
           <div class="grid2">
             <button type="button" class="btn tile" id="preferenceScanQrBtnTakAware">
-              <span class="title">Open In App or Scan QR (Recommended)</span>
+              <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
               <span class="desc">Scan a QR code to automatically configure TAK Aware preferences.</span>
             </button>
             <button type="button" class="btn tile" id="preferenceManualBtnTakAware">
@@ -294,23 +294,23 @@
         <h2 class="iosAppGroupTitle">TAK Tracker</h2>
 
         <section class="iosStep">
-          <h3 class="iosStepHeading">Step 1: Download TAK Tracker</h3>
+          <h3 class="iosStepHeading"><span class="iosStepNum">Step 1:</span> Download TAK Tracker</h3>
           <a
             href="https://apps.apple.com/us/app/tak-tracker/id6455684671"
             target="_blank"
             rel="noopener noreferrer"
             class="btn tile<%= recommendTakTracker ? ' success' : '' %>"
           >
-            <span class="title">iOS - TAK Tracker<%= recommendTakTracker ? ' (Recommended)' : '' %></span>
+            <span class="title">iOS - TAK Tracker<%- recommendTakTracker ? ' <span class="tileBadge">Recommended</span>' : '' %></span>
             <span class="desc">Download TAK Tracker for iPhone or iPad. (Tracking Only, No Map)</span>
           </a>
         </section>
 
         <section class="iosStep">
-          <h3 class="iosStepHeading">Step 2: Enroll your device</h3>
+          <h3 class="iosStepHeading"><span class="iosStepNum">Step 2:</span> Enroll your device</h3>
           <div class="grid2">
             <button type="button" class="btn tile" id="scanQrBtnTakTracker">
-              <span class="title">Open In App or Scan QR (Recommended)</span>
+              <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
               <span class="desc">Scan an enrollment QR code to automatically connect TAK Tracker.</span>
             </button>
             <button type="button" class="btn tile" id="manualLoginBtnTakTracker">
@@ -325,23 +325,23 @@
           <h2 class="iosAppGroupTitle">iTAK</h2>
 
           <section class="iosStep">
-            <h3 class="iosStepHeading">Step 1: Download iTAK</h3>
+            <h3 class="iosStepHeading"><span class="iosStepNum">Step 1:</span> Download iTAK</h3>
             <a
               href="https://apps.apple.com/us/app/itak/id1561656396"
               target="_blank"
               rel="noopener noreferrer"
               class="btn tile<%= recommendITak ? ' success' : '' %>"
             >
-              <span class="title">iOS - iTAK<%= recommendITak ? ' (Recommended)' : '' %></span>
+              <span class="title">iOS - iTAK<%- recommendITak ? ' <span class="tileBadge">Recommended</span>' : '' %></span>
               <span class="desc">Download iTAK for iPhone or iPad.</span>
             </a>
           </section>
 
           <section class="iosStep">
-            <h3 class="iosStepHeading">Step 2: Enroll your device</h3>
+            <h3 class="iosStepHeading"><span class="iosStepNum">Step 2:</span> Enroll your device</h3>
             <div class="grid2">
               <button type="button" class="btn tile" id="scanQrBtnITak">
-                <span class="title">Open In App or Scan QR (Recommended)</span>
+                <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
                 <span class="desc">Scan an enrollment QR code to automatically connect iTAK.</span>
               </button>
               <button type="button" class="btn tile" id="manualLoginBtnITak">
@@ -369,7 +369,7 @@
       <h2 class="iosAppGroupTitle">ATAK</h2>
 
       <section class="iosStep">
-        <h3 class="iosStepHeading">Step 1: Download ATAK</h3>
+        <h3 class="iosStepHeading"><span class="iosStepNum">Step 1:</span> Download ATAK</h3>
         <%
           const atakApkInfo =
             typeof atakApk !== "undefined" && atakApk && typeof atakApk === "object"
@@ -392,16 +392,16 @@
           class="btn tile<%= recommendAtak ? ' success' : '' %>"
           <%= atakApkUploaded ? 'download' : '' %>
         >
-          <span class="title"><%= atakDownloadTitle %><%= recommendAtak ? ' (Recommended)' : '' %></span>
+          <span class="title"><%= atakDownloadTitle %><%- recommendAtak ? ' <span class="tileBadge">Recommended</span>' : '' %></span>
           <span class="desc"><%= atakDownloadDesc %></span>
         </a>
       </section>
 
       <section class="iosStep">
-        <h3 class="iosStepHeading">Step 2: Enroll your device</h3>
+        <h3 class="iosStepHeading"><span class="iosStepNum">Step 2:</span> Enroll your device</h3>
         <div class="grid2">
           <button type="button" class="btn tile" id="scanQrBtnAtak">
-            <span class="title">Open In App or Scan QR (Recommended)</span>
+            <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
             <span class="desc">Scan an enrollment QR code to automatically connect ATAK.</span>
           </button>
           <button type="button" class="btn tile" id="manualLoginBtnAtak">
@@ -412,10 +412,10 @@
       </section>
 
       <section class="iosStep">
-        <h3 class="iosStepHeading">Step 3: Configure device preferences</h3>
+        <h3 class="iosStepHeading"><span class="iosStepNum">Step 3:</span> Configure device preferences</h3>
         <div class="grid2">
           <button type="button" class="btn tile" id="preferenceScanQrBtn">
-            <span class="title">Open In App or Scan QR (Recommended)</span>
+            <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
             <span class="desc">Scan a QR code to automatically configure ATAK preferences.</span>
           </button>
           <button type="button" class="btn tile" id="preferenceManualBtn">
@@ -426,7 +426,7 @@
       </section>
 
       <section class="iosStep">
-        <h3 class="iosStepHeading">Step 4: Install plugins</h3>
+        <h3 class="iosStepHeading"><span class="iosStepNum">Step 4:</span> Install plugins</h3>
         <a href="/plugins" class="btn tile">
           <span class="title">Browse &amp; Install Plugins</span>
           <span class="desc">Open the Plugins page to download and install ATAK plugins to improve your experience.</span>
@@ -448,20 +448,20 @@
       <h2 class="iosAppGroupTitle">TAK Beacon</h2>
 
       <section class="iosStep">
-        <h3 class="iosStepHeading">Step 1: Download TAK Beacon</h3>
+        <h3 class="iosStepHeading"><span class="iosStepNum">Step 1:</span> Download TAK Beacon</h3>
         <a
           href="/api/tak-beacon/download"
           class="btn tile<%= recommendTakBeacon ? ' success' : '' %>"
         >
-          <span class="title">Android - TAK Beacon<%= recommendTakBeacon ? ' (Recommended)' : '' %></span>
+          <span class="title">Android - TAK Beacon<%- recommendTakBeacon ? ' <span class="tileBadge">Recommended</span>' : '' %></span>
           <span class="desc">Download the latest standalone TAK Beacon app APK for Android devices.</span>
         </a>
       </section>
 
       <section class="iosStep">
-        <h3 class="iosStepHeading">Step 2: Enroll your device</h3>
+        <h3 class="iosStepHeading"><span class="iosStepNum">Step 2:</span> Enroll your device</h3>
         <button type="button" class="btn tile" id="scanQrBtnTakBeacon">
-          <span class="title">Open In App or Scan QR (Recommended)</span>
+          <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
           <span class="desc">Scan an enrollment QR code to automatically connect TAK Beacon.</span>
         </button>
       </section>
@@ -487,7 +487,7 @@
             href="/map"
             class="btn tile<%= recommendLiveMap ? ' success' : '' %>"
           >
-            <span class="title">TAK Portal Live Map<%= recommendLiveMap ? ' (Recommended)' : '' %></span>
+            <span class="title">TAK Portal Live Map<%- recommendLiveMap ? ' <span class="tileBadge">Recommended</span>' : '' %></span>
             <span class="desc">View live TAK positions in your browser. (View only — does not share your location or send map items.)</span>
           </a>
         </section>
@@ -503,7 +503,7 @@
             rel="noopener noreferrer"
             class="btn tile<%= recommendCloudTak ? ' success' : '' %>"
           >
-            <span class="title">CloudTAK<%= recommendCloudTak ? ' (Recommended)' : '' %></span>
+            <span class="title">CloudTAK<%- recommendCloudTak ? ' <span class="tileBadge">Recommended</span>' : '' %></span>
             <span class="desc">Open CloudTAK in a web browser for a full TAK client experience.</span>
           </a>
         </section>
@@ -529,7 +529,7 @@
           class="btn tile<%= recommendDataPackage ? ' success' : '' %>"
           id="downloadDataPackageBtn"
         >
-          <span class="title">Download Data Package<%= recommendDataPackage ? ' (Recommended)' : '' %></span>
+          <span class="title">Download Data Package<%- recommendDataPackage ? ' <span class="tileBadge">Recommended</span>' : '' %></span>
           <span class="desc">Import the ZIP in WinTAK (Import File or drag-and-drop), then sign in with your portal credentials.</span>
         </a>
       </section>
@@ -602,7 +602,7 @@
     <div class="modalBody">
       <div class="row" style="gap: 24px; align-items: flex-start; flex-wrap: wrap;">
         <div style="text-align:center; min-width: 260px;">
-          <img id="preferenceQrImg" alt="Preference QR Code" style="max-width: 280px; width: 100%; height: auto; border-radius: 14px;" />
+          <img id="preferenceQrImg" alt="Preference QR Code" style="max-width: 280px; width: 100%; height: auto; border-radius: var(--radius-lg);" />
           <div class="row" style="gap: 10px; margin-top: 14px; justify-content: center;">
             <span id="preferenceQrUrlHolder" data-preference-url="" style="display:none;" aria-hidden="true"></span>
             <button class="btn success btnOpenInApp" type="button" id="preferenceQrOpenBtn" disabled>Open In App</button>
@@ -661,6 +661,15 @@
   const selectWeb = document.getElementById("selectWeb");
   const selectPC = document.getElementById("selectPC");
 
+  function markDeviceTile(selected) {
+    [selectIOS, selectAndroid, selectWeb, selectPC].forEach(function (btn) {
+      if (!btn) return;
+      var on = btn === selected;
+      btn.classList.toggle("is-selected", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
   function hideDeviceFlows() {
     if (iosFlow) iosFlow.style.display = "none";
     if (androidFlow) androidFlow.style.display = "none";
@@ -671,6 +680,7 @@
   function showIOS() {
     if (!iosFlow) return;
     hideDeviceFlows();
+    markDeviceTile(selectIOS);
     iosFlow.style.display = "block";
     const firstIos = Array.isArray(iosOrder) && iosOrder.length ? iosOrder[0] : "";
     if (firstIos === "tak_aware") setScanInstructions("takaware");
@@ -686,6 +696,7 @@
   function showAndroid() {
     if (!androidFlow) return;
     hideDeviceFlows();
+    markDeviceTile(selectAndroid);
     androidFlow.style.display = "block";
     if (showAtak || showTakBeacon) setScanInstructions("atak");
     androidFlow.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -694,6 +705,7 @@
   function showWeb() {
     if (!webFlow) return;
     hideDeviceFlows();
+    markDeviceTile(selectWeb);
     webFlow.style.display = "block";
     webFlow.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -701,6 +713,7 @@
   function showPC() {
     if (!pcFlow) return;
     hideDeviceFlows();
+    markDeviceTile(selectPC);
     pcFlow.style.display = "block";
     pcFlow.scrollIntoView({ behavior: "smooth", block: "start" });
   }
