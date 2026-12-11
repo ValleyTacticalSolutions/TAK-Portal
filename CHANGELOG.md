@@ -11,14 +11,10 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
-### v2.1.9 - IN PROGRESS
+### v2.1.9 - 12/11/26
 🎉 `New Feature` - Appearance menu: per-device theme and accent, replaces color/font settings<br>
-✨ `Enhancement` - Dashboard stat cards get icon chips; disk usage turns amber/red<br>
-✨ `Enhancement` - Remove Settings data migration panel, accent on key buttons<br>
 ✨ `Enhancement` - Make the pre-push hook run on macOS and skip Linux-only helper test there<br>
 ✨ `Enhancement` - Refreshed portal design: new layout, type and controls<br>
-✨ `Enhancement` - Settings shown as an icon grid; edit and members buttons get icons<br>
-🐛 `Bug Fix` - Redesign Setup My Device and Marketplace, fix list scaling, align live map chrome<br>
 🐛 `Bug Fix` - Marketplace shows each plugin's latest GitHub release version<br>
 🐛 `Bug Fix` - Live Map shows patched users only in their own channels<br>
 🔒 `Security` - Update protobufjs to fix three moderate advisories<br>
