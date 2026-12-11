@@ -6176,11 +6176,13 @@ export DOCKER_BUILDKIT=1
 # Line-buffer through stdbuf/tee so the Portal job log keeps advancing during long RUN steps
 # (npm install / vue-tsc) instead of looking silenced until the step finishes.
 ${dockerPullRetryBash()}
+cloudtak_data_zip_prefetch "$CT" "\${COMPOSE_ARGS[@]}"
 set -o pipefail
 set +e
-docker_compose_with_pull_retry docker compose --progress=plain "\${COMPOSE_ARGS[@]}" build --no-cache "$SVC"
+docker_compose_with_pull_retry docker compose --progress=plain "\${COMPOSE_ARGS[@]}" build --no-cache \${CTAK_DATA_ZIP_ARGS[@]+"\${CTAK_DATA_ZIP_ARGS[@]}"} "$SVC"
 build_ec=$?
 set -e
+cloudtak_data_zip_cleanup "$CT"
 if [ "$build_ec" -ne 0 ]; then
   marketplace_rebuild_fail
 fi

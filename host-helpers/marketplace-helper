@@ -4,7 +4,7 @@
 # Do not add shell/eval; validate every argument.
 set -euo pipefail
 
-HELPER_VERSION=11
+HELPER_VERSION=12
 CADDY_SITES_D="${TAK_PORTAL_CADDY_SITES_D:-/etc/caddy/sites.d}"
 
 die() {
@@ -320,6 +320,89 @@ docker_compose_with_pull_retry() {
   done
   return 1
 }
+
+# CloudTAK's Dockerfile downloads data.zip once with no retry, so one dropped
+# download failed the whole rebuild (#275). Fetch it here with retries, put it at
+# api/data.zip and build with USE_LOCAL_ZIP=true. Best effort: on any problem the
+# build downloads it itself as before. Sets CTAK_DATA_ZIP_ARGS (extra build args).
+# CTAK_DATA_ZIP_RETRY_SLEEP is seconds between tries (default 5; tests use 0).
+# Args: checkout path, then the compose -f args (an overlay that sets the data
+# build args itself is left alone).
+CTAK_DATA_ZIP_ARGS=()
+cloudtak_data_zip_prefetch() {
+  local ct="$1"; shift
+  local df="$ct/Dockerfile" dest="$ct/api/data.zip" mark="$ct/api/.data.zip.marketplace"
+  local url="" tmp="" f p attempt=1 max=4 sleep_s ok
+  CTAK_DATA_ZIP_ARGS=()
+  sleep_s="${CTAK_DATA_ZIP_RETRY_SLEEP:-5}"
+  case "$sleep_s" in
+    ''|*[!0-9]*) sleep_s=5 ;;
+  esac
+  [ -f "$df" ] && [ -d "$ct/api" ] || return 0
+  grep -q 'USE_LOCAL_ZIP' "$df" || return 0
+  grep -qE '^[[:space:]]*COPY[[:space:]]+api/data\.zip' "$df" || return 0
+  for f in "$@"; do
+    [ "$f" = "-f" ] && continue
+    case "$f" in /*) p="$f" ;; *) p="$ct/$f" ;; esac
+    if [ -f "$p" ] && grep -qE 'DATA_SOURCE_URL|USE_LOCAL_ZIP' -- "$p"; then
+      return 0
+    fi
+  done
+  # An api/data.zip we did not put there is the operator's; leave it.
+  if [ -e "$dest" ] && [ ! -f "$mark" ]; then
+    return 0
+  fi
+  url=$(sed -n -E 's/^[[:space:]]*ARG[[:space:]]+DATA_SOURCE_URL=//p' "$df" | head -n 1)
+  url=$(printf '%s' "$url" | sed -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//')
+  case "$url" in
+    https://*) ;;
+    *) return 0 ;;
+  esac
+  case "$url" in
+    *[[:space:]\'\"\`\$\\]*) return 0 ;;
+  esac
+  command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1 || return 0
+  tmp=$(mktemp 2>/dev/null) || return 0
+  while [ "$attempt" -le "$max" ]; do
+    ok=0
+    if command -v curl >/dev/null 2>&1; then
+      curl -fsSL --connect-timeout 30 --max-time 600 -o "$tmp" "$url" && ok=1
+    else
+      wget -q -T 60 -O "$tmp" "$url" && ok=1
+    fi
+    if [ "$ok" -eq 1 ] && [ "$(head -c 2 "$tmp" 2>/dev/null)" = "PK" ]; then
+      if : > "$mark" 2>/dev/null && mv -f "$tmp" "$dest" 2>/dev/null; then
+        chmod 644 "$dest" "$mark" 2>/dev/null || true
+        chown --reference="$ct/api" "$dest" "$mark" 2>/dev/null || true
+        CTAK_DATA_ZIP_ARGS=(--build-arg USE_LOCAL_ZIP=true)
+        echo "Downloaded CloudTAK data.zip ahead of the build."
+        return 0
+      fi
+      rm -f "$tmp" 2>/dev/null || true
+      rm -f "$mark" 2>/dev/null || true
+      return 0
+    fi
+    if [ "$attempt" -lt "$max" ]; then
+      echo "CloudTAK data.zip download failed; retrying (attempt $attempt of $max)." >&2
+      if [ "$sleep_s" != 0 ]; then
+        sleep "$sleep_s"
+      fi
+    fi
+    attempt=$((attempt + 1))
+  done
+  rm -f "$tmp" 2>/dev/null || true
+  echo "CloudTAK data.zip download failed $max times; the build will try it once more." >&2
+  return 0
+}
+
+# Remove the data.zip that cloudtak_data_zip_prefetch placed (never the operator's).
+cloudtak_data_zip_cleanup() {
+  local ct="$1"
+  if [ -f "$ct/api/.data.zip.marketplace" ]; then
+    rm -f -- "$ct/api/data.zip" "$ct/api/.data.zip.marketplace" 2>/dev/null || true
+  fi
+  return 0
+}
 # END docker_pull_retry
 
 cmd_rebuild() {
@@ -339,8 +422,15 @@ cmd_rebuild() {
   export COMPOSE_ANSI=never
   export COMPOSE_PROGRESS=plain
   export DOCKER_BUILDKIT=1
+  cloudtak_data_zip_prefetch "$ct" "${args[@]}"
   echo "=== CloudTAK rebuild: docker compose build --no-cache (live output below) ==="
-  docker_compose_with_pull_retry docker compose --progress=plain "${args[@]}" build --no-cache "$svc"
+  local build_ec=0
+  set +e
+  docker_compose_with_pull_retry docker compose --progress=plain "${args[@]}" build --no-cache ${CTAK_DATA_ZIP_ARGS[@]+"${CTAK_DATA_ZIP_ARGS[@]}"} "$svc"
+  build_ec=$?
+  set -e
+  cloudtak_data_zip_cleanup "$ct"
+  [ "$build_ec" -eq 0 ] || exit "$build_ec"
   echo "CloudTAK image build finished."
   echo "=== CloudTAK rebuild: recreating containers ==="
   docker_compose_with_pull_retry docker compose --progress=plain "${args[@]}" up -d --force-recreate "$svc"

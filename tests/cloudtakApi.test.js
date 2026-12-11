@@ -641,7 +641,7 @@ function installFakeFetch() {
         assert.ok(!/mkdir -p/.test(cmd), "helper reclaim never mkdir -p as root");
         assert.match(cmd, /mkdir -m 0755 -- "\$leaf" && chown -h -- "\$user:\$group" "\$leaf"/);
         assert.match(cmd, /enter_dir_below "\$real" "\$\(dirname "\$rel"\)" \|\| exit 0/);
-        assert.match(helperSrc, /^HELPER_VERSION=11$/m);
+        assert.match(helperSrc, /^HELPER_VERSION=12$/m);
       }
 
       // ---- Plugin removed from the catalog: "no longer supported" card, uninstall only ----
