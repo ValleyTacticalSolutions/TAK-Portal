@@ -1807,6 +1807,25 @@ router.post("/enroll-qr", async (req, res) => {
       formats.push(out);
     }
 
+    // ICU video stream (#251): an extra entry when the target user's agency gets a stream
+    // (Settings → Supported TAK Clients → Video Streaming / ICU). Same resolution as Setup My Device.
+    try {
+      const stream = require("../services/videoStreamQr.service").resolveStreamFor(settingsSvc.getSettings() || {}, viewer);
+      if (stream && stream.url) {
+        // Keep the enroll QR as the default entry: with no client entry, add the standard one first.
+        if (!formats.length) formats.push({ id: "standard", label: "Enrollment", enrollUrl, qrCode });
+        formats.push({
+          id: "video-stream",
+          label: "ICU Video Stream",
+          enrollUrl: stream.url,
+          qrCode: await qrSvc.generateDisplayQrDataUrl(stream.url),
+          noExpiry: true,
+        });
+      }
+    } catch (err) {
+      console.warn("[users] video stream QR for enroll modal failed:", err?.message || err);
+    }
+
     // Audit (never store token/key)
     auditSvc.logEvent({
       actor: authUser,

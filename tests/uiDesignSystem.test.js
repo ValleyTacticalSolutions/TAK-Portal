@@ -313,4 +313,31 @@ assert.doesNotMatch(marketView, /\.mp-banner\.wait \{[^}]*--info-text/, "Marketp
 assert.match(styles, /body \.maBannerIncident \{\s*--tone: var\(--danger\);/, "incident banner stays red");
 assert.match(marketView, /\.mp-banner\.warn \{[^}]*var\(--warning\)/, "warn banner stays amber");
 
+// 8. Every password / token / API key field is hidden by default with an eye toggle (site-wide rule).
+const pwScript = fs.readFileSync(path.join(root, "public", "password-toggle.js"), "utf8");
+assert.match(header, /<script src="\/password-toggle\.js" defer><\/script>/, "header loads the shared eye toggle");
+assert.match(pwScript, /querySelectorAll\('input\[type="password"\]'\)\.forEach\(addToggle\)/, "every password input gets an eye");
+assert.match(pwScript, /MutationObserver/, "inputs added later get one too");
+assert.match(pwScript, /if \(hasToggle\(input\)\) return;/, "hand-wired toggles are not doubled");
+assert.match(pwScript, /input\.type = show \? "text" : "password"/, "toggle flips visibility");
+assert.match(styles, /\.passwordToggle\[aria-pressed="true"\]::before/, "slashed eye follows aria-pressed");
+assert.match(settingsView, /const SECRET_KEYS = new Set\(\["SMTP_PASS", "HCAPTCHA_SECRET_KEY"\]\)/, "secret settings render hidden");
+assert.match(settingsView, /type="<%= SECRET_KEYS\.has\(key\) \? 'password' : 'text' %>"/);
+assert.doesNotMatch(settingsView, /"Hide value"/, "settings toggles use the label the slashed-eye CSS follows");
+// Pages without the shared header must wire their own eye for each password input.
+for (const f of fs.readdirSync(path.join(root, "views")).filter((n) => n.endsWith(".ejs"))) {
+  const src = fs.readFileSync(path.join(root, "views", f), "utf8");
+  if (!/type="password"/.test(src) || /include\(["']partials\/header["']/.test(src)) continue;
+  const inputs = (src.match(/type="password"/g) || []).length;
+  const toggles = (src.match(/class="passwordToggle"/g) || []).length;
+  assert.ok(toggles >= inputs, `${f}: every password input needs an eye toggle`);
+}
+// Secret-looking settings keys must not render as plain text fields.
+for (const m of settingsView.matchAll(/renderField\("([A-Z0-9_]+)"/g)) {
+  if (/(PASS|SECRET|TOKEN|API_KEY)$/.test(m[1]) && !/^PASSWORD_POLICY_/.test(m[1])) {
+    const secretKeys = settingsView.match(/SECRET_KEYS = new Set\(\[([^\]]*)\]\)/)[1];
+    assert.ok(secretKeys.includes('"' + m[1] + '"'), m[1] + " must be in SECRET_KEYS");
+  }
+}
+
 console.log("uiDesignSystem: ok");

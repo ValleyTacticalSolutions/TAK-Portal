@@ -32,6 +32,8 @@
 const SETTINGS_KEY = "VIDEO_STREAM_QR";
 const PROTOCOLS = ["rtsp", "rtmp", "srt"];
 const MODES = ["false", "selected", "true"];
+// Used in the URL when the Port field is blank (same as the Settings placeholders).
+const DEFAULT_PORTS = { rtsp: 8554, rtmp: 1935, srt: 8890 };
 const MAX_USERNAME = 128;
 const MAX_PASSWORD = 256;
 const HOSTNAME_RE = /^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/;
@@ -137,13 +139,14 @@ function validateText(value, label, max) {
 
 /**
  * The plain stream URL ICU reads (see the header). Credentials are URL-encoded.
+ * A blank port uses the protocol's default (DEFAULT_PORTS), so the URL always has one.
  * Returns "" when there is no address.
  */
 function buildStreamUrl(entry, password) {
   if (!entry || !entry.address) return "";
   const protocol = PROTOCOLS.includes(entry.protocol) ? entry.protocol : "rtsp";
   const host = isIpv6(entry.address) ? `[${entry.address}]` : entry.address;
-  const hostPort = entry.port ? `${host}:${entry.port}` : host;
+  const hostPort = `${host}:${entry.port || DEFAULT_PORTS[protocol]}`;
   const user = String(entry.username || "");
   const pass = String(password || "");
   const enc = encodeURIComponent;
@@ -404,6 +407,7 @@ module.exports = {
   SETTINGS_KEY,
   PROTOCOLS,
   MODES,
+  DEFAULT_PORTS,
   readStore,
   isLive,
   summaryOf,

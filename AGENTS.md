@@ -85,6 +85,7 @@ Every page and UI change must work on mobile and match the rest of the site:
 - Reuse existing layout/CSS patterns (`public/styles.css`, page `@media` breakpoints around ~990px / ~640px, `.row` wrap, full-width controls on small screens). Do not invent a one-off mobile look.
 - Job logs, tables, cards, toolbars, and modals must remain readable and tappable on a phone (adequate tap targets, `overflow-wrap` / `min-width: 0` where flex/grid would overflow).
 - When touching a page, check the mobile layout of the area you changed; do not ship desktop-only UI.
+- **Secrets are hidden with an eye.** Every password, token, passphrase or API key field is `type="password"` (hidden by default) with a show/hide eye. Pages with the shared header get the eye from `public/password-toggle.js`; pages without it wire a `.passwordToggle` themselves. Never render a secret as a plain text field (Settings: add the key to `SECRET_KEYS`).
 - The check is a CSS/markup review against the existing breakpoints and patterns. Don't launch the app for a screenshot unless asked.
 
 ## CloudTAK Marketplace

@@ -367,6 +367,8 @@ assert.ok(read("services", "backup", "catalog.js").includes('"ALLOWED_CLIENT_AGE
     CUSTOM_TAK_CLIENTS: JSON.stringify([
       { id: "lnk", name: "Linked", platform: "android", enrollQr: "standard", enabled: true, urlScheme: "link://go?h={host}&u={username}&t={token}" },
     ]),
+    // ICU video stream for hog only: an extra "ICU Video Stream" entry, like iTAK.
+    VIDEO_STREAM_QR: { mode: "selected", selectedAgencies: ["hog"], global: { protocol: "rtsp", address: "video.example.org" }, agencies: {} },
   });
   try {
     const layer = router.stack.find((l) => l.route && l.route.path === "/enroll-qr" && l.route.methods.post);
@@ -378,7 +380,11 @@ assert.ok(read("services", "backup", "catalog.js").includes('"ALLOWED_CLIENT_AGE
     };
     const inside = await call();
     assert.strictEqual(inside.statusCode, 200, JSON.stringify(inside.body));
-    assert.deepStrictEqual(inside.body.formats.map((f) => f.id + ":" + f.label), ["standard:ATAK", "itak:iTAK", "scheme:0:Linked"]);
+    assert.deepStrictEqual(inside.body.formats.map((f) => f.id + ":" + f.label), ["standard:ATAK", "itak:iTAK", "scheme:0:Linked", "video-stream:ICU Video Stream"]);
+    const vs = inside.body.formats[3];
+    assert.strictEqual(vs.enrollUrl, "rtsp://video.example.org:8554", "video stream entry: the stream URL, default port filled in");
+    assert.strictEqual(vs.qrCode, "qr:rtsp://video.example.org:8554");
+    assert.strictEqual(vs.noExpiry, true, "no token countdown for the stream QR");
     const std = inside.body.formats[0];
     assert.ok(std.enrollUrl && std.qrCode === inside.body.qrCode, "standard keeps the tak:// URL and QR");
     const itak = inside.body.formats[1];
@@ -396,7 +402,7 @@ assert.ok(read("services", "backup", "catalog.js").includes('"ALLOWED_CLIENT_AGE
 
     agency = "mom";
     const outside = await call();
-    assert.deepStrictEqual(outside.body.formats.map((f) => f.id), ["standard", "scheme:0"], "no iTAK for an agency it is not selected for");
+    assert.deepStrictEqual(outside.body.formats.map((f) => f.id), ["standard", "scheme:0"], "no iTAK or video stream for an agency it is not selected for");
   } finally {
     usersSvc.getUserById = saved.getUserById;
     accessSvc.getAgencyAccess = saved.getAgencyAccess;

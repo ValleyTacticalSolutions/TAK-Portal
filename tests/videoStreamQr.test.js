@@ -89,7 +89,10 @@ async function call(method, p, req) {
     const url = svc.buildStreamUrl(entry({ username: "stream user", passwordEnc: "x" }), "p@ss:w/rd+1");
     assert.strictEqual(url, "rtsp://stream%20user:p%40ss%3Aw%2Frd%2B1@video.example.org:8554");
     assert.strictEqual(svc.buildStreamUrl(entry({}), ""), "rtsp://video.example.org:8554");
-    assert.strictEqual(svc.buildStreamUrl(entry({ port: null }), ""), "rtsp://video.example.org");
+    // Blank port: the protocol's default port is written into the URL.
+    assert.strictEqual(svc.buildStreamUrl(entry({ port: null }), ""), "rtsp://video.example.org:8554");
+    assert.strictEqual(svc.buildStreamUrl(entry({ protocol: "rtmp", port: null }), ""), "rtmp://video.example.org:1935");
+    assert.strictEqual(svc.buildStreamUrl(entry({ protocol: "srt", port: null }), ""), "srt://video.example.org:8890");
   });
 
   await check("RTMP puts credentials in query params", () => {
@@ -388,6 +391,13 @@ async function call(method, p, req) {
     assert.ok(view.includes('<span class="title">Open In App or Scan Video Stream QR</span>'));
     assert.ok(view.includes('<button class="btn success btnOpenInApp" type="button" id="videoStreamQrOpenBtn" disabled>Open In App</button>'));
     assert.ok(view.includes('<script src="/setup-video-stream.js"></script>'));
+    // Open In App kept a real width: the site-wide accent rule (flex-grow 0, fit-content)
+    // collapsed the old flex-basis-0 button to a sliver.
+    const qrCss = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
+    const openRule = qrCss.match(/\.videoStreamQrActions \.btn\.btnOpenInApp \{([^}]*)\}/);
+    assert.ok(openRule, "Open In App rule");
+    assert.match(openRule[1], /flex: 1\.55 1 auto;/, "basis auto, not 0");
+    assert.match(openRule[1], /min-width: 7\.25rem;/, "same minimum as the enrollment QR modal");
     // Configuring moved to Settings > Supported TAK Clients (Justin, Dec 9).
     assert.ok(!view.includes("canConfigure"), "no admin flag on Setup My Device");
     assert.ok(!view.includes("videoStreamConfig"), "no config button or modal on Setup My Device");

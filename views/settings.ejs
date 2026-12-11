@@ -237,6 +237,8 @@
 
   <form id="settingsForm" method="post" action="/settings" autocomplete="off" enctype="multipart/form-data">
     <%
+      // Secrets render hidden; public/password-toggle.js adds the eye.
+      const SECRET_KEYS = new Set(["SMTP_PASS", "HCAPTCHA_SECRET_KEY"]);
       const BOOL_KEYS = new Set([
         "TAK_REVOKE_ON_DISABLE",
         "TAK_DEBUG",
@@ -339,9 +341,10 @@
             : (typeof defaultValue === 'string' ? defaultValue : '');
         %>
         <input
-          type="text"
+          type="<%= SECRET_KEYS.has(key) ? 'password' : 'text' %>"
           name="settings[<%= key %>]"
           value="<%= resolvedVal %>"
+          <% if (SECRET_KEYS.has(key)) { %>autocomplete="new-password"<% } %>
         />
       </label>
     <% } %>
@@ -6194,8 +6197,9 @@
     toggle.addEventListener("click", () => {
       const hidden = input.type === "password";
       input.type = hidden ? "text" : "password";
-      toggle.setAttribute("aria-label", hidden ? "Hide value" : "Show value");
-      toggle.title = hidden ? "Hide value" : "Show value";
+      toggle.setAttribute("aria-pressed", hidden ? "true" : "false");
+      toggle.setAttribute("aria-label", hidden ? "Hide password" : "Show password");
+      toggle.title = hidden ? "Hide" : "Show";
     });
   }
 

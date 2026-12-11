@@ -1377,7 +1377,8 @@ body .passwordToggle::before {
     mask: var(--icon-eye) center / contain no-repeat;
 }
 
-body .passwordToggle[aria-label="Hide password"]::before {
+body .passwordToggle[aria-label="Hide password"]::before,
+body .passwordToggle[aria-pressed="true"]::before {
     -webkit-mask-image: var(--icon-eye-off);
     mask-image: var(--icon-eye-off);
 }
@@ -6156,8 +6157,12 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     white-space: nowrap;
 }
 
+/* The site-wide accent rule (body .btn.success: fit-content, flex-grow 0)
+   would collapse a flex-basis-0 button to nothing; keep a real width. */
 .videoStreamQrActions .btn.btnOpenInApp {
-    flex: 1.55 1 0;
+    flex: 1.55 1 auto;
+    min-width: 7.25rem;
+    margin-left: 0 !important;
 }
 
 .videoStreamQrImg {

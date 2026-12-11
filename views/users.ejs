@@ -1988,6 +1988,8 @@ function selectUserEnrollQrFormat(formatId) {
     userQrOpenBtn.title = fmt && fmt.canOpen === false ? fmt.label + " Has No Open In App Link: Scan The QR" : "";
   }
   if (userQrCopyBtn) userQrCopyBtn.disabled = !hasUrl;
+  // The ICU video stream QR holds no enrollment token, so the token countdown doesn't apply to it.
+  if (userQrCountdown) userQrCountdown.hidden = !!(fmt && fmt.noExpiry);
 }
 
 function renderUserEnrollQr(obj) {
