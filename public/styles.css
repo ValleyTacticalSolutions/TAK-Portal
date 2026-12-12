@@ -1560,14 +1560,6 @@ body {
     padding-right: 10px;
 }
 
-#userEnrollQrOverlay .userQrPairActions .btn.btnOpenInApp,
-#userPrefQrOverlay .userQrPairActions .btn.btnOpenInApp {
-    flex: 1.55 1 0;
-    padding-left: 14px;
-    padding-right: 14px;
-    min-width: 7.25rem;
-}
-
 #setupQrOverlay .setupQrModalCountdown {
     margin-top: 10px;
 }
@@ -6155,21 +6147,26 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     white-space: nowrap;
 }
 
-/* Setup My Device QR modals: Open In App is the action we push people to,
-   so it takes 2/3 of the button row and Copy URL 1/3. The ids beat the
-   site-wide accent rule (body .btn.success: fit-content, flex-grow 0). */
+/* Setup My Device and Users page QR modals: Open In App is the action we
+   push people to, so it takes 2/3 of the button row and Copy URL (the button
+   right after it) 1/3. The ids beat the site-wide accent rule
+   (body .btn.success: fit-content, flex-grow 0). */
 #setupQrOverlay .btn.btnOpenInApp,
 #preferenceQrOverlay .btn.btnOpenInApp,
-#videoStreamQrOverlay .btn.btnOpenInApp {
+#videoStreamQrOverlay .btn.btnOpenInApp,
+#userEnrollQrOverlay .btn.btnOpenInApp,
+#userPrefQrOverlay .btn.btnOpenInApp {
     flex: 2 1 0 !important;
     width: auto !important;
     min-width: 0;
     margin-left: 0 !important;
 }
 
-#setupQrOverlay .btn.btnOpenInApp ~ .btn,
-#preferenceQrOverlay .btn.btnOpenInApp ~ .btn,
-#videoStreamQrOverlay .btn.btnOpenInApp ~ .btn {
+#setupQrOverlay .btn.btnOpenInApp + .btn,
+#preferenceQrOverlay .btn.btnOpenInApp + .btn,
+#videoStreamQrOverlay .btn.btnOpenInApp + .btn,
+#userEnrollQrOverlay .btn.btnOpenInApp + .btn,
+#userPrefQrOverlay .btn.btnOpenInApp + .btn {
     flex: 1 1 0 !important;
     width: auto !important;
     min-width: 0;

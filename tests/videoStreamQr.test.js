@@ -394,16 +394,19 @@ async function call(method, p, req) {
     // Setup My Device (Justin, Dec 11): Open In App takes 2/3 of the button row, Copy URL 1/3,
     // in every QR modal. The ids beat the site-wide accent rule (flex-grow 0, fit-content).
     const qrCss = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
-    const openRule = qrCss.match(/#setupQrOverlay \.btn\.btnOpenInApp,\s*#preferenceQrOverlay \.btn\.btnOpenInApp,\s*#videoStreamQrOverlay \.btn\.btnOpenInApp \{([^}]*)\}/);
-    assert.ok(openRule, "one Open In App rule for all three Setup My Device QR modals");
+    const openRule = qrCss.match(/#setupQrOverlay \.btn\.btnOpenInApp,\s*#preferenceQrOverlay \.btn\.btnOpenInApp,\s*#videoStreamQrOverlay \.btn\.btnOpenInApp,\s*#userEnrollQrOverlay \.btn\.btnOpenInApp,\s*#userPrefQrOverlay \.btn\.btnOpenInApp \{([^}]*)\}/);
+    assert.ok(openRule, "one Open In App rule for the Setup My Device and Users page QR modals");
     assert.match(openRule[1], /flex: 2 1 0 !important;/, "Open In App gets 2 shares");
     assert.match(openRule[1], /width: auto !important;/, "not fit-content");
-    const copyRule = qrCss.match(/#setupQrOverlay \.btn\.btnOpenInApp ~ \.btn,\s*#preferenceQrOverlay \.btn\.btnOpenInApp ~ \.btn,\s*#videoStreamQrOverlay \.btn\.btnOpenInApp ~ \.btn \{([^}]*)\}/);
+    const copyRule = qrCss.match(/#setupQrOverlay \.btn\.btnOpenInApp \+ \.btn,\s*#preferenceQrOverlay \.btn\.btnOpenInApp \+ \.btn,\s*#videoStreamQrOverlay \.btn\.btnOpenInApp \+ \.btn,\s*#userEnrollQrOverlay \.btn\.btnOpenInApp \+ \.btn,\s*#userPrefQrOverlay \.btn\.btnOpenInApp \+ \.btn \{([^}]*)\}/);
     assert.ok(copyRule, "Copy URL rule");
     assert.match(copyRule[1], /flex: 1 1 0 !important;/, "Copy URL gets 1 share");
     assert.match(qrCss, /#preferenceQrOverlay \.row:has\(> \.btnOpenInApp\) \{\s*flex-wrap: nowrap;/, "preference pair stays on one row");
     const sm = fs.readFileSync(path.join(root, "views", "setup-my-device.ejs"), "utf8");
     assert.strictEqual((sm.match(/class="btn success btnOpenInApp"/g) || []).length, 3, "all three Open In App buttons use the accent and the shared class");
+    const uv = fs.readFileSync(path.join(root, "views", "users.ejs"), "utf8");
+    assert.match(uv, /id="userQrOpenBtn" disabled>Open In App<\/button>\s*<button class="btn" type="button" id="userQrCopyBtn"/, "Users enroll: Copy URL right after Open In App (gets the 1/3)");
+    assert.match(uv, /id="userPrefQrOpenBtn" disabled>Open In App<\/button>\s*<button class="btn" type="button" id="userPrefQrCopyBtn"/, "Users preferences: Copy URL right after Open In App");
     // Configuring moved to Settings > Supported TAK Clients (Justin, Dec 9).
     assert.ok(!view.includes("canConfigure"), "no admin flag on Setup My Device");
     assert.ok(!view.includes("videoStreamConfig"), "no config button or modal on Setup My Device");
