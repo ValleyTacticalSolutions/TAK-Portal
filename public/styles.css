@@ -1560,8 +1560,6 @@ body {
     padding-right: 10px;
 }
 
-#setupQrOverlay .setupQrModalActions .btn.btnOpenInApp,
-#preferenceQrOverlay .btn.btnOpenInApp,
 #userEnrollQrOverlay .userQrPairActions .btn.btnOpenInApp,
 #userPrefQrOverlay .userQrPairActions .btn.btnOpenInApp {
     flex: 1.55 1 0;
@@ -6157,12 +6155,29 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
     white-space: nowrap;
 }
 
-/* The site-wide accent rule (body .btn.success: fit-content, flex-grow 0)
-   would collapse a flex-basis-0 button to nothing; keep a real width. */
-.videoStreamQrActions .btn.btnOpenInApp {
-    flex: 1.55 1 auto;
-    min-width: 7.25rem;
+/* Setup My Device QR modals: Open In App is the action we push people to,
+   so it takes 2/3 of the button row and Copy URL 1/3. The ids beat the
+   site-wide accent rule (body .btn.success: fit-content, flex-grow 0). */
+#setupQrOverlay .btn.btnOpenInApp,
+#preferenceQrOverlay .btn.btnOpenInApp,
+#videoStreamQrOverlay .btn.btnOpenInApp {
+    flex: 2 1 0 !important;
+    width: auto !important;
+    min-width: 0;
     margin-left: 0 !important;
+}
+
+#setupQrOverlay .btn.btnOpenInApp ~ .btn,
+#preferenceQrOverlay .btn.btnOpenInApp ~ .btn,
+#videoStreamQrOverlay .btn.btnOpenInApp ~ .btn {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0;
+}
+
+/* Keep the pair on one row (the preference modal uses a wrapping .row). */
+#preferenceQrOverlay .row:has(> .btnOpenInApp) {
+    flex-wrap: nowrap;
 }
 
 .videoStreamQrImg {
@@ -6271,6 +6286,9 @@ body.theme-light #connectedClientsStatCard[role="button"]:hover {
 
     .settings-video-stream-configure .btn {
         min-height: 44px;
+    }
+}
+
 /* Respect reduced-motion: keep state changes, drop movement */
 /* ======================
    APPEARANCE MENU (theme-toggle.js)

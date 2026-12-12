@@ -340,4 +340,20 @@ for (const m of settingsView.matchAll(/renderField\("([A-Z0-9_]+)"/g)) {
   }
 }
 
+// 9. Every block in styles.css is closed. A lost "}" (the #254 merge dropped two) swallows every
+// rule after it into a phone-only @media, e.g. the Appearance menu lost position: fixed on desktop.
+{
+  const bare = styles.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""');
+  let depth = 0;
+  let maxDepth = 0;
+  for (const ch of bare) {
+    if (ch === "{") maxDepth = Math.max(maxDepth, ++depth);
+    else if (ch === "}") depth--;
+    assert.ok(depth >= 0, "styles.css has an extra }");
+  }
+  assert.strictEqual(depth, 0, "styles.css has an unclosed { block");
+  assert.ok(maxDepth <= 3, "styles.css nests deeper than @media > rule (lost } swallowing later rules)");
+}
+assert.match(styles, /\.settings-video-stream-configure \.btn \{\s*min-height: 44px;\s*\}\s*\}/, "video stream phone block is closed");
+
 console.log("uiDesignSystem: ok");

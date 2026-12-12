@@ -391,13 +391,19 @@ async function call(method, p, req) {
     assert.ok(view.includes('<span class="title">Open In App or Scan Video Stream QR</span>'));
     assert.ok(view.includes('<button class="btn success btnOpenInApp" type="button" id="videoStreamQrOpenBtn" disabled>Open In App</button>'));
     assert.ok(view.includes('<script src="/setup-video-stream.js"></script>'));
-    // Open In App kept a real width: the site-wide accent rule (flex-grow 0, fit-content)
-    // collapsed the old flex-basis-0 button to a sliver.
+    // Setup My Device (Justin, Dec 11): Open In App takes 2/3 of the button row, Copy URL 1/3,
+    // in every QR modal. The ids beat the site-wide accent rule (flex-grow 0, fit-content).
     const qrCss = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
-    const openRule = qrCss.match(/\.videoStreamQrActions \.btn\.btnOpenInApp \{([^}]*)\}/);
-    assert.ok(openRule, "Open In App rule");
-    assert.match(openRule[1], /flex: 1\.55 1 auto;/, "basis auto, not 0");
-    assert.match(openRule[1], /min-width: 7\.25rem;/, "same minimum as the enrollment QR modal");
+    const openRule = qrCss.match(/#setupQrOverlay \.btn\.btnOpenInApp,\s*#preferenceQrOverlay \.btn\.btnOpenInApp,\s*#videoStreamQrOverlay \.btn\.btnOpenInApp \{([^}]*)\}/);
+    assert.ok(openRule, "one Open In App rule for all three Setup My Device QR modals");
+    assert.match(openRule[1], /flex: 2 1 0 !important;/, "Open In App gets 2 shares");
+    assert.match(openRule[1], /width: auto !important;/, "not fit-content");
+    const copyRule = qrCss.match(/#setupQrOverlay \.btn\.btnOpenInApp ~ \.btn,\s*#preferenceQrOverlay \.btn\.btnOpenInApp ~ \.btn,\s*#videoStreamQrOverlay \.btn\.btnOpenInApp ~ \.btn \{([^}]*)\}/);
+    assert.ok(copyRule, "Copy URL rule");
+    assert.match(copyRule[1], /flex: 1 1 0 !important;/, "Copy URL gets 1 share");
+    assert.match(qrCss, /#preferenceQrOverlay \.row:has\(> \.btnOpenInApp\) \{\s*flex-wrap: nowrap;/, "preference pair stays on one row");
+    const sm = fs.readFileSync(path.join(root, "views", "setup-my-device.ejs"), "utf8");
+    assert.strictEqual((sm.match(/class="btn success btnOpenInApp"/g) || []).length, 3, "all three Open In App buttons use the accent and the shared class");
     // Configuring moved to Settings > Supported TAK Clients (Justin, Dec 9).
     assert.ok(!view.includes("canConfigure"), "no admin flag on Setup My Device");
     assert.ok(!view.includes("videoStreamConfig"), "no config button or modal on Setup My Device");
