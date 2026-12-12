@@ -2452,12 +2452,25 @@
                 <span>Portal Logo</span>
                 <span class="settings-help-tip">
                   <button type="button" class="settings-help-btn" aria-label="Help" aria-expanded="false">?</button>
-                  <span class="settings-help-popover">Shown in sidebar and QR codes. Upload a new image to replace the current logo.</span>
+                  <span class="settings-help-popover">Shown in sidebar and QR codes. Upload a new image to replace the current logo, or Remove it to use the default.</span>
                 </span>
               </span>
-              <input type="file" name="BRAND_LOGO_UPLOAD" accept="image/*" />
+              <div class="row settings-logo-row">
+                <input type="file" name="BRAND_LOGO_UPLOAD" accept="image/*" />
+                <% if (settings.BRAND_LOGO_URL) { %>
+                  <button
+                    type="submit"
+                    class="btn danger"
+                    name="_removeBrandLogo"
+                    value="1"
+                    onclick="return confirm('Remove the uploaded portal logo? The default logo will be used.');"
+                  >
+                    Remove
+                  </button>
+                <% } %>
+              </div>
               <% if (settings.BRAND_LOGO_URL) { %>
-                <small class="muted" style="font-size:0.8rem;">Current: <code><%= settings.BRAND_LOGO_URL %></code></small>
+                <small class="muted settings-logo-current">Current: <code><%= settings.BRAND_LOGO_URL %></code></small>
               <% } %>
             </label>
             <label class="settings-field">
@@ -6778,6 +6791,7 @@
         if (
           name === "_saveTemplate" ||
           name === "_resetAllEmailTemplates" ||
+          name === "_removeBrandLogo" ||
           name === "_testEmail" ||
           name === "_testSms"
         ) {

@@ -2078,6 +2078,21 @@ app.get("/settings", requirePermission("page.settings"), (req, res) => {
 });
 
 
+// Delete an uploaded logo file (data/branding/logo-*) unless it is keepName.
+function removeUploadedBrandLogo(logoUrl, keepName) {
+  const cleanUrl = String(logoUrl || "").split("?")[0].trim();
+  if (!cleanUrl.startsWith("/branding/")) return;
+  const name = path.basename(cleanUrl);
+  if (!name.startsWith("logo") || name === keepName) return;
+  try {
+    fs.unlinkSync(path.join(__dirname, "data", "branding", name));
+  } catch (err) {
+    if (err?.code !== "ENOENT") {
+      console.warn("[settings] Failed to remove previous logo:", err);
+    }
+  }
+}
+
 app.post(
   "/settings",
   requirePermission("page.settings"),
@@ -2147,6 +2162,45 @@ app.post(
       if (wantsJson) {
         return res.json({ ok: true, resetAllEmailTemplates: true });
       }
+      return res.redirect("/settings");
+    }
+
+    // Remove the uploaded portal logo. Only clears BRAND_LOGO_URL.
+    const removeBrandLogoRaw = String(rawBody._removeBrandLogo || "")
+      .trim()
+      .toLowerCase();
+    if (["1", "true", "yes", "on"].includes(removeBrandLogoRaw)) {
+      const next = { ...currentSettings };
+      delete next.BRAND_LOGO_URL;
+      try {
+        settingsSvc.saveSettings(next);
+      } catch (err) {
+        console.error("[settings] remove logo failed:", err);
+        if (wantsJson) {
+          return res.status(500).json({ ok: false, error: err?.message || "Remove failed" });
+        }
+        return res.status(500).send("Failed to remove logo");
+      }
+      removeUploadedBrandLogo(currentSettings.BRAND_LOGO_URL);
+
+      try {
+        auditSvc.logEvent({
+          actor: req.authentikUser || null,
+          request: {
+            method: req.method,
+            path: req.originalUrl || req.path,
+            ip: req.ip,
+          },
+          action: "UPDATE_SETTINGS",
+          targetType: "settings",
+          targetId: "server",
+          details: { changedKeys: ["BRAND_LOGO_URL"], removeBrandLogo: true },
+        });
+      } catch (e) {
+        // never block settings save
+      }
+
+      if (wantsJson) return res.json({ ok: true, removeBrandLogo: true });
       return res.redirect("/settings");
     }
 
@@ -2409,27 +2463,10 @@ app.post(
     }
 
     if (logoFiles.length > 0) {
-      const previousLogoUrl = String(currentSettings.BRAND_LOGO_URL || "")
-        .split("?")[0]
-        .trim();
-      if (previousLogoUrl.startsWith("/branding/")) {
-        const previousLogoName = path.basename(previousLogoUrl);
-        const currentLogoName = path.basename(logoFiles[0].path);
-        if (
-          previousLogoName.startsWith("logo") &&
-          previousLogoName !== currentLogoName
-        ) {
-          try {
-            fs.unlinkSync(
-              path.join(__dirname, "data", "branding", previousLogoName)
-            );
-          } catch (err) {
-            if (err?.code !== "ENOENT") {
-              console.warn("[settings] Failed to remove previous logo:", err);
-            }
-          }
-        }
-      }
+      removeUploadedBrandLogo(
+        currentSettings.BRAND_LOGO_URL,
+        path.basename(logoFiles[0].path)
+      );
     }
 
     try {

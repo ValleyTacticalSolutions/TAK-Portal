@@ -2669,6 +2669,16 @@ body.modal-open .sidebarToggle {
     gap: 0.15rem;
 }
 
+.settings-logo-row input[type="file"] {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.settings-logo-current {
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+}
+
 .settings-field-bool {
     flex-direction: row;
     align-items: center;
