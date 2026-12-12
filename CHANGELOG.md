@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.10 - IN PROGRESS
 🎉 `New Feature` - Admin-set video stream QR for the ICU ATAK plugin (#251)<br>
+✨ `Enhancement` - Updated button scaling<br>
 ✨ `Enhancement` - Updated video streaming<br>
 ✨ `Enhancement` - Marketplace Update CloudTAK button keeps plugin changes across updates (#273)<br>
 ✨ `Enhancement` - Blue notice banners now follow your chosen accent color<br>
