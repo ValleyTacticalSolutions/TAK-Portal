@@ -105,6 +105,7 @@ const SETTINGS_SUBCATEGORIES = [
       "EMAIL_ALWAYS_CC",
       "EMAIL_SEND_COPY_TO",
       "EMAIL_FAIL_HARD",
+      "EMAIL_LINK_TTL_MINUTES",
     ],
   },
   {

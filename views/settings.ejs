@@ -465,6 +465,7 @@
         "EMAIL_ALWAYS_CC",
         "EMAIL_SEND_COPY_TO",
         "EMAIL_FAIL_HARD",
+        "EMAIL_LINK_TTL_MINUTES",
         "MOU_ENABLED",
         "MOU_SEND_EMAILS",
         "MOU_DEFAULT_REMINDER_DAYS",
@@ -919,6 +920,7 @@
             <% renderField("EMAIL_ALWAYS_CC","Always CC","Optional comma-separated list."); %>
             <% renderField("EMAIL_SEND_COPY_TO","Always BCC","Optional comma-separated list."); %>
             <% renderField("EMAIL_FAIL_HARD","Fail Hard on Email Error","User actions fail when email sending fails."); %>
+            <% renderField("EMAIL_LINK_TTL_MINUTES","Emailed Link Lifetime (Minutes)","How long enrollment links emailed from the Users page work (5 to 1440).","60"); %>
           </div>
 
           <!-- Send Test Email button (uses the main form, but overrides action) -->

@@ -1960,7 +1960,11 @@ router.post("/email-links", async (req, res) => {
       ok: false,
       error:
         err?.response?.status
-          ? `Authentik API error (HTTP ${err.response.status})`
+          ? `Authentik API error (HTTP ${err.response.status})${(() => {
+              const d = err.response.data;
+              const t = typeof d === "string" ? d : d ? JSON.stringify(d) : "";
+              return t ? `: ${t.slice(0, 300)}` : "";
+            })()}`
           : (err?.message || "Failed to email links"),
     });
   }
