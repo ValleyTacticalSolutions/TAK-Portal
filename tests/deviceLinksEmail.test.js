@@ -17,62 +17,10 @@ settingsSvc.get = (name, fallback) =>
 
 (async () => {
   try {
-    // ---- Token lifetime setting: default 60, clamped 5..1440 ----
     const svc = require("../services/deviceLinksEmail.service");
-    settingsValues = {};
-    assert.strictEqual(svc.getEmailLinkTtlMinutes(), 60, "default emailed link lifetime");
-    settingsValues = { EMAIL_LINK_TTL_MINUTES: "120" };
-    assert.strictEqual(svc.getEmailLinkTtlMinutes(), 120);
-    settingsValues = { EMAIL_LINK_TTL_MINUTES: "1" };
-    assert.strictEqual(svc.getEmailLinkTtlMinutes(), 5, "clamped to 5 minutes");
-    settingsValues = { EMAIL_LINK_TTL_MINUTES: "99999" };
-    assert.strictEqual(svc.getEmailLinkTtlMinutes(), 1440, "clamped to a day");
-    settingsValues = { EMAIL_LINK_TTL_MINUTES: "abc" };
-    assert.strictEqual(svc.getEmailLinkTtlMinutes(), 60);
     const exp = svc.formatExpiry("2026-12-13T15:00:00.000Z", Date.parse("2026-12-13T14:00:00.000Z"));
     assert.ok(/^in 60 minutes \(Dec 13, 2026, \d{1,2}:\d{2} [AP]M .+\)$/.test(exp), "readable expiry: " + exp);
 
-    // ---- fresh: true mints a new token (no cache read, no reuse of an existing one) ----
-    {
-      const tokensSvc = require("../services/authentikTokens.service");
-      const api = require("../services/authentik");
-      const db = require("../services/db");
-      const directoryRepo = require("../services/directoryRepo.service");
-      const saved = { get: api.get, post: api.post, query: db.query, getUserById: directoryRepo.getUserById };
-      const calls = [];
-      let posted = null;
-      api.get = async (url) => {
-        calls.push("GET " + url);
-        if (url.startsWith("/core/tokens/") && url.endsWith("/view_key/")) return { data: { key: "freshkey" } };
-        return { data: { results: [{ identifier: "tak-portal-enroll-old", user: 42, description: "TAK Portal Enrollment", expires: new Date(Date.now() + 10 * 60000).toISOString() }] } };
-      };
-      api.post = async (url, body) => { posted = body; return { data: { identifier: body.identifier } }; };
-      db.query = async (sql) => { calls.push(String(sql).trim().split(/\s+/)[0]); return { rows: [] }; };
-      directoryRepo.getUserById = async () => ({ authentik_pk: 42 });
-      try {
-        const before = Date.now();
-        const out = await tokensSvc.getOrCreateEnrollmentAppPassword({ username: "hpotterhog", userId: "u1", ttlMinutes: 60, fresh: true });
-        assert.ok(posted, "a new app password is created");
-        assert.strictEqual(out.key, "freshkey");
-        assert.ok(!calls.includes("SELECT"), "fresh skips the cached token");
-        assert.ok(!calls.some((c) => c.startsWith("GET /core/tokens/?") || c === "GET /core/tokens/"), "fresh does not reuse an existing token");
-        const exp = new Date(out.expiresAt).getTime();
-        assert.ok(exp - before >= 59 * 60000, "full lifetime from the setting");
-
-        // Without fresh the existing 10-minute token is reused (old behaviour kept).
-        posted = null;
-        calls.length = 0;
-        const reused = await tokensSvc.getOrCreateEnrollmentAppPassword({ username: "hpotterhog", userId: "u1" });
-        assert.strictEqual(posted, null, "non-fresh call reuses the existing token");
-        assert.ok(calls.includes("SELECT"));
-        assert.ok(reused.identifier === "tak-portal-enroll-old");
-      } finally {
-        api.get = saved.get;
-        api.post = saved.post;
-        db.query = saved.query;
-        directoryRepo.getUserById = saved.getUserById;
-      }
-    }
 
     // ---- sendMail skipCopies leaves out Always CC / Always BCC ----
     {
@@ -157,7 +105,6 @@ settingsSvc.get = (name, fallback) =>
         ALLOWED_CLIENT_TAK_AWARE: "false",
         SHOW_ITAK_LINKS: "true",
       });
-      settingsValues = { EMAIL_LINK_TTL_MINUTES: "90" };
 
       const layer = router.stack.find((l) => l.route && l.route.path === "/email-links" && l.route.methods.post);
       assert.ok(layer, "users email-links route");
@@ -173,8 +120,7 @@ settingsSvc.get = (name, fallback) =>
         assert.strictEqual(r.body.email, "harry@hogwarts.test");
         assert.strictEqual(r.body.token, undefined, "token never returned");
         assert.strictEqual(tokenCalls.length, 1);
-        assert.strictEqual(tokenCalls[0].fresh, true, "emailed link uses a fresh token");
-        assert.strictEqual(tokenCalls[0].ttlMinutes, 90, "lifetime from Emailed Link Lifetime");
+        assert.deepStrictEqual(Object.keys(tokenCalls[0]).sort(), ["userId", "username"], "same token call as /enroll-qr (no custom lifetime or fresh flag)");
         let m = mails[0];
         assert.strictEqual(m.to, "harry@hogwarts.test", "sent to the user's email on file");
         assert.strictEqual(m.skipCopies, true, "no Always CC/BCC on token mail");
@@ -183,6 +129,7 @@ settingsSvc.get = (name, fallback) =>
         assert.ok(m.html.includes("Enrollment: ATAK"), "labelled by client");
         assert.ok(m.html.includes("Enrollment: iTAK"), "iTAK entry for agencies that may use it");
         assert.ok(m.html.includes('href="tak://com.atakmap.app/preference?x=1"'), "preferences link in the email");
+        assert.ok((m.html.match(/>Open In App<\/a>/g) || []).length >= 2 && m.html.includes("background-color:#2e6da4"), "Open In App buttons for enroll and preferences links");
         assert.ok(/The enrollment link expires in \d+ minutes? \(Dec 13, 2026, /.test(m.html), "expiry time shown in the email, readable");
         assert.ok(!m.html.includes("2026-12-13T"), "not a raw ISO timestamp");
         assert.ok(m.text.includes("tak://com.atakmap.app/enroll?host=tak.example&username=hpotterhog&token=secret"), "text part has the link");
@@ -292,9 +239,7 @@ settingsSvc.get = (name, fallback) =>
       assert.ok(read("server.js").includes("emailEnabled: emailSvc.isEmailEnabled(),"), "users page gets emailEnabled");
 
       const settingsView = read("views", "settings.ejs");
-      assert.ok(settingsView.includes('renderField("EMAIL_LINK_TTL_MINUTES","Emailed Link Lifetime (Minutes)"'), "Settings → Email field");
       assert.ok(settingsView.includes('"device_links.html": "Device Setup Links"'), "template editable in Settings");
-      assert.ok(read("services", "backup", "catalog.js").includes('"EMAIL_LINK_TTL_MINUTES"'), "setting is backed up");
       const tpl = read("email_templates", "device_links.html");
       assert.ok(tpl.includes("{{{linksBlock}}}") && tpl.includes("{{{expiresBlock}}}") && tpl.includes("{{username}}"));
     }

@@ -7,22 +7,11 @@
  *   - Preferences link: the ATAK / TAK Aware device preferences link.
  *
  * Each link is sent with its QR code inline (cid image) so it can be opened on the
- * phone or scanned from another screen. The token lifetime is EMAIL_LINK_TTL_MINUTES.
+ * phone or scanned from another screen. The token is the same one the Enroll QR modal uses.
  * Always CC / Always BCC are left out because the mail carries a sign-in token.
  */
 
 const crypto = require("crypto");
-const { getInt } = require("./env");
-
-const DEFAULT_TTL_MINUTES = 60;
-const MIN_TTL_MINUTES = 5;
-const MAX_TTL_MINUTES = 1440;
-
-function getEmailLinkTtlMinutes() {
-  const n = getInt("EMAIL_LINK_TTL_MINUTES", DEFAULT_TTL_MINUTES);
-  if (!Number.isFinite(n) || n <= 0) return DEFAULT_TTL_MINUTES;
-  return Math.min(MAX_TTL_MINUTES, Math.max(MIN_TTL_MINUTES, Math.round(n)));
-}
 
 function httpError(status, message) {
   const err = new Error(message);
@@ -110,7 +99,7 @@ function linkSectionHtml({ title, url, canOpen, cid, openText }) {
   ];
   if (canOpen && url) {
     parts.push(
-      `<p style="margin:0 0 10px;"><a href="${escapeHtml(url)}" style="font-size:16px; font-weight:700; color:#2e6da4;">${escapeHtml(openText)}</a></p>`
+      `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px;"><tr><td align="center" bgcolor="#2e6da4" style="border-radius:6px; background-color:#2e6da4;"><a href="${escapeHtml(url)}" style="display:inline-block; padding:12px 24px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; font-size:16px; line-height:20px; font-weight:700; color:#ffffff; text-decoration:none; border-radius:6px;">${escapeHtml(openText)}</a></td></tr></table>`
     );
   }
   parts.push(
@@ -170,12 +159,10 @@ async function sendDeviceLinksEmail({ targetUser, enroll = true, pref = true } =
     if (!qrSvc.getTakUrl()) {
       throw httpError(400, "TAK_URL is not configured. Set it in Settings (TAK URL).");
     }
-    const ttlMinutes = getEmailLinkTtlMinutes();
+    // Same call as the Enroll QR modal (/enroll-qr), so the token lifetime and reuse match it.
     const { identifier, key, expiresAt } = await tokensSvc.getOrCreateEnrollmentAppPassword({
       username,
       userId: String(targetUser.pk),
-      ttlMinutes,
-      fresh: true,
     });
     const enrollUrl = qrSvc.buildEnrollUrl({ username, token: key });
     let entries = enrollFormatEntries({
@@ -198,7 +185,7 @@ async function sendDeviceLinksEmail({ targetUser, enroll = true, pref = true } =
           url: e.enrollUrl,
           canOpen,
           cid: await cidFor(e.qrPayload),
-          openText: "Enroll In App",
+          openText: "Open In App",
         })
       );
       textLines.push(title, canOpen ? e.enrollUrl : "Scan the attached QR code in the app.", "");
@@ -207,7 +194,6 @@ async function sendDeviceLinksEmail({ targetUser, enroll = true, pref = true } =
     result.enroll = {
       tokenIdentifier: identifier,
       expiresAt,
-      ttlMinutes,
       formats: entries.map((e) => e.id),
     };
   }
@@ -223,7 +209,7 @@ async function sendDeviceLinksEmail({ targetUser, enroll = true, pref = true } =
         url: preferenceUrl,
         canOpen: true,
         cid: await cidFor(preferenceUrl),
-        openText: "Apply Preferences In App",
+        openText: "Open In App",
       })
     );
     textLines.push(title, preferenceUrl, "");
@@ -274,8 +260,6 @@ async function sendDeviceLinksEmail({ targetUser, enroll = true, pref = true } =
 }
 
 module.exports = {
-  DEFAULT_TTL_MINUTES,
-  getEmailLinkTtlMinutes,
   enrollFormatEntries,
   formatExpiry,
   sendDeviceLinksEmail,
