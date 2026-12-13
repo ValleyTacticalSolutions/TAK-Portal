@@ -18,6 +18,7 @@
       <div class="grid2 data-sync-create-top" style="grid-column: 1 / -1;">
         <label>Data Sync Name
           <input type="text" id="createMissionName" autocomplete="off" placeholder="e.g. Incident Alpha" style="width: 100%; box-sizing: border-box;" />
+          <small id="createMissionFinalName" class="muted dsFinalName" style="display: none; margin-top: 4px; overflow-wrap: anywhere;"></small>
         </label>
         <label>Default Role
           <select id="createMissionDefaultRole" style="width: 100%; box-sizing: border-box;">
@@ -608,6 +609,7 @@
   var createMissionPw = document.getElementById("createMissionPw");
   var btnCreateMissionSubmit = document.getElementById("btnCreateMissionSubmit");
   var createMissionMsg = document.getElementById("createMissionMsg");
+  var createMissionFinalName = document.getElementById("createMissionFinalName");
   var createPickedGroups = {};
 
   var missionModal = document.getElementById("missionModal");
@@ -1718,6 +1720,45 @@
     if (createGroupFilter) createGroupFilter.value = "";
     clearPickedGroups(createPickedGroups);
     renderCreateGroupsList();
+    refreshCreateMissionFinalName();
+  }
+
+  // Shows the name a new mission is saved as (agency short name in front, #277).
+  var finalNameTimer = null;
+  var finalNameSeq = 0;
+  function showCreateMissionFinalName(typed, finalName) {
+    if (!createMissionFinalName) return;
+    if (!typed || !finalName || finalName === typed) {
+      createMissionFinalName.style.display = "none";
+      createMissionFinalName.textContent = "";
+      return;
+    }
+    createMissionFinalName.textContent = "Saved As: " + finalName;
+    createMissionFinalName.style.display = "block";
+  }
+  function refreshCreateMissionFinalName() {
+    if (finalNameTimer) clearTimeout(finalNameTimer);
+    finalNameTimer = setTimeout(async function () {
+      var typed = (createMissionName && createMissionName.value || "").trim();
+      var groups = pickedGroupsList(createPickedGroups);
+      var seq = ++finalNameSeq;
+      if (!typed || !groups.length) {
+        showCreateMissionFinalName("", "");
+        return;
+      }
+      try {
+        var res = await fetch(API + "/mission-name-preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ name: typed, groups: groups }),
+        });
+        var j = res.ok ? await res.json() : null;
+        if (seq !== finalNameSeq) return;
+        showCreateMissionFinalName(typed, j && j.name);
+      } catch (_) {
+        if (seq === finalNameSeq) showCreateMissionFinalName("", "");
+      }
+    }, 250);
   }
 
   async function submitCreateMission() {
@@ -1755,11 +1796,27 @@
       } catch (_) {
         j = { raw: text };
       }
-      if (!res.ok) throw new Error((j && j.error) || text.slice(0, 500) || "Create failed");
+      // Server adds the agency short name; use the name it saved (#277).
+      var savedNameHeader = res.headers.get("X-Portal-Mission-Name");
+      var savedName = payload.name;
+      if (savedNameHeader) {
+        try {
+          savedName = decodeURIComponent(savedNameHeader) || payload.name;
+        } catch (_) {
+          savedName = payload.name;
+        }
+      }
+      if (!res.ok) {
+        var errMsg = (j && j.error) || text.slice(0, 500) || "Create failed";
+        if (res.status === 409 && savedName !== payload.name) {
+          errMsg = "A mission named \"" + savedName + "\" already exists.";
+        }
+        throw new Error(errMsg);
+      }
 
       var pwApply = (createMissionPw && createMissionPw.value) || "";
       if (pwApply) {
-        var pr = await fetch(API + "/missions/" + encodeURIComponent(payload.name) + "/password", {
+        var pr = await fetch(API + "/missions/" + encodeURIComponent(savedName) + "/password", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ password: pwApply }),
@@ -1778,7 +1835,10 @@
       }
 
       clearCreateMissionForm();
-      setCreateMissionMsg("Mission created.", true);
+      setCreateMissionMsg(
+        savedName !== payload.name ? "Mission \"" + savedName + "\" created." : "Mission created.",
+        true
+      );
       loadMissions({ silent: true });
     } catch (e) {
       setCreateMissionMsg(e.message || "Create failed", false);
@@ -2137,8 +2197,10 @@
       if (!value) return;
       if (cb.checked) createPickedGroups[value] = true;
       else delete createPickedGroups[value];
+      refreshCreateMissionFinalName();
     });
   }
+  if (createMissionName) createMissionName.addEventListener("input", refreshCreateMissionFinalName);
   if (createGroupFilter) {
     createGroupFilter.addEventListener("input", function () {
       renderCreateGroupsList();
@@ -2149,12 +2211,14 @@
       filterGroupNames(groupNamesForPicker(createPickedGroups), createGroupFilter && createGroupFilter.value)
         .forEach(function (name) { createPickedGroups[name] = true; });
       renderCreateGroupsList();
+      refreshCreateMissionFinalName();
     });
   }
   if (createClearAllGroupsBtn) {
     createClearAllGroupsBtn.addEventListener("click", function () {
       clearPickedGroups(createPickedGroups);
       renderCreateGroupsList();
+      refreshCreateMissionFinalName();
     });
   }
 

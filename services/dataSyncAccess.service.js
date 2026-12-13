@@ -306,6 +306,47 @@ function unwrapMission(payload) {
   return payload;
 }
 
+/**
+ * Agency short name (groupPrefix) for a new mission, from its channels (#277).
+ * Only when the agency groups among them belong to exactly one agency;
+ * mutual aid and other non-agency channels are ignored. Otherwise "".
+ */
+function missionAgencyPrefixForGroups(groups, agencies) {
+  const list = Array.isArray(agencies) ? agencies : agenciesSvc.load();
+  const seen = new Map();
+  for (const raw of Array.isArray(groups) ? groups : []) {
+    const name = takDisplayName(raw) || String(raw || "").trim();
+    if (!name) continue;
+    const agency = agenciesSvc.findAgencyForGroupName(name, list);
+    const prefix = agenciesSvc.normalizeGroupPrefix(agency?.groupPrefix);
+    if (!agency || !prefix) continue;
+    seen.set(prefix.toUpperCase(), prefix);
+  }
+  return seen.size === 1 ? Array.from(seen.values())[0] : "";
+}
+
+/**
+ * Final name for a new mission: "<groupPrefix> <name>" when the channels belong to
+ * one agency, unless the typed name already starts with that prefix.
+ * @returns {{ name: string, prefix: string }}
+ */
+function buildMissionCreateName(name, groups, agencies) {
+  const typed = String(name || "").trim();
+  const prefix = missionAgencyPrefixForGroups(groups, agencies);
+  if (!typed || !prefix) return { name: typed, prefix };
+  const upper = typed.toUpperCase();
+  const p = prefix.toUpperCase();
+  if (
+    upper === p ||
+    upper.startsWith(p + " ") ||
+    upper.startsWith(p + "-") ||
+    upper.startsWith(p + "_")
+  ) {
+    return { name: typed, prefix };
+  }
+  return { name: `${prefix} ${typed}`, prefix };
+}
+
 function takGroupNameAllowed(name, allowedKeySet) {
   if (allowedKeySet === null) return true;
   const key = canonicalGroupKey(name);
@@ -968,6 +1009,8 @@ module.exports = {
   enrichMissionListAssignmentMeta,
   enrichMissionsPayloadAssignmentMeta,
   buildAgencyAllowedGroups,
+  missionAgencyPrefixForGroups,
+  buildMissionCreateName,
   MAP_MISSION_ACCESS,
   getMutualAidAllowedGroupsForUser,
   resolveMutualAidAllowedGroups,
