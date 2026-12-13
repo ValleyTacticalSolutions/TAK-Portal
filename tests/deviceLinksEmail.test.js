@@ -29,6 +29,8 @@ settingsSvc.get = (name, fallback) =>
     assert.strictEqual(svc.getEmailLinkTtlMinutes(), 1440, "clamped to a day");
     settingsValues = { EMAIL_LINK_TTL_MINUTES: "abc" };
     assert.strictEqual(svc.getEmailLinkTtlMinutes(), 60);
+    const exp = svc.formatExpiry("2026-12-13T15:00:00.000Z", Date.parse("2026-12-13T14:00:00.000Z"));
+    assert.ok(/^in 60 minutes \(Dec 13, 2026, \d{1,2}:\d{2} [AP]M .+\)$/.test(exp), "readable expiry: " + exp);
 
     // ---- fresh: true mints a new token (no cache read, no reuse of an existing one) ----
     {
@@ -181,7 +183,8 @@ settingsSvc.get = (name, fallback) =>
         assert.ok(m.html.includes("Enrollment: ATAK"), "labelled by client");
         assert.ok(m.html.includes("Enrollment: iTAK"), "iTAK entry for agencies that may use it");
         assert.ok(m.html.includes('href="tak://com.atakmap.app/preference?x=1"'), "preferences link in the email");
-        assert.ok(/expires/.test(m.html) && m.html.includes("2026"), "expiry time shown in the email");
+        assert.ok(/The enrollment link expires in \d+ minutes? \(Dec 13, 2026, /.test(m.html), "expiry time shown in the email, readable");
+        assert.ok(!m.html.includes("2026-12-13T"), "not a raw ISO timestamp");
         assert.ok(m.text.includes("tak://com.atakmap.app/enroll?host=tak.example&username=hpotterhog&token=secret"), "text part has the link");
         assert.strictEqual(m.attachments.length, 3, "one inline QR per distinct link (ATAK, iTAK, preferences)");
         for (const a of m.attachments) assert.ok(a.cid && m.html.includes(`cid:${a.cid}`), "QR shown inline");

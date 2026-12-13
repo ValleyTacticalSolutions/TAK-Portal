@@ -82,18 +82,26 @@ function enrollFormatEntries({ settings, viewer, takHost, username, token, enrol
   return out;
 }
 
-function formatExpiry(expiresAt) {
+// "in 60 minutes (Dec 13, 2026, 1:48 PM UTC)". Intl refuses dateStyle together with
+// timeZoneName, so the parts are spelled out.
+function formatExpiry(expiresAt, now = Date.now()) {
   const t = new Date(expiresAt);
   if (!Number.isFinite(t.getTime())) return "";
+  let at;
   try {
-    return t.toLocaleString("en-US", {
-      dateStyle: "medium",
-      timeStyle: "short",
+    at = t.toLocaleString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
       timeZoneName: "short",
     });
   } catch (_) {
-    return t.toISOString();
+    at = t.toISOString();
   }
+  const minutes = Math.max(1, Math.round((t.getTime() - now) / 60000));
+  return `in ${minutes} minute${minutes === 1 ? "" : "s"} (${at})`;
 }
 
 function linkSectionHtml({ title, url, canOpen, cid, openText }) {
@@ -269,5 +277,6 @@ module.exports = {
   DEFAULT_TTL_MINUTES,
   getEmailLinkTtlMinutes,
   enrollFormatEntries,
+  formatExpiry,
   sendDeviceLinksEmail,
 };
