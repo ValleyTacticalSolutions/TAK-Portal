@@ -22,3 +22,8 @@
 {{county}} - The county name for the user's agency (from Agencies config) <br>
 {{callsign}} - The user's callsign string, built from the configured Callsign Format in Server Settings <br>
 {{takPortalPublicUrl}} - The TAK Portal Public URL <br>
+
+**Device Setup Links** (`device_links.html`) also gets: <br>
+{{expiresText}} - When the emailed enrollment link expires (empty for a preferences-only email) <br>
+{{{expiresBlock}}} - HTML line with that expiry <br>
+{{{linksBlock}}} - HTML sections with each link and its QR code <br>

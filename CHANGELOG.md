@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Marketplace Update CloudTAK button keeps plugin changes across updates (#273)<br>
 ✨ `Enhancement` - Blue notice banners now follow your chosen accent color<br>
 ✨ `Enhancement` - Settings button to remove the uploaded portal logo<br>
+✨ `Enhancement` - Email enrollment and preference links to users from Users page (#243)<br>
 🐛 `Bug Fix` - Marketplace CloudTAK rebuild retries the data.zip download (#275)<br>
 
 ### v2.1.9 - 12/11/26

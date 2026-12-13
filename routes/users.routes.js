@@ -1763,47 +1763,28 @@ router.post("/enroll-qr", async (req, res) => {
     const qrCode = await qrSvc.generateDisplayQrDataUrl(enrollUrl);
 
     // Picker formats: what the target user's agency may use (Supported TAK Clients).
-    const clientVisibility = require("../services/clientVisibility.service");
     const settingsSvc = require("../services/settings.service");
     const viewer = {
       agencySuffix: accessSvc.resolveAgencySuffixFromUser(targetUser) || "",
       isGlobalAdmin: false,
     };
     const formats = [];
-    const takHost = qrSvc.getTakHost();
-    let itakQr = null; // one iTAK QR (one registration id) shared by every iTAK entry
-    let itakPayload = null; // its iTAK link (the JSON the QR holds)
-    for (const fmt of clientVisibility.enrollQrFormatsFor(settingsSvc.getSettings() || {}, viewer)) {
-      const out = { id: fmt.id, label: fmt.label, enrollUrl: "", qrCode: "" };
-      if (fmt.qr === "itak") {
-        if (!itakQr) {
-          itakPayload = qrSvc.buildItakEnrollPayload({
-            host: takHost,
-            username: canonicalUsername,
-            token: key,
-            registrationId: require("crypto").randomUUID(),
-          });
-          if (!itakPayload) continue;
-          itakQr = await qrSvc.generateDisplayQrDataUrl(itakPayload);
-        }
-        out.qrCode = itakQr;
-      } else {
-        out.enrollUrl = enrollUrl;
-        out.qrCode = qrCode;
+    // One display QR per distinct payload (every iTAK entry shares one registration id).
+    const qrByPayload = new Map([[enrollUrl, qrCode]]);
+    for (const e of require("../services/deviceLinksEmail.service").enrollFormatEntries({
+      settings: settingsSvc.getSettings() || {},
+      viewer,
+      takHost: qrSvc.getTakHost(),
+      username: canonicalUsername,
+      token: key,
+      enrollUrl,
+    })) {
+      if (!qrByPayload.has(e.qrPayload)) {
+        qrByPayload.set(e.qrPayload, await qrSvc.generateDisplayQrDataUrl(e.qrPayload));
       }
-      if (fmt.urlScheme) {
-        // Custom client with its own Open In App link: Open / Copy use that link.
-        out.enrollUrl = require("../services/customTakClients.service").buildOpenInAppUrl(fmt.urlScheme, {
-          host: takHost || "",
-          username: canonicalUsername,
-          token: key,
-        });
-      } else if (fmt.qr === "itak") {
-        // iTAK's own link (the registration payload its QR holds), not the tak:// enroll link.
-        // Copy URL copies it; iTAK has no open-in-app URL scheme, so Open In App shows disabled.
-        out.enrollUrl = itakPayload;
-        out.canOpen = false;
-      }
+      const out = { id: e.id, label: e.label, enrollUrl: e.enrollUrl, qrCode: qrByPayload.get(e.qrPayload) };
+      // iTAK: Copy URL copies its payload; it has no open-in-app URL scheme, so Open In App shows disabled.
+      if (e.canOpen === false) out.canOpen = false;
       formats.push(out);
     }
 
@@ -1914,6 +1895,73 @@ router.post("/preference-qr", async (req, res) => {
     return res.status(500).json({
       ok: false,
       error: err?.message || "Failed to generate preference QR",
+    });
+  }
+});
+
+// Email a user their enrollment and/or preferences link (admin-only, #243).
+// Body: { userId, enroll: bool, pref: bool }. The Users page bulk send calls this once per user.
+router.post("/email-links", async (req, res) => {
+  try {
+    const authUser = req.authentikUser || null;
+    const access = accessSvc.getAgencyAccess(authUser);
+    if (!authUser || (!access.isGlobalAdmin && !access.isAgencyAdmin)) {
+      return res.status(403).json({ ok: false, error: "Admin access required" });
+    }
+
+    const userId = String(req.body?.userId || req.body?.pk || "").trim();
+    if (!userId) {
+      return res.status(400).json({ ok: false, error: "Missing userId" });
+    }
+    const enroll = req.body?.enroll !== false;
+    const pref = req.body?.pref !== false;
+
+    const targetUser = await users.getUserById(userId).catch(() => null);
+    if (!targetUser || targetUser.pk == null) {
+      return res.status(404).json({ ok: false, error: "User not found" });
+    }
+    if (!access.isGlobalAdmin && !accessSvc.isUserInAllowedAgencies(authUser, targetUser)) {
+      return res.status(403).json({ ok: false, error: "You do not have access to that user." });
+    }
+
+    const sent = await require("../services/deviceLinksEmail.service").sendDeviceLinksEmail({
+      targetUser,
+      enroll,
+      pref,
+    });
+
+    // Audit (never store token/key)
+    auditSvc.logEvent({
+      actor: authUser,
+      request: { method: req.method, path: req.originalUrl || req.path, ip: req.ip },
+      action: "EMAIL_DEVICE_LINKS",
+      targetType: "user",
+      targetId: String(userId),
+      details: {
+        username: String(targetUser.username || "").trim(),
+        email: sent.to,
+        enroll: !!sent.enroll,
+        pref: !!sent.pref,
+        tokenIdentifier: sent.enroll ? sent.enroll.tokenIdentifier : null,
+        expiresAt: sent.enroll ? sent.enroll.expiresAt : null,
+        formats: sent.enroll ? sent.enroll.formats : [],
+      },
+    });
+
+    return res.json({
+      ok: true,
+      email: sent.to,
+      expiresAt: sent.enroll ? sent.enroll.expiresAt : null,
+    });
+  } catch (err) {
+    const status = Number(err?.status) || 500;
+    if (status >= 500) console.error("[users] Failed to email device links:", err?.message || err);
+    return res.status(status).json({
+      ok: false,
+      error:
+        err?.response?.status
+          ? `Authentik API error (HTTP ${err.response.status})`
+          : (err?.message || "Failed to email links"),
     });
   }
 });

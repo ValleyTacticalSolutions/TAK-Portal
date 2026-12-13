@@ -176,11 +176,14 @@ async function getOrCreateEnrollmentAppPassword(params, ttlMinutes = 15) {
   //   getOrCreateEnrollmentAppPassword({ username, userId, ttlMinutes })
   let username = params;
   let userId = null;
+  // fresh: always mint a new token with the full TTL (emailed links), never reuse one.
+  let fresh = false;
 
   if (params && typeof params === "object") {
     username = params.username;
     userId = params.userId || params.uid || null;
     if (typeof params.ttlMinutes === "number") ttlMinutes = params.ttlMinutes;
+    fresh = params.fresh === true;
   }
 
   const u = String(username || "").trim();
@@ -207,7 +210,7 @@ async function getOrCreateEnrollmentAppPassword(params, ttlMinutes = 15) {
     }
   }
 
-  const cached = await readCachedEnrollment(resolvedUserId);
+  const cached = fresh ? null : await readCachedEnrollment(resolvedUserId);
   if (cached && cached.identifier && cached.key) {
     const exp = new Date(cached.expiresAt).getTime();
     if (Number.isFinite(exp) && exp - now.getTime() > CACHE_MIN_REMAINING_MS) {
@@ -215,7 +218,7 @@ async function getOrCreateEnrollmentAppPassword(params, ttlMinutes = 15) {
     }
   }
 
-  const tokens = await listUserAppPasswordsByUserId(resolvedUserId);
+  const tokens = fresh ? [] : await listUserAppPasswordsByUserId(resolvedUserId);
 
   const candidate = tokens
     .filter((t) => {
