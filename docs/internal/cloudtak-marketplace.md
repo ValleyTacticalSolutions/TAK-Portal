@@ -8,6 +8,7 @@ Each catalog plugin takes exactly one path. The path depends only on its catalog
 
 | Catalog entry | Path | What happens |
 |---|---|---|
+| `wrap-git-pull.sh: PULL_ARGS[@]: unbound variable`, HEAD not moved | Bash 3.2 (macOS) treats an empty array as unset under `set -u`. | Expand it as `${PULL_ARGS[@]+"${PULL_ARGS[@]}"}` (done); Linux bash 4.4+ never hit it. |
 | `bundle` set, and no `routes`, `sidecars`, `composeFile` or `composeService` | **api** | The UI bundle is published through the CloudTAK admin API. No SSH. No CloudTAK rebuild. |
 | `bundle` set, and at least one of those host fields | **hybrid** | The UI bundle goes through the API. The host half (server routes, sidecars, compose) goes over SSH, only when it changed. |
 | No `bundle` | **legacy** | SSH install into the CloudTAK checkout, then one CloudTAK image rebuild. |

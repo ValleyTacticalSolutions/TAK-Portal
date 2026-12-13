@@ -4850,7 +4850,7 @@ done < "$OURS_FILE"
 
 HEAD_BEFORE="$(G rev-parse HEAD 2>/dev/null || true)"
 echo "Pulling CloudTAK"
-G pull "\${PULL_ARGS[@]}"
+G pull \${PULL_ARGS[@]+"\${PULL_ARGS[@]}"}
 HEAD_AFTER="$(G rev-parse HEAD 2>/dev/null || true)"
 echo "MARKETPLACE_PULL_HEAD \${HEAD_BEFORE:-none} \${HEAD_AFTER:-none}"
 
