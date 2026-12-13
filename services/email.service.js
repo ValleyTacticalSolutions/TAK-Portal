@@ -131,6 +131,7 @@ const EMAIL_FORM_KEYS = [
   "EMAIL_ALWAYS_CC",
   "EMAIL_SEND_COPY_TO",
   "EMAIL_FAIL_HARD",
+  "EMAIL_LINK_TTL_MINUTES",
 ];
 
 function mergeEmailFormSettings(baseSettings, bodySettings) {
@@ -144,7 +145,8 @@ function mergeEmailFormSettings(baseSettings, bodySettings) {
   return merged;
 }
 
-async function sendMail({ to, subject, text, html, cc, bcc, attachments }) {
+// skipCopies: leave out Always CC / Always BCC (mail that carries a sign-in token).
+async function sendMail({ to, subject, text, html, cc, bcc, attachments, skipCopies }) {
   if (!isEmailEnabled()) {
     return { sent: false, skipped: true };
   }
@@ -164,13 +166,13 @@ async function sendMail({ to, subject, text, html, cc, bcc, attachments }) {
   }
 
   // Always-CC list (comma-separated)
-  const alwaysCc = parseAddressList(cfg.alwaysCc);
+  const alwaysCc = skipCopies ? [] : parseAddressList(cfg.alwaysCc);
   const ccList = [...alwaysCc, ...parseAddressList(cc)];
   if (ccList.length) mail.cc = ccList.join(",");
 
   // Optional quality-of-life: always BCC a testing or audit inbox list
   const bccList = [
-    ...parseAddressList(cfg.sendCopyTo),
+    ...(skipCopies ? [] : parseAddressList(cfg.sendCopyTo)),
     ...parseAddressList(bcc),
   ];
   if (bccList.length) mail.bcc = bccList.join(",");

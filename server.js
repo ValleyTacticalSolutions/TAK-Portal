@@ -1060,6 +1060,7 @@ app.get("/users", requirePermission("page.users"), async (req, res) => {
   return res.render("users", {
     pendingUserRequestsCount,
     dataPackageAvailable: enrollmentPkg.isDataPackageAvailable(),
+    emailEnabled: emailSvc.isEmailEnabled(),
     viewerAgencySuffix,
   });
 });

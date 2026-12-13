@@ -4906,6 +4906,7 @@ module.exports = {
   // preference data / QR (Users page + setup-my-device)
   getPreferenceDataForUser,
   buildPreferenceQrForUser,
+  buildUserAccountWelcomeEmailVars,
 
   // user ops
   userExists,

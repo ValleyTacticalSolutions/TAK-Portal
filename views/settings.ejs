@@ -465,6 +465,7 @@
         "EMAIL_ALWAYS_CC",
         "EMAIL_SEND_COPY_TO",
         "EMAIL_FAIL_HARD",
+        "EMAIL_LINK_TTL_MINUTES",
         "MOU_ENABLED",
         "MOU_SEND_EMAILS",
         "MOU_DEFAULT_REMINDER_DAYS",
@@ -919,6 +920,7 @@
             <% renderField("EMAIL_ALWAYS_CC","Always CC","Optional comma-separated list."); %>
             <% renderField("EMAIL_SEND_COPY_TO","Always BCC","Optional comma-separated list."); %>
             <% renderField("EMAIL_FAIL_HARD","Fail Hard on Email Error","User actions fail when email sending fails."); %>
+            <% renderField("EMAIL_LINK_TTL_MINUTES","Emailed Link Lifetime (Minutes)","How long enrollment links emailed from the Users page work (5 to 1440).","60"); %>
           </div>
 
           <!-- Send Test Email button (uses the main form, but overrides action) -->
@@ -980,6 +982,7 @@
         "user_created_password_set.html",
         "user_created_no_password.html",
         "user_reenabled.html",
+        "device_links.html",
         "agency_username_changed.html",
         "groups_updated.html",
         "password_changed.html",
@@ -997,6 +1000,7 @@
         "user_created_password_set.html": "User Created (with Password)",
         "user_created_no_password.html": "User Created (without Password)",
         "user_reenabled.html": "User Re-Enabled (existing password)",
+        "device_links.html": "Device Setup Links",
         "agency_username_changed.html": "Agency Username Identifier Changed",
         "groups_updated.html": "Groups Updated",
         "password_changed.html": "Password Changed by Admin",

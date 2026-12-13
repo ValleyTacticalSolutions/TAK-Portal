@@ -284,6 +284,9 @@
 
   <div class="card usersExportCard">
     <div class="usersExportCardActions">
+      <% if (typeof emailEnabled !== "undefined" && emailEnabled) { %>
+      <button type="button" class="btn" id="bulkEmailLinksBtn">Email Device Links</button>
+      <% } %>
       <button type="button" class="btn" id="exportUsersCsvBtn">Export Users CSV</button>
     </div>
   </div>
@@ -515,6 +518,9 @@
         <div class="row userQrPairActions">
           <button class="btn success btnOpenInApp" type="button" id="userQrOpenBtn" disabled>Open In App</button>
           <button class="btn" type="button" id="userQrCopyBtn" disabled>Copy URL</button>
+          <% if (typeof emailEnabled !== "undefined" && emailEnabled) { %>
+          <button class="btn userQrEmailBtn" type="button" id="userQrEmailBtn" disabled>Email To User</button>
+          <% } %>
           <% if (typeof dataPackageAvailable !== "undefined" && dataPackageAvailable) { %>
           <button class="btn success" type="button" id="userQrDataPackageBtn" disabled>Download Data Package</button>
           <% } %>
@@ -543,6 +549,9 @@
         <div class="row userQrPairActions">
           <button class="btn success btnOpenInApp" type="button" id="userPrefQrOpenBtn" disabled>Open In App</button>
           <button class="btn" type="button" id="userPrefQrCopyBtn" disabled>Copy URL</button>
+          <% if (typeof emailEnabled !== "undefined" && emailEnabled) { %>
+          <button class="btn userQrEmailBtn" type="button" id="userPrefQrEmailBtn" disabled>Email To User</button>
+          <% } %>
         </div>
       </div>
       <div class="userQrDetailsSection">
@@ -554,6 +563,30 @@
   </div>
 </div>
 
+
+<% if (typeof emailEnabled !== "undefined" && emailEnabled) { %>
+<!-- Bulk email device links (#243): each user in the current search gets their own links -->
+<div class="modalOverlay" id="bulkEmailLinksOverlay" style="display:none;">
+  <div class="modal bulkEmailLinksModal" role="dialog" aria-modal="true" aria-labelledby="bulkEmailLinksTitle">
+    <div class="modalHeader">
+      <h2 id="bulkEmailLinksTitle" style="margin:0;">Email Device Links</h2>
+      <button class="btn" id="bulkEmailLinksCloseBtn" type="button">Close</button>
+    </div>
+    <div class="modalBody">
+      <div id="bulkEmailLinksCount" class="bulkEmailLinksCount">Finding users...</div>
+      <div class="bulkEmailLinksPicks">
+        <label class="bulkEmailLinksPick"><input type="checkbox" id="bulkEmailLinksEnroll" checked /> Enrollment Link</label>
+        <label class="bulkEmailLinksPick"><input type="checkbox" id="bulkEmailLinksPref" checked /> Preferences Link</label>
+      </div>
+      <div class="row bulkEmailLinksActions">
+        <button class="btn success" type="button" id="bulkEmailLinksSendBtn" disabled>Send</button>
+      </div>
+      <div id="bulkEmailLinksMsg" class="msg"></div>
+      <ul id="bulkEmailLinksErrors" class="bulkEmailLinksErrors"></ul>
+    </div>
+  </div>
+</div>
+<% } %>
 
 <script src="/managed-agencies-picker.js"></script>
 <script>
@@ -1823,6 +1856,52 @@ const userPrefQrTitle = document.getElementById("userPrefQrTitle");
 let userQrCountdownTimer = null;
 let userEnrollQrCurrent = null;
 let userPrefQrCurrent = null;
+const userQrEmailBtn = document.getElementById("userQrEmailBtn");
+const userPrefQrEmailBtn = document.getElementById("userPrefQrEmailBtn");
+let userQrEmailTarget = null; // { userId, email } of the user whose QR modal is open
+
+// Email a user their enrollment and/or preferences link (#243). Throws with the server's message.
+async function postUserEmailLinks(userId, links) {
+  const res = await fetch("/api/users/email-links", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId, enroll: !!links.enroll, pref: !!links.pref }),
+  });
+  let data = {};
+  try { data = await res.json(); } catch { data = {}; }
+  if (!res.ok || !data || !data.ok) {
+    throw new Error((data && (data.error || data.message)) || "Failed to send email");
+  }
+  return data;
+}
+
+function resetUserQrEmailBtn(btn) {
+  if (!btn) return;
+  const hasEmail = !!(userQrEmailTarget && userQrEmailTarget.email);
+  btn.textContent = "Email To User";
+  btn.disabled = !hasEmail;
+  btn.title = hasEmail ? `Send to ${userQrEmailTarget.email}` : "No Email On File";
+}
+
+async function emailUserLinkFromModal(btn, msgEl, links) {
+  const target = userQrEmailTarget;
+  if (!btn || !target || !target.email) return;
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+  try {
+    const out = await postUserEmailLinks(target.userId, links);
+    btn.textContent = "Sent";
+    setMsgEl(msgEl, `Emailed to ${out.email || target.email}.`, true);
+  } catch (err) {
+    resetUserQrEmailBtn(btn);
+    setMsgEl(msgEl, err?.message || String(err), false);
+  }
+}
+
+if (userQrEmailBtn) userQrEmailBtn.addEventListener("click", () =>
+  emailUserLinkFromModal(userQrEmailBtn, userEnrollQrMsg, { enroll: true }));
+if (userPrefQrEmailBtn) userPrefQrEmailBtn.addEventListener("click", () =>
+  emailUserLinkFromModal(userPrefQrEmailBtn, userPrefQrMsg, { pref: true }));
 
 function setUserEnrollQrModalTitle(name, username) {
   if (userEnrollQrTitle) {
@@ -2115,9 +2194,11 @@ tbody.addEventListener("click", async (e) => {
   const userId = (enrollBtn || prefBtn).dataset.pk || (enrollBtn || prefBtn).dataset.userId || "";
   const username = (enrollBtn || prefBtn).dataset.username || "";
   const displayName = (enrollBtn || prefBtn).dataset.name || "";
+  userQrEmailTarget = { userId, email: String((enrollBtn || prefBtn).dataset.email || "").trim() };
 
   if (enrollBtn) {
     resetUserEnrollQrModal();
+    resetUserQrEmailBtn(userQrEmailBtn);
     setUserEnrollQrModalTitle(displayName, username);
     setMsgEl(userEnrollQrMsg, "Generating enrollment QR...", true);
     openUserEnrollQrModal();
@@ -2131,6 +2212,7 @@ tbody.addEventListener("click", async (e) => {
   }
 
   resetUserPrefQrModal();
+  resetUserQrEmailBtn(userPrefQrEmailBtn);
   setUserPrefQrModalTitle(displayName, username);
   setMsgEl(userPrefQrMsg, "Generating preferences QR...", true);
   openUserPrefQrModal();
@@ -2358,10 +2440,10 @@ function renderResults(users){
               ${u.is_active ? `
                 <button class="btn success userEnrollQrBtn" type="button"
                   data-pk="${pk}" data-username="${escapeHtml(u.username)}"
-                  data-name="${escapeHtml(String(u.name || "").trim())}">Enroll<span class="userBtnQrWord"> QR</span></button>
+                  data-email="${email}" data-name="${escapeHtml(String(u.name || "").trim())}">Enroll<span class="userBtnQrWord"> QR</span></button>
                 <button class="btn btn-access userPrefQrBtn" type="button"
                   data-pk="${pk}" data-username="${escapeHtml(u.username)}"
-                  data-name="${escapeHtml(String(u.name || "").trim())}">Pref<span class="userBtnQrWord"> QR</span></button>
+                  data-email="${email}" data-name="${escapeHtml(String(u.name || "").trim())}">Pref<span class="userBtnQrWord"> QR</span></button>
               ` : `
                 <span class="btn success userEnrollQrBtn userQrSlot" aria-hidden="true">Enroll<span class="userBtnQrWord"> QR</span></span>
                 <span class="btn btn-access userPrefQrBtn userQrSlot" aria-hidden="true">Pref<span class="userBtnQrWord"> QR</span></span>
@@ -4280,16 +4362,9 @@ async function applyTemplateSelection({ silentSuccess = false } = {}) {
 
 if (applyChangesBtn) applyChangesBtn.addEventListener("click", applyEditChanges);
 
-  async function loadAllUsers(){
-    if (usersSearchAbort) {
-      usersSearchAbort.abort();
-    }
-    usersSearchAbort = new AbortController();
-    const { signal } = usersSearchAbort;
-    const myRequestId = ++usersSearchRequestId;
-
-    setMsgEl(msg, "Loading users...", true);
-
+// The Users search filters (agency, template, search text, sort) as /api/users/search params.
+// Shared by the table and the bulk Email Device Links send.
+function currentUserSearchParams() {
   const params = new URLSearchParams({
     page: String(currentPage),
     pageSize: String(PAGE_SIZE),
@@ -4319,6 +4394,21 @@ if (applyChangesBtn) applyChangesBtn.addEventListener("click", applyEditChanges)
 
   const qVal = String(currentSearch || "").trim();
   if (qVal) params.set("q", qVal);
+  return params;
+}
+
+  async function loadAllUsers(){
+    if (usersSearchAbort) {
+      usersSearchAbort.abort();
+    }
+    usersSearchAbort = new AbortController();
+    const { signal } = usersSearchAbort;
+    const myRequestId = ++usersSearchRequestId;
+
+    setMsgEl(msg, "Loading users...", true);
+
+  const params = currentUserSearchParams();
+  const qVal = String(currentSearch || "").trim();
 
   let res;
   let out;
@@ -4414,6 +4504,140 @@ if (exportUsersCsvBtn) {
     }
   });
 }
+
+// -------------------- Bulk Email Device Links (#243) --------------------
+// Each active user with an email in the current search (agency / template / text filters,
+// all pages) gets their own enrollment and/or preferences link. One request per user.
+const bulkEmailLinksBtn = document.getElementById("bulkEmailLinksBtn");
+const bulkEmailLinksOverlay = document.getElementById("bulkEmailLinksOverlay");
+const bulkEmailLinksCloseBtn = document.getElementById("bulkEmailLinksCloseBtn");
+const bulkEmailLinksSendBtn = document.getElementById("bulkEmailLinksSendBtn");
+const bulkEmailLinksCount = document.getElementById("bulkEmailLinksCount");
+const bulkEmailLinksEnroll = document.getElementById("bulkEmailLinksEnroll");
+const bulkEmailLinksPref = document.getElementById("bulkEmailLinksPref");
+const bulkEmailLinksMsg = document.getElementById("bulkEmailLinksMsg");
+const bulkEmailLinksErrors = document.getElementById("bulkEmailLinksErrors");
+const BULK_EMAIL_CONCURRENCY = 3;
+let bulkEmailTargets = [];
+let bulkEmailRunId = 0; // bumped on close so a running send stops
+let bulkEmailRunning = false;
+
+async function collectBulkEmailTargets() {
+  const params = currentUserSearchParams();
+  params.set("pageSize", "100");
+  const targets = [];
+  let skipped = 0;
+  for (let page = 1; page <= 100; page++) {
+    params.set("page", String(page));
+    const res = await fetch(`/api/users/search?${params.toString()}`);
+    let data = {};
+    try { data = await res.json(); } catch { data = {}; }
+    if (!res.ok) throw new Error(data.error || "Failed to load users");
+    for (const u of Array.isArray(data.users) ? data.users : []) {
+      if (u && u.is_active && String(u.email || "").trim() && !userActionsLocked(u.username)) {
+        targets.push({ pk: u.pk, username: u.username });
+      } else {
+        skipped++;
+      }
+    }
+    if (!data.hasNext) break;
+  }
+  return { targets, skipped };
+}
+
+function refreshBulkEmailSendState() {
+  if (!bulkEmailLinksSendBtn) return;
+  const picked = !!(bulkEmailLinksEnroll?.checked || bulkEmailLinksPref?.checked);
+  bulkEmailLinksSendBtn.disabled = bulkEmailRunning || !picked || !bulkEmailTargets.length;
+}
+
+function closeBulkEmailLinksModal() {
+  if (!bulkEmailLinksOverlay) return;
+  bulkEmailRunId++;
+  bulkEmailRunning = false;
+  bulkEmailLinksOverlay.style.display = "none";
+  document.body.classList.remove("noScroll");
+}
+
+async function openBulkEmailLinksModal() {
+  if (!bulkEmailLinksOverlay) return;
+  const runId = ++bulkEmailRunId;
+  bulkEmailTargets = [];
+  bulkEmailRunning = false;
+  if (bulkEmailLinksErrors) bulkEmailLinksErrors.innerHTML = "";
+  setMsgEl(bulkEmailLinksMsg, "", true);
+  if (bulkEmailLinksCount) bulkEmailLinksCount.textContent = "Finding users...";
+  refreshBulkEmailSendState();
+  bulkEmailLinksOverlay.style.display = "flex";
+  document.body.classList.add("noScroll");
+  try {
+    const { targets, skipped } = await collectBulkEmailTargets();
+    if (runId !== bulkEmailRunId) return;
+    bulkEmailTargets = targets;
+    if (bulkEmailLinksCount) {
+      bulkEmailLinksCount.textContent =
+        `${targets.length} user(s) in the current search will get an email.` +
+        (skipped ? ` ${skipped} skipped (disabled or no email).` : "");
+    }
+  } catch (err) {
+    if (runId !== bulkEmailRunId) return;
+    if (bulkEmailLinksCount) bulkEmailLinksCount.textContent = "";
+    setMsgEl(bulkEmailLinksMsg, err?.message || String(err), false);
+  }
+  refreshBulkEmailSendState();
+}
+
+async function sendBulkEmailLinks() {
+  const links = { enroll: !!bulkEmailLinksEnroll?.checked, pref: !!bulkEmailLinksPref?.checked };
+  if (!links.enroll && !links.pref) return;
+  const runId = bulkEmailRunId;
+  const queue = bulkEmailTargets.slice();
+  const total = queue.length;
+  let sent = 0;
+  let failed = 0;
+  bulkEmailRunning = true;
+  refreshBulkEmailSendState();
+  if (bulkEmailLinksErrors) bulkEmailLinksErrors.innerHTML = "";
+  const progress = () => setMsgEl(bulkEmailLinksMsg, `Sending... ${sent + failed} of ${total}`, true);
+  progress();
+  async function worker() {
+    while (queue.length && runId === bulkEmailRunId) {
+      const t = queue.shift();
+      try {
+        await postUserEmailLinks(t.pk, links);
+        sent++;
+      } catch (err) {
+        failed++;
+        if (bulkEmailLinksErrors && runId === bulkEmailRunId) {
+          const li = document.createElement("li");
+          li.textContent = `${t.username}: ${err?.message || String(err)}`;
+          bulkEmailLinksErrors.appendChild(li);
+        }
+      }
+      if (runId === bulkEmailRunId) progress();
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(BULK_EMAIL_CONCURRENCY, total) }, worker));
+  if (runId !== bulkEmailRunId) return;
+  bulkEmailRunning = false;
+  setMsgEl(bulkEmailLinksMsg, `Sent ${sent} of ${total}.` + (failed ? ` ${failed} failed.` : ""), !failed);
+  refreshBulkEmailSendState();
+}
+
+if (bulkEmailLinksBtn) bulkEmailLinksBtn.addEventListener("click", openBulkEmailLinksModal);
+if (bulkEmailLinksCloseBtn) bulkEmailLinksCloseBtn.addEventListener("click", closeBulkEmailLinksModal);
+if (bulkEmailLinksOverlay) bulkEmailLinksOverlay.addEventListener("click", (e) => {
+  if (e.target === bulkEmailLinksOverlay && !bulkEmailRunning) closeBulkEmailLinksModal();
+});
+if (bulkEmailLinksSendBtn) bulkEmailLinksSendBtn.addEventListener("click", sendBulkEmailLinks);
+[bulkEmailLinksEnroll, bulkEmailLinksPref].forEach((cb) => {
+  if (cb) cb.addEventListener("change", refreshBulkEmailSendState);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && bulkEmailLinksOverlay && bulkEmailLinksOverlay.style.display !== "none" && !bulkEmailRunning) {
+    closeBulkEmailLinksModal();
+  }
+});
 
 (async () => {
   try {
@@ -5542,6 +5766,61 @@ tr.row-disabled td {
 .usersExportCardActions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .usersExportCardActions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+.bulkEmailLinksModal {
+  max-width: 480px;
+}
+
+.bulkEmailLinksCount {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.bulkEmailLinksPicks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-bottom: 14px;
+}
+
+.bulkEmailLinksPick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.bulkEmailLinksActions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .bulkEmailLinksActions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+.bulkEmailLinksErrors {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  max-height: 200px;
+  overflow-y: auto;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.bulkEmailLinksErrors:empty {
+  display: none;
 }
 
 /* Pagination controls */
@@ -5641,7 +5920,8 @@ tr.row-disabled td {
   padding-right: 10px;
 }
 
-.userQrPairActions .btn#userQrDataPackageBtn {
+.userQrPairActions .btn#userQrDataPackageBtn,
+.userQrPairActions .btn.userQrEmailBtn {
   flex: 1 1 100%;
 }
 
