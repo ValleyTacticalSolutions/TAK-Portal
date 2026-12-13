@@ -446,13 +446,26 @@ router.get("/missions/:missionName", async (req, res) => {
   }
 });
 
+// Create form preview: the name a new mission will be saved as (#277).
+router.post("/mission-name-preview", (req, res) => {
+  const groups = missionGroupsFromBody(req.body);
+  const out = dataSyncAccess.buildMissionCreateName(req.body?.name, groups);
+  return res.json(out);
+});
+
 router.put("/missions/:missionName", async (req, res) => {
   try {
     const prepared = await prepareMissionWrite(req, res);
     if (!prepared.ok) return;
     const body = prepared.body;
-    const missionName = req.params.missionName;
     const intent = auditIntentFromRequest(req);
+    let missionName = req.params.missionName;
+    // New missions get the agency short name in front (#277); the 409 below checks the final name.
+    if (intent === "create") {
+      missionName = dataSyncAccess.buildMissionCreateName(missionName, body.groups).name;
+      body.name = missionName;
+      res.set("X-Portal-Mission-Name", encodeURIComponent(missionName));
+    }
     const existedBefore = await missionExistsStrict(missionName);
     // Create must not overwrite an existing mission (TAK names are case-insensitive).
     // Without this gate, PUT + allowGroupChange reassigns the existing mission's groups.
