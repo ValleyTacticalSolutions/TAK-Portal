@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.10 - IN PROGRESS
 🎉 `New Feature` - Admin-set video stream QR for the ICU ATAK plugin (#251)<br>
+✨ `Enhancement` - Updated email logic<br>
 ✨ `Enhancement` - Updated users logic<br>
 ✨ `Enhancement` - Updated email logic<br>
 ✨ `Enhancement` - Updated button scaling<br>
