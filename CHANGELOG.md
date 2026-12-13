@@ -13,16 +13,10 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.10 - IN PROGRESS
 🎉 `New Feature` - Admin-set video stream QR for the ICU ATAK plugin (#251)<br>
-✨ `Enhancement` - Updated email logic<br>
-✨ `Enhancement` - Updated users logic<br>
-✨ `Enhancement` - Updated email logic<br>
-✨ `Enhancement` - Updated button scaling<br>
-✨ `Enhancement` - Updated video streaming<br>
 ✨ `Enhancement` - Marketplace Update CloudTAK button keeps plugin changes across updates (#273)<br>
 ✨ `Enhancement` - Blue notice banners now follow your chosen accent color<br>
 ✨ `Enhancement` - Settings button to remove the uploaded portal logo<br>
 ✨ `Enhancement` - Email enrollment and preference links to users from Users page (#243)<br>
-🐛 `Bug Fix` - Fix wrap-git-pull.sh empty PULL_ARGS expansion on macOS bash 3.2<br>
 🐛 `Bug Fix` - Marketplace CloudTAK rebuild retries the data.zip download (#275)<br>
 
 ### v2.1.9 - 12/11/26
