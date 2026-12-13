@@ -311,7 +311,7 @@ function unwrapMission(payload) {
  * Only when the agency groups among them belong to exactly one agency;
  * mutual aid and other non-agency channels are ignored. Otherwise "".
  */
-function missionAgencyPrefixForGroups(groups, agencies) {
+function channelAgencyPrefixes(groups, agencies) {
   const list = Array.isArray(agencies) ? agencies : agenciesSvc.load();
   const seen = new Map();
   for (const raw of Array.isArray(groups) ? groups : []) {
@@ -322,17 +322,43 @@ function missionAgencyPrefixForGroups(groups, agencies) {
     if (!agency || !prefix) continue;
     seen.set(prefix.toUpperCase(), prefix);
   }
-  return seen.size === 1 ? Array.from(seen.values())[0] : "";
+  return Array.from(seen.values());
+}
+
+function missionAgencyPrefixForGroups(groups, agencies) {
+  const prefixes = channelAgencyPrefixes(groups, agencies);
+  return prefixes.length === 1 ? prefixes[0] : "";
+}
+
+/**
+ * groupPrefix of the one agency a non-global admin manages, else "".
+ * Used when a new mission's channels name no agency (e.g. only a delegated MA channel).
+ */
+function callerAgencyPrefix(authUser, agencies) {
+  if (!authUser || authUser.isGlobalAdmin) return "";
+  const suffixes = Array.from(new Set(accessSvc.getUserManagedAgencySuffixes(authUser)));
+  if (suffixes.length !== 1) return "";
+  const list = Array.isArray(agencies) ? agencies : agenciesSvc.load();
+  const agency = agenciesSvc.findAgencyBySuffix(suffixes[0], list);
+  return agenciesSvc.normalizeGroupPrefix(agency?.groupPrefix) || "";
 }
 
 /**
  * Final name for a new mission: "<groupPrefix> <name>" when the channels belong to
- * one agency, unless the typed name already starts with that prefix.
+ * one agency, unless the typed name already starts with that prefix. When the
+ * channels name no agency (only mutual aid channels, e.g. one delegated to the
+ * caller), the caller's own agency prefix is used if they manage exactly one.
  * @returns {{ name: string, prefix: string }}
  */
-function buildMissionCreateName(name, groups, agencies) {
+function buildMissionCreateName(name, groups, agencies, authUser) {
   const typed = String(name || "").trim();
-  const prefix = missionAgencyPrefixForGroups(groups, agencies);
+  const channelPrefixes = channelAgencyPrefixes(groups, agencies);
+  const prefix =
+    channelPrefixes.length === 1
+      ? channelPrefixes[0]
+      : channelPrefixes.length === 0
+        ? callerAgencyPrefix(authUser, agencies)
+        : "";
   if (!typed || !prefix) return { name: typed, prefix };
   const upper = typed.toUpperCase();
   const p = prefix.toUpperCase();
