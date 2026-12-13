@@ -2,27 +2,16 @@
 
 /**
  * Email a user their device links from the Users page (#243):
- *   - Enrollment link: a fresh enrollment token, one entry per client format the
+ *   - Enrollment link: an enrollment token, one entry per client format the
  *     user's home agency may use (same list as the Users page Enroll QR picker).
  *   - Preferences link: the ATAK / TAK Aware device preferences link.
  *
  * Each link is sent with its QR code inline (cid image) so it can be opened on the
- * phone or scanned from another screen. The token lifetime is EMAIL_LINK_TTL_MINUTES.
+ * phone or scanned from another screen. The token is the same one the Enroll QR modal uses.
  * Always CC / Always BCC are left out because the mail carries a sign-in token.
  */
 
 const crypto = require("crypto");
-const { getInt } = require("./env");
-
-const DEFAULT_TTL_MINUTES = 60;
-const MIN_TTL_MINUTES = 5;
-const MAX_TTL_MINUTES = 1440;
-
-function getEmailLinkTtlMinutes() {
-  const n = getInt("EMAIL_LINK_TTL_MINUTES", DEFAULT_TTL_MINUTES);
-  if (!Number.isFinite(n) || n <= 0) return DEFAULT_TTL_MINUTES;
-  return Math.min(MAX_TTL_MINUTES, Math.max(MIN_TTL_MINUTES, Math.round(n)));
-}
 
 function httpError(status, message) {
   const err = new Error(message);
@@ -166,12 +155,10 @@ async function sendDeviceLinksEmail({ targetUser, enroll = true, pref = true } =
     if (!qrSvc.getTakUrl()) {
       throw httpError(400, "TAK_URL is not configured. Set it in Settings (TAK URL).");
     }
-    const ttlMinutes = getEmailLinkTtlMinutes();
+    // Same call as the Enroll QR modal (/enroll-qr), so the token lifetime and reuse match it.
     const { identifier, key, expiresAt } = await tokensSvc.getOrCreateEnrollmentAppPassword({
       username,
       userId: String(targetUser.pk),
-      ttlMinutes,
-      fresh: true,
     });
     const enrollUrl = qrSvc.buildEnrollUrl({ username, token: key });
     let entries = enrollFormatEntries({
@@ -203,7 +190,6 @@ async function sendDeviceLinksEmail({ targetUser, enroll = true, pref = true } =
     result.enroll = {
       tokenIdentifier: identifier,
       expiresAt,
-      ttlMinutes,
       formats: entries.map((e) => e.id),
     };
   }
@@ -270,8 +256,6 @@ async function sendDeviceLinksEmail({ targetUser, enroll = true, pref = true } =
 }
 
 module.exports = {
-  DEFAULT_TTL_MINUTES,
-  getEmailLinkTtlMinutes,
   enrollFormatEntries,
   formatExpiry,
   sendDeviceLinksEmail,
