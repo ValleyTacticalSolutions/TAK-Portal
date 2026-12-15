@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
+### v2.1.11 - IN PROGRESS
+
 ### v2.1.10 - 12/15/26
 🎉 `New Feature` - Admin-set video stream QR for the ICU ATAK plugin (#251)<br>
 ✨ `Enhancement` - Data packages: replace the TAK row to change groups or title (#285)<br>
