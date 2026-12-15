@@ -254,12 +254,6 @@
     column-gap: 14px;
     column-count: 4;
   }
-  .data-packages-channel-item {
-    line-height: 1.35;
-  }
-  .data-packages-channel-item + .data-packages-channel-item {
-    margin-top: 2px;
-  }
   #packageModal.modalOverlay {
     align-items: flex-start;
     justify-content: center;
@@ -670,12 +664,8 @@
   function formatChannelsCellHtml(channelNames) {
     var names = Array.isArray(channelNames) ? channelNames : [];
     if (!names.length) return "<span class=\"muted\">—</span>";
-    if (names.length === 1) return esc(names[0]);
-    return names
-      .map(function (n) {
-        return '<div class="data-packages-channel-item">' + esc(n) + "</div>";
-      })
-      .join("");
+    var label = names.length === 1 ? "1 Channel" : names.length + " Channels";
+    return '<span title="' + esc(names.join(", ")) + '">' + label + "</span>";
   }
 
   function canonicalGroupKey(name) {

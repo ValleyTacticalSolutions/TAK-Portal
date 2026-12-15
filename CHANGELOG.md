@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Blue notice banners now follow your chosen accent color<br>
 ✨ `Enhancement` - Settings button to remove the uploaded portal logo<br>
 ✨ `Enhancement` - Email enrollment and preference links to users from Users page (#243)<br>
+✨ `Enhancement` - Data Packages and Data Sync show channel counts<br>
 🐛 `Bug Fix` - Marketplace CloudTAK rebuild retries the data.zip download (#275)<br>
 🐛 `Bug Fix` - Marketplace keeps Update when a restart cuts off the rebuild (#286)<br>
 🐛 `Bug Fix` - Data package group and title edits save on TAK Server 5.8 (#285)<br>

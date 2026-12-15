@@ -232,12 +232,6 @@
     color: var(--muted);
     font-weight: normal;
   }
-  .data-sync-channel-item {
-    line-height: 1.35;
-  }
-  .data-sync-channel-item + .data-sync-channel-item {
-    margin-top: 2px;
-  }
   .data-sync-patched-text {
     font-size: 11px;
     margin-top: 2px;
@@ -960,12 +954,8 @@
   function formatChannelsCellHtml(channelNames) {
     var names = Array.isArray(channelNames) ? channelNames : [];
     if (!names.length) return "";
-    if (names.length === 1) return esc(names[0]);
-    return names
-      .map(function (n) {
-        return '<div class="data-sync-channel-item">' + esc(n) + "</div>";
-      })
-      .join("");
+    var label = names.length === 1 ? "1 Channel" : names.length + " Channels";
+    return '<span title="' + esc(names.join(", ")) + '">' + label + "</span>";
   }
 
   function missionSingleGroupName(mission) {
