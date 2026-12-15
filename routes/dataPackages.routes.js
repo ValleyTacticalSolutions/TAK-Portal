@@ -272,9 +272,8 @@ router.post("/packages/upload", upload.single("file"), async (req, res) => {
 
     const computedHash = crypto.createHash("sha256").update(file.buffer).digest("hex");
     const hash = dataPackagesSvc.extractUploadHash(out, computedHash);
-    // Filename/Groups are applied on missionupload. Name/expiration metadata is best-effort.
+    // Name and Groups are applied on missionupload. Expiration is best-effort.
     const metaPatch = {};
-    if (title) metaPatch.title = title;
     if (expirationMs != null) metaPatch.expiration = expirationMs;
     let metadataApplied = false;
     let metadataApplyError;
@@ -404,6 +403,7 @@ router.put("/packages/:hash/metadata", async (req, res) => {
       keywords: body.keywords,
       groups,
       title: title || undefined,
+      priorName: fileNameHint,
       installOnEnrollment: body.installOnEnrollment,
       installOnConnection: body.installOnConnection,
     };

@@ -406,15 +406,28 @@ async function restoreDeletedSiblingPackage(buffer, record) {
   const hash =
     extractUploadHash(uploadOut) ||
     crypto.createHash("sha256").update(buffer).digest("hex");
-  const metaPatch = { title };
+  // Name and groups were set by the upload. Tool and expiration are the only
+  // other per-row fields TAK lets us set afterwards; both are best-effort.
+  const client = buildTakOriginAxios({ timeout: 60000 });
+  if (tool && tool !== "public") {
+    try {
+      await putMetadataString(client, hash, "tool", tool);
+    } catch (_) {
+      /* best-effort tool after restore */
+    }
+  }
   const expirationMs = parseExpirationMillis(
     record.expiration != null ? record.expiration : record.Expiration
   );
-  if (expirationMs != null) metaPatch.expiration = expirationMs;
-  try {
-    await updateDataPackageMetadata(hash, metaPatch);
-  } catch (_) {
-    /* best-effort metadata after restore */
+  if (expirationMs != null) {
+    try {
+      await client.put(`/Marti/api/sync/metadata/${encodeURIComponent(hash)}/expiration`, null, {
+        params: { expiration: expirationMs },
+        headers: { Accept: "application/json" },
+      });
+    } catch (_) {
+      /* best-effort expiration after restore */
+    }
   }
   return { hash, title, groups };
 }
@@ -638,9 +651,9 @@ function buildMissionUploadParams({
 }
 
 /**
- * PUT string metadata fields (name/filename/tool/groups) as the raw string.
- * Marti MetadataApi reads the body as-is; TAK 5.8 validates it with ESAPI and
- * rejects a JSON-quoted value (`"Group A"`) with HTTP 500 (#285).
+ * PUT string metadata fields (tool, MIMEType) as the raw string.
+ * Marti MetadataApi reads the body as-is and ESAPI-validates it, so a
+ * JSON-quoted value (`"public"`) is rejected (#285).
  */
 function metadataStringPutConfig() {
   return {
@@ -657,11 +670,12 @@ function metadataJsonStringPutConfig() {
   };
 }
 
+// Marti `PUT /sync/metadata/{hash}/{field}` only accepts Tool and MIMEType;
+// every other field (groups, name, filename) gets HTTP 400 on every TAK build.
+// Groups and name change by replacing the entry (replaceDataPackageEntry).
 const METADATA_STRING_FIELDS = Object.freeze({
-  name: "name",
-  filename: "filename",
   tool: "tool",
-  groups: "groups",
+  mimetype: "MIMEType",
 });
 
 /**
@@ -675,7 +689,7 @@ async function putMetadataString(client, hash, field, value) {
   if (!/^[A-Fa-f0-9]{8,128}$/.test(safeHash)) {
     throw new Error("Invalid data package hash.");
   }
-  const safeField = METADATA_STRING_FIELDS[field];
+  const safeField = METADATA_STRING_FIELDS[String(field || "").toLowerCase()];
   if (!safeField) {
     throw new Error("Invalid metadata field.");
   }
@@ -912,6 +926,93 @@ async function getDataPackageMetadata(hash, options = {}) {
   return out;
 }
 
+function groupSetsEqual(a, b) {
+  const left = new Set(normalizeGroupsList(a));
+  const right = new Set(normalizeGroupsList(b));
+  if (left.size !== right.size) return false;
+  for (const g of left) if (!right.has(g)) return false;
+  return true;
+}
+
+function sameTitle(current, wanted) {
+  return packageNamesEqual(current, wanted) || packageNamesEqual(current, safeFilename(wanted, ""));
+}
+
+/**
+ * Change a package's name and/or groups. TAK has no API to edit those on an
+ * existing row (metadata PUT answers 400), and missionupload refuses a second
+ * row with the same name and content (403). So: download the bytes, delete the
+ * hash (removes every row sharing it), re-upload the edited row, then re-upload
+ * any twin rows unchanged. If the edited upload fails, the original row is put
+ * back before the error is thrown. Nothing happens when name and groups match.
+ */
+async function replaceDataPackageEntry(hash, { priorName, title, groups } = {}) {
+  const h = String(hash || "").trim();
+  const listed = await listDataPackages({});
+  const plan = planContentAddressedDelete(listed.items || [], {
+    hash: h,
+    name: String(priorName || "").trim(),
+  });
+  const target = plan.target;
+  if (!target) {
+    const e = new Error("Data package not found for that hash and name.");
+    e.code = "NOT_FOUND";
+    throw e;
+  }
+  const currentTitle = packageRecordTitle(target);
+  const currentGroups = normalizeGroupsList(target.groups || target.Groups);
+  const nextTitle = String(title || "").trim() || currentTitle;
+  const nextGroups = groups != null ? normalizeGroupsList(groups) : currentGroups;
+  if (sameTitle(currentTitle, nextTitle) && groupSetsEqual(currentGroups, nextGroups)) {
+    return { replaced: false, title: currentTitle, groups: currentGroups };
+  }
+
+  const twins = (plan.twins || []).filter((row) => row !== target);
+  const buffer = await downloadDataPackageBuffer(h, { maxBytes: 512 * 1024 * 1024 });
+  dbg("metadata replace", { hash: h, from: currentTitle, to: nextTitle, twins: twins.length });
+  await deleteDataPackageByHash(h);
+
+  const edited = { ...target, filename: nextTitle, name: nextTitle, title: nextTitle, groups: nextGroups };
+  let out;
+  try {
+    out = await restoreDeletedSiblingPackage(buffer, edited);
+  } catch (err) {
+    try {
+      await restoreDeletedSiblingPackage(buffer, target);
+    } catch (restoreErr) {
+      dbg("metadata replace: restoring original failed", restoreErr?.message || restoreErr);
+    }
+    for (const twin of twins) {
+      try {
+        await restoreDeletedSiblingPackage(buffer, twin);
+      } catch (_) {
+        /* reported via the thrown error below */
+      }
+    }
+    throw err;
+  }
+
+  const restoreErrors = [];
+  for (const twin of twins) {
+    try {
+      await restoreDeletedSiblingPackage(buffer, twin);
+    } catch (err) {
+      restoreErrors.push({ name: packageRecordTitle(twin), error: err?.message || String(err) });
+    }
+  }
+  if (restoreErrors.length) {
+    const e = new Error(
+      "Saved package, but failed to restore " +
+        restoreErrors.length +
+        " other package(s) that shared the same file content."
+    );
+    e.code = "SIBLING_RESTORE_FAILED";
+    e.details = { restoreErrors };
+    throw e;
+  }
+  return { replaced: true, title: out.title, groups: out.groups };
+}
+
 async function updateDataPackageMetadata(hash, patch = {}) {
   await assertTakAvailable();
   const h = String(hash || "").trim();
@@ -923,6 +1024,24 @@ async function updateDataPackageMetadata(hash, patch = {}) {
   const client = buildTakOriginAxios({ timeout: 60000 });
   const out = { ok: true };
   dbg("metadata update start", { hash: h, patchKeys: Object.keys(patch || {}) });
+
+  // Name and groups first: a replace re-uploads the row, and the tool,
+  // keywords and expiration PUTs below then apply to the new row.
+  const title = String(patch.title || patch.name || patch.filename || "").trim();
+  if (title || patch.groups != null) {
+    const replaced = await replaceDataPackageEntry(h, {
+      priorName: patch.priorName,
+      title,
+      groups: patch.groups != null ? normalizeGroupsList(patch.groups) : undefined,
+    });
+    out.replaced = replaced.replaced;
+    if (patch.groups != null) out.groups = replaced.groups;
+    if (title) {
+      out.title = replaced.title;
+      out.name = replaced.title;
+      out.filename = replaced.title;
+    }
+  }
 
   if (patch.tool != null) {
     const tool = String(patch.tool || "").trim();
@@ -936,29 +1055,6 @@ async function updateDataPackageMetadata(hash, patch = {}) {
       headers: { "Content-Type": "application/json", Accept: "application/json" },
     });
     out.keywords = keywords;
-  }
-
-  if (patch.groups != null) {
-    const groups = normalizeGroupsList(patch.groups);
-    // Raw comma-separated string body (same as name/tool). Groups are
-    // preferably set at upload via missionupload `Groups` query params; this
-    // path is for edit/retry and the group-rename repair job.
-    await putMetadataString(client, h, "groups", groupsMetadataValue(groups));
-    out.groups = groups;
-  }
-
-  const title = String(patch.title || patch.name || patch.filename || "").trim();
-  if (title) {
-    // Resource exposes both name and filename; set both for TAK UI consistency.
-    await putMetadataString(client, h, "name", title);
-    try {
-      await putMetadataString(client, h, "filename", title);
-    } catch (_) {
-      /* some TAK builds only accept name */
-    }
-    out.title = title;
-    out.name = title;
-    out.filename = title;
   }
 
   if (Object.prototype.hasOwnProperty.call(patch, "expiration")) {
@@ -1007,6 +1103,7 @@ module.exports = {
   uploadDataPackage,
   getDataPackageMetadata,
   updateDataPackageMetadata,
+  replaceDataPackageEntry,
   normalizeGroupsList,
   normalizeKeywordList,
   groupsMetadataValue,
