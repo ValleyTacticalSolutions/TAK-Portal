@@ -2585,6 +2585,14 @@ async function enrichUpdateShas(rows, serverVersion) {
       if (!localSha && remoteSha) next.updateAvailable = true;
       if (localSha && remoteSha && localSha.startsWith(remoteSha.slice(0, 7))) next.updateAvailable = false;
       if (localSha && remoteSha && remoteSha.startsWith(localSha.slice(0, 7))) next.updateAvailable = false;
+      // The new commit was copied but its CloudTAK rebuild never finished (restart, cancel or
+      // failed rebuild): the running image still has the previous code, so offer Update (#286).
+      const pendingRec = installed.plugins && installed.plugins[row.id];
+      if (pendingRec && pendingRec.rebuildPending) {
+        next.updateAvailable = true;
+        next.rebuildPending = true;
+        next.installedSha = String(pendingRec.prevSha || "");
+      }
     } else {
       next.updateAvailable = false;
     }
@@ -2616,7 +2624,7 @@ async function enrichUpdateShas(rows, serverVersion) {
         next.updateAvailable = true;
       }
     }
-    next.installedVersion = cleanPluginVersion(row.installedVersion);
+    next.installedVersion = next.rebuildPending ? "" : cleanPluginVersion(row.installedVersion);
     // Host scan can omit package.json version; resolve from the installed commit so
     // the Installed pill still shows "Installed vX" when an update is available.
     if (row.installed && !next.installedVersion && next.installedSha && row.catalog) {
@@ -2674,6 +2682,20 @@ function clearInstalledError(id) {
   const next = { ...rec.plugins[key] };
   delete next.lastError;
   delete next.lastErrorAt;
+  rec.plugins[key] = next;
+  store.writeInstalled(rec);
+}
+
+/** The CloudTAK rebuild for this plugin's install finished: drop the "rebuild pending" marker (#286). */
+function clearRebuildPending(id) {
+  const key = String(id || "").trim();
+  if (!key) return;
+  const rec = store.readInstalled();
+  const row = rec.plugins[key];
+  if (!row || typeof row !== "object" || !row.rebuildPending) return;
+  const next = { ...row };
+  delete next.rebuildPending;
+  delete next.prevSha;
   rec.plugins[key] = next;
   store.writeInstalled(rec);
 }
@@ -6569,7 +6591,7 @@ async function tryHybridUiOnlyUpdate(job, plugin) {
   if (cloudtakBundle.installPath(plugin) !== "hybrid" || !cloudtakApi.isConfigured()) return null;
   if (!job || (job.kind !== "update" && job.kind !== "update-all") || (job.extra && job.extra.reinstall)) return null;
   const prev = store.readInstalled().plugins[plugin.id];
-  if (!prev || prev.installMethod !== "hybrid" || !prev.hostSha || prev.lastError) return null;
+  if (!prev || prev.installMethod !== "hybrid" || !prev.hostSha || prev.lastError || prev.rebuildPending) return null;
   const hostSha = await remoteHostShaForPlugin(plugin).catch(() => "");
   if (!hostSha || hostSha !== prev.hostSha) return null;
   let serverVersion = "";
@@ -6721,6 +6743,12 @@ async function performInstall(job, catalogPlugin) {
     if (/^[A-Za-z0-9._-]+\.ts$/.test(name) && !routeFiles.includes(name)) routeFiles.push(name);
   }
   const rec = store.readInstalled();
+  const prevRow = rec.plugins[plugin.id];
+  // The new commit is on the host but not in the running CloudTAK image until the batch
+  // rebuild finishes. Until then the row is "rebuild pending" (#286): a restart, a cancel
+  // or a failed rebuild leaves it set, so the card keeps offering Update.
+  const prevSha =
+    isMarketplaceInstalledRecord(prevRow) ? String((prevRow.rebuildPending ? prevRow.prevSha : prevRow.sha) || "") : "";
   rec.plugins[plugin.id] = {
     sha,
     dest: plugin.web.dest,
@@ -6730,6 +6758,8 @@ async function performInstall(job, catalogPlugin) {
     ref: plugin.ref,
     ...(routeFiles.length ? { routeFiles } : {}),
     ...(pluginComposeServices(plugin).length ? { composeServices: pluginComposeServices(plugin) } : {}),
+    rebuildPending: true,
+    ...(prevSha ? { prevSha } : {}),
   };
   store.writeInstalled(rec);
   const webRemoved = await publishBundleAfterSshInstall(job, plugin, loc.path).catch(() => false);
@@ -6750,6 +6780,8 @@ async function performInstall(job, catalogPlugin) {
     ? false
     : /Rebuilding CloudTAK API image/i.test(out) ||
       (/Plugin installed/i.test(out) && !/Skipped rebuild/i.test(out));
+  // The install script rebuilt the image itself: the new code is already running.
+  if (skipRebuild) clearRebuildPending(plugin.id);
   return {
     sha,
     path: loc.path,
@@ -7062,6 +7094,7 @@ async function runChangeBatch(jobs) {
       const msg = `Applying ${succeeded.length} change${succeeded.length === 1 ? "" : "s"} with one CloudTAK rebuild`;
       succeeded.forEach((j) => appendJobLog(j.id, msg));
       await performRebuild(succeeded, lastLoc.path, lastLoc.composeService);
+      for (const j of succeeded) jobPluginIds(j).forEach(clearRebuildPending);
       succeeded.forEach((j) => appendJobLog(j.id, "Containers recreated and running."));
       toComplete.push(...succeeded);
     } catch (err) {

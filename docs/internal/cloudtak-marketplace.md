@@ -215,11 +215,14 @@ Every align prints the update path (`ensure_marketplace_git_pull_wrap`).
 | `composeServices` | The plugin's own compose services (catalog `composeService` and sidecar services), so uninstall can remove their containers even after the plugin leaves the catalog. |
 | `name` | Catalog name at install time, used on the card if the plugin is later removed from the catalog. |
 | `dest`, `repo`, `ref`, `installedAt` | As installed. |
+| `rebuildPending`, `prevSha` | SSH and hybrid installs (#286): the new commit is on the host, but the batch's CloudTAK rebuild hasn't finished, so the running image still has `prevSha`. Written with the row by `performInstall()`; cleared by `clearRebuildPending()` only after `performRebuild()` succeeds (or at once when the install script built the image itself). A restart, cancel or failed rebuild leaves it set: `enrichUpdateShas()` then offers Update, shows the `prevSha` version, and `tryHybridUiOnlyUpdate()` refuses to skip the host half. |
 | `lastError` | Set by a failed job. A row with `lastError` and no `installedAt`/`sha` is **error-only**: not an install. It never counts as "installed over SSH" (no migration, no SSH uninstall); uninstall just clears it. |
 
 When every installed row is `"api"` and the API is set up, the Marketplace skips the SSH host scan (`canSkipHostScan()`).
 
 ## When a job finishes
+
+An SSH or hybrid install writes its `installed.json` row before the batch's one rebuild, marked `rebuildPending` (see the table above). Never clear that marker before `performRebuild()` succeeds: a restart during the ~20 minute no-cache build (`failInterruptedJobs()` just fails the job) would otherwise leave the new sha recorded with no Update while CloudTAK runs the old code (#286).
 
 A batch's successful jobs stay **running** until the post-batch rescan (`scanHost()`) and update check (`refreshShaCache()`) are done. Only then are they marked complete. The page polls every 2 seconds while anything is running, so its last poll already shows the new state (no stale Update button). It also reloads the cards once more about 1.5 seconds after the last job ends. That's not a page reload, so the job log stays on screen.
 
@@ -334,6 +337,7 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | `sudo: 1 incorrect password attempt`, `stored sudo password was rejected` | Wrong stored password for the host the Marketplace SSHes into. Before this fix, a separate CloudTAK host was sent the TAK Server password. | Run CloudTAK SSH setup again with the CloudTAK password. |
 | `FAILED` + `SSH command timed out.`, and the plugin container and image are back after the cleanup | The timeout only dropped the connection, so the remote compose build kept running and recreated them (#224). | Fixed: on timeout the SSH layer interrupts, terminates and kills the remote command before reporting, so the cleanup runs on a quiet host. Older versions: remove the container and image by hand. |
 | `failed to solve: process "/bin/sh -c if [ \"$USE_LOCAL_ZIP\" != \"true\" ]; then wget -O data.zip …" did not complete successfully` | CloudTAK's one-shot `data.zip` download dropped during the rebuild (#275). | Fixed (helper v12 and the fallback rebuild): downloaded first with retries ("CloudTAK data.zip download failed; retrying"). If it still fails, the host can't reach GitHub; rerun the batch. |
+| `Interrupted by restart.` after `Applying N change… with one CloudTAK rebuild`; older Portal then shows the new version with no Update, but the CloudTAK container still has the old plugin | The row was written with the new sha before the rebuild, and the restart killed the rebuild (#286). | Fixed: the row stays `rebuildPending` until the rebuild succeeds, so the card offers Update; run it to rebuild. Older Portal: Reinstall the plugin. |
 | `marketplace helper missing at /usr/local/libexec/tak-portal/marketplace-helper` | Helper never installed on that host. | CloudTAK SSH setup (CloudTAK host) or TAK SSH handshake (TAK host). |
 | `chown: unknown user/group <user>:<group>` | Old Docker fallback chowned by name inside the container. | Fixed: numeric uid:gid. |
 | `./cloudtak.sh update`: `cannot create directory at 'app/src/plugins/…': Permission denied` | A root-owned folder left by an old reclaim. | On the host: `sudo chown -R <user>:<user> ~/CloudTAK`, then update again. Reclaim no longer creates root-owned folders. |

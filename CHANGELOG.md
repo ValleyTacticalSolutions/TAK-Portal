@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Settings button to remove the uploaded portal logo<br>
 ✨ `Enhancement` - Email enrollment and preference links to users from Users page (#243)<br>
 🐛 `Bug Fix` - Marketplace CloudTAK rebuild retries the data.zip download (#275)<br>
+🐛 `Bug Fix` - Marketplace keeps Update when a restart cuts off the rebuild (#286)<br>
 ⬆️ `Dependency Update` - Bump axios from 1.21.1 to 1.22.0<br>
 ⬆️ `Dependency Update` - Bump undici from 8.13.1 to 8.14.1<br>
 ⬆️ `Dependency Update` - Bump @tak-ps/node-tak from 12.38.0 to 12.42.0<br>
