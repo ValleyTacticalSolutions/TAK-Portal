@@ -663,7 +663,14 @@ function metadataJsonStringPutConfig() {
  * error when both fail.
  */
 async function putMetadataString(client, hash, field, value) {
-  const url = `/Marti/api/sync/metadata/${encodeURIComponent(hash)}/${field}`;
+  // Only a hex content hash and a known field name may reach the URL path.
+  if (!/^[A-Fa-f0-9]{8,128}$/.test(String(hash))) {
+    throw new Error("Invalid data package hash.");
+  }
+  if (!["name", "filename", "tool", "groups"].includes(field)) {
+    throw new Error("Invalid metadata field.");
+  }
+  const url = `/Marti/api/sync/metadata/${String(hash)}/${field}`;
   try {
     return await client.put(url, value, metadataStringPutConfig());
   } catch (err) {

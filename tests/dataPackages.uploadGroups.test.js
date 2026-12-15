@@ -95,22 +95,23 @@ async function putMetadataStringChecks() {
   };
 
   const ok = fakeClient();
-  await putMetadataString(ok, "abc", "groups", "Group A,Group B");
+  await putMetadataString(ok, "abcdef12", "groups", "Group A,Group B");
   assert.strictEqual(ok.calls.length, 1);
-  assert.strictEqual(ok.calls[0].url, "/Marti/api/sync/metadata/abc/groups");
+  assert.strictEqual(ok.calls[0].url, "/Marti/api/sync/metadata/abcdef12/groups");
   assert.strictEqual(ok.calls[0].wire, "Group A,Group B", "groups go out without quotes");
 
   const old = fakeClient(415);
-  await putMetadataString(old, "abc", "name", "Pkg");
+  await putMetadataString(old, "abcdef12", "name", "Pkg");
   assert.strictEqual(old.calls.length, 2, "falls back to JSON form when TAK refuses plain text");
   assert.strictEqual(old.calls[1].wire, '"Pkg"');
 
   const auth = fakeClient(403);
-  await assert.rejects(putMetadataString(auth, "abc", "name", "Pkg"), /HTTP 403/);
+  await assert.rejects(putMetadataString(auth, "abcdef12", "name", "Pkg"), /HTTP 403/);
   assert.strictEqual(auth.calls.length, 1, "no retry on auth errors");
 
   const both = fakeClient(500, true);
-  await assert.rejects(putMetadataString(both, "abc", "name", "Pkg"), /HTTP 500/, "first error is thrown");
+  await assert.rejects(putMetadataString(both, "abcdef12", "name", "Pkg"), /HTTP 500/, "first error is thrown");
+  await assert.rejects(putMetadataString(ok, "../x", "name", "Pkg"), /Invalid data package hash/);
   assert.strictEqual(typeof updateDataPackageMetadata, "function");
 }
 
