@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.10 - IN PROGRESS
 🎉 `New Feature` - Admin-set video stream QR for the ICU ATAK plugin (#251)<br>
+✨ `Enhancement` - Data packages: replace the TAK row to change groups or title (#285)<br>
 ✨ `Enhancement` - Marketplace Update CloudTAK button keeps plugin changes across updates (#273)<br>
 ✨ `Enhancement` - Blue notice banners now follow your chosen accent color<br>
 ✨ `Enhancement` - Settings button to remove the uploaded portal logo<br>
