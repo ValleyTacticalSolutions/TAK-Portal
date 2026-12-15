@@ -69,13 +69,51 @@ assert.strictEqual(bare.get("creatorUid"), "tak-portal");
 assert.deepStrictEqual(bare.getAll("keyword"), ["missionpackage"]);
 assert.strictEqual(bare.getAll("Groups").length, 0);
 
+// #285: TAK 5.8 ESAPI-validates the raw body and rejects a JSON-quoted value.
 const putCfg = metadataStringPutConfig();
-assert.strictEqual(putCfg.headers["Content-Type"], "application/json");
-assert.strictEqual(
-  putCfg.transformRequest[0]("FL Interop"),
-  '"FL Interop"',
-  "string metadata body must be JSON-encoded"
-);
+assert.match(putCfg.headers["Content-Type"], /^text\/plain/);
+for (const v of ["FL Interop", "FL Interop,DAVIS Main", "Some Package Title"]) {
+  assert.strictEqual(putCfg.transformRequest[0](v), v, "string metadata body must be sent raw, unquoted");
+}
+
+async function putMetadataStringChecks() {
+  const { putMetadataString, updateDataPackageMetadata } = dataPackagesSvc;
+  const httpErr = (status) => Object.assign(new Error(`HTTP ${status}`), { response: { status } });
+  const fakeClient = (failPlainWith, failJson) => {
+    const calls = [];
+    return {
+      calls,
+      async put(url, body, cfg) {
+        const wire = cfg.transformRequest[0](body);
+        const type = cfg.headers["Content-Type"];
+        calls.push({ url, wire, type });
+        if (/^text\/plain/.test(type) && failPlainWith) throw httpErr(failPlainWith);
+        if (/json/.test(type) && failJson) throw httpErr(500);
+        return { status: 200 };
+      },
+    };
+  };
+
+  const ok = fakeClient();
+  await putMetadataString(ok, "abcdef12", "groups", "Group A,Group B");
+  assert.strictEqual(ok.calls.length, 1);
+  assert.strictEqual(ok.calls[0].url, "/Marti/api/sync/metadata/abcdef12/groups");
+  assert.strictEqual(ok.calls[0].wire, "Group A,Group B", "groups go out without quotes");
+
+  const old = fakeClient(415);
+  await putMetadataString(old, "abcdef12", "name", "Pkg");
+  assert.strictEqual(old.calls.length, 2, "falls back to JSON form when TAK refuses plain text");
+  assert.strictEqual(old.calls[1].wire, '"Pkg"');
+
+  const auth = fakeClient(403);
+  await assert.rejects(putMetadataString(auth, "abcdef12", "name", "Pkg"), /HTTP 403/);
+  assert.strictEqual(auth.calls.length, 1, "no retry on auth errors");
+
+  const both = fakeClient(500, true);
+  await assert.rejects(putMetadataString(both, "abcdef12", "name", "Pkg"), /HTTP 500/, "first error is thrown");
+  await assert.rejects(putMetadataString(ok, "../x", "name", "Pkg"), /Invalid data package hash/);
+  assert.strictEqual(typeof updateDataPackageMetadata, "function");
+}
 
 const uploadSrc = require("fs").readFileSync(
   require("path").join(__dirname, "../services/dataPackages.service.js"),
@@ -174,4 +212,10 @@ assert.ok(
   "delete route must pass fileName so hash twins are preserved"
 );
 
-console.log("dataPackages.uploadGroups.test.js: ok");
+putMetadataStringChecks().then(
+  () => console.log("dataPackages.uploadGroups.test.js: ok"),
+  (err) => {
+    console.error(err);
+    process.exit(1);
+  }
+);

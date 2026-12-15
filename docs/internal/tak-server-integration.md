@@ -29,7 +29,7 @@ How the portal talks to TAK Server. Nearly everything here is optional/degradabl
 
 ## Packages
 
-- `enrollmentPackage.service.js`: WinTAK/ATAK auto-enrollment package (`config.pref` + truststore p12 + MANIFEST). `preferencePackage.service.js`: pref packages and the QR payload. `qr.service.js` renders QR codes. `takMissionPackage.service.js` / `dataPackages.service.js`: mission and data package upload/list/delete via Marti `/Marti/api/files/metadata`.
+- `enrollmentPackage.service.js`: WinTAK/ATAK auto-enrollment package (`config.pref` + truststore p12 + MANIFEST). `preferencePackage.service.js`: pref packages and the QR payload. `qr.service.js` renders QR codes. `takMissionPackage.service.js` / `dataPackages.service.js`: mission and data package upload/list/delete via Marti `/Marti/api/files/metadata`. Metadata edits (`updateDataPackageMetadata()`, also used by the group-rename repair job) PUT `/Marti/api/sync/metadata/{hash}/{field}`: keywords as a JSON array, string fields (groups comma-joined, name, filename, tool) as raw `text/plain` via `putMetadataString()`. Never JSON-quote them: TAK 5.8 rejects the quotes.
 - **Package access.** Every package call uses the portal's admin cert, so the portal does the scoping from each record's `groups`: `dataSyncAccess.listDataPackagesForUser()` for lists, `assertDataPackageAllowed()` before any per-hash read or change (Data Packages page and the Live Map `/api/map/packages/:hash/*` routes). The assert only passes when one of the user's own rows has that exact hash. Never feed it straight to `pickPackageRecord()`: that falls back to a name match or the first row when the hash is missing.
 - `atakApk.service.js`, `customTakClients.service.js`, `takBeaconDownload.service.js`, `plugins.service.js` (TAK.gov device-flow link over HTTP/2, plugin storage `data/plugins`): hosted client downloads. Downloads are in the public/unauth allow-list.
 
@@ -42,6 +42,7 @@ How the portal talks to TAK Server. Nearly everything here is optional/degradabl
 | Integration user has no cert | signing needs LDAP to see the new user | raise `TAK_API_CERT_SIGN_WAIT_MS`, or check SSH fallback config |
 | Missions list empty for an agency admin | a mission has a channel outside the admin's agency | by design (`dataSyncAccess`) |
 | User could download, edit or delete a package outside their groups | (Old) `assertDataPackageAllowed` used `pickPackageRecord`, which returns another row when the hash doesn't match | Fixed: the hash must match one of the user's allowed rows (`tests/mapScopeLeaks.test.js`) |
+| Data package edit of groups/title shows "Save failed"; TAK `takserver-api.log` has `Exception in setMetadata`, ESAPI log shows `input="Group A"` with quotes | (Old) metadata PUTs (`/Marti/api/sync/metadata/{hash}/groups`, `name`, `filename`, `tool`) sent a JSON-quoted body; TAK 5.8 validates the raw body and rejects `"` (HTTP 500) | Fixed (#285): `putMetadataString()` sends the raw string as `text/plain`, retrying the JSON-string form only on a non-auth HTTP error (`tests/dataPackages.uploadGroups.test.js`) |
 | Non-admin sees fewer packages on Live Map than before | map package list now uses the same group scoping as Data Packages; rows with no `groups` are Global Admin only | by design; assign the package a group the user is in |
 
 ## Where the code lives
