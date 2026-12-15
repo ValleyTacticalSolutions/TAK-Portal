@@ -673,6 +673,7 @@ function metadataJsonStringPutConfig() {
 const METADATA_STRING_FIELDS = Object.freeze({
   tool: "tool",
   mimetype: "MIMEType",
+  expiration: "expiration",
 });
 
 /**
@@ -690,12 +691,20 @@ async function putMetadataString(client, hash, field, value) {
   if (!safeField) {
     throw new Error("Invalid metadata field.");
   }
-  const url = `/Marti/api/sync/metadata/${encodeURIComponent(safeHash)}/${safeField}`;
+  let url = `/Marti/api/sync/metadata/${encodeURIComponent(safeHash)}/${safeField}`;
+  if (safeField === "expiration") {
+    // Expiration is a query param with no body and has no JSON-string fallback.
+    const ms = Number(value);
+    if (!Number.isFinite(ms)) throw new Error("Invalid expiration.");
+    url += `?expiration=${ms}`;
+    value = null;
+  }
   try {
     return await client.put(url, value, metadataStringPutConfig());
   } catch (err) {
     const status = err && err.response && err.response.status;
     if (!status || status === 401 || status === 403 || status === 404) throw err;
+    if (safeField === "expiration") throw err;
     dbg("metadata plain PUT failed; retrying JSON form", { field, status });
     try {
       return await client.put(url, value, metadataJsonStringPutConfig());
@@ -705,16 +714,9 @@ async function putMetadataString(client, hash, field, value) {
   }
 }
 
-/** PUT a package's expiration (epoch millis). Hash is validated like putMetadataString. */
-async function putMetadataExpiration(client, hash, expirationMs) {
-  const safeHash = typeof hash === "string" ? hash : "";
-  if (!/^[A-Fa-f0-9]{8,128}$/.test(safeHash)) {
-    throw new Error("Invalid data package hash.");
-  }
-  return client.put(`/Marti/api/sync/metadata/${encodeURIComponent(safeHash)}/expiration`, null, {
-    params: { expiration: Number(expirationMs) },
-    headers: { Accept: "application/json" },
-  });
+/** PUT a package's expiration (epoch millis) through the same validated helper. */
+function putMetadataExpiration(client, hash, expirationMs) {
+  return putMetadataString(client, hash, "expiration", Number(expirationMs));
 }
 
 /**

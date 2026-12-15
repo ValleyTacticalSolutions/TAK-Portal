@@ -30,7 +30,7 @@ function fakeTak(rows, contents, opts = {}) {
     },
     async put(url, body) {
       calls.push(["PUT", url, body]);
-      const m = url.match(/^\/Marti\/api\/sync\/metadata\/([^/]+)\/([^/]+)$/);
+      const m = url.match(/^\/Marti\/api\/sync\/metadata\/([^/]+)\/([^/?]+)(\?.*)?$/);
       if (!m) throw httpErr(404);
       const field = m[2];
       if (field === "keywords" || field === "expiration") return { status: 200 };
