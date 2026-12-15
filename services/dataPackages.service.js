@@ -637,12 +637,45 @@ function buildMissionUploadParams({
   return params;
 }
 
-/** PUT string metadata fields as JSON strings (Marti MetadataApi). */
+/**
+ * PUT string metadata fields (name/filename/tool/groups) as the raw string.
+ * Marti MetadataApi reads the body as-is; TAK 5.8 validates it with ESAPI and
+ * rejects a JSON-quoted value (`"Group A"`) with HTTP 500 (#285).
+ */
 function metadataStringPutConfig() {
+  return {
+    headers: { "Content-Type": "text/plain; charset=utf-8", Accept: "application/json" },
+    transformRequest: [(data) => (data == null ? "" : String(data))],
+  };
+}
+
+/** Legacy JSON-string form, only tried when a TAK build refuses the plain body. */
+function metadataJsonStringPutConfig() {
   return {
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     transformRequest: [(data) => (typeof data === "string" ? JSON.stringify(data) : data)],
   };
+}
+
+/**
+ * PUT one string metadata field: plain text first, then the JSON-string form if
+ * TAK answers with an HTTP error other than auth/not-found. Throws the first
+ * error when both fail.
+ */
+async function putMetadataString(client, hash, field, value) {
+  const url = `/Marti/api/sync/metadata/${encodeURIComponent(hash)}/${field}`;
+  try {
+    return await client.put(url, value, metadataStringPutConfig());
+  } catch (err) {
+    const status = err && err.response && err.response.status;
+    if (!status || status === 401 || status === 403 || status === 404) throw err;
+    dbg("metadata plain PUT failed; retrying JSON form", { field, status });
+    try {
+      return await client.put(url, value, metadataJsonStringPutConfig());
+    } catch (_) {
+      throw err;
+    }
+  }
 }
 
 /**
@@ -877,11 +910,7 @@ async function updateDataPackageMetadata(hash, patch = {}) {
 
   if (patch.tool != null) {
     const tool = String(patch.tool || "").trim();
-    await client.put(
-      `/Marti/api/sync/metadata/${encodeURIComponent(h)}/tool`,
-      tool,
-      metadataStringPutConfig()
-    );
+    await putMetadataString(client, h, "tool", tool);
     out.tool = tool;
   }
 
@@ -895,31 +924,19 @@ async function updateDataPackageMetadata(hash, patch = {}) {
 
   if (patch.groups != null) {
     const groups = normalizeGroupsList(patch.groups);
-    // MetadataApi expects a JSON string body (same as name/tool). Groups are
+    // Raw comma-separated string body (same as name/tool). Groups are
     // preferably set at upload via missionupload `Groups` query params; this
-    // path is for edit/retry.
-    await client.put(
-      `/Marti/api/sync/metadata/${encodeURIComponent(h)}/groups`,
-      groupsMetadataValue(groups),
-      metadataStringPutConfig()
-    );
+    // path is for edit/retry and the group-rename repair job.
+    await putMetadataString(client, h, "groups", groupsMetadataValue(groups));
     out.groups = groups;
   }
 
   const title = String(patch.title || patch.name || patch.filename || "").trim();
   if (title) {
     // Resource exposes both name and filename; set both for TAK UI consistency.
-    await client.put(
-      `/Marti/api/sync/metadata/${encodeURIComponent(h)}/name`,
-      title,
-      metadataStringPutConfig()
-    );
+    await putMetadataString(client, h, "name", title);
     try {
-      await client.put(
-        `/Marti/api/sync/metadata/${encodeURIComponent(h)}/filename`,
-        title,
-        metadataStringPutConfig()
-      );
+      await putMetadataString(client, h, "filename", title);
     } catch (_) {
       /* some TAK builds only accept name */
     }
@@ -979,6 +996,8 @@ module.exports = {
   groupsMetadataValue,
   buildMissionUploadParams,
   metadataStringPutConfig,
+  metadataJsonStringPutConfig,
+  putMetadataString,
   parseExpirationMillis,
   extractUploadHash,
   packageNamesEqual,
