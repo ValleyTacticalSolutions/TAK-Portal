@@ -288,7 +288,10 @@ async function propagateToPackages(renameMap) {
     const { next, changed } = rewriteGroupList(current, renameMap);
     if (!changed || !next.length) continue;
     try {
-      await dataPackagesSvc.updateDataPackageMetadata(hash, { groups: next });
+      await dataPackagesSvc.updateDataPackageMetadata(hash, {
+        groups: next,
+        priorName: dataPackagesSvc.packageRecordTitle(pkg),
+      });
       result.updated += 1;
     } catch (err) {
       result.errors += 1;

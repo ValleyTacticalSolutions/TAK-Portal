@@ -95,23 +95,27 @@ async function putMetadataStringChecks() {
   };
 
   const ok = fakeClient();
-  await putMetadataString(ok, "abcdef12", "groups", "Group A,Group B");
+  await putMetadataString(ok, "abcdef12", "tool", "private");
   assert.strictEqual(ok.calls.length, 1);
-  assert.strictEqual(ok.calls[0].url, "/Marti/api/sync/metadata/abcdef12/groups");
-  assert.strictEqual(ok.calls[0].wire, "Group A,Group B", "groups go out without quotes");
+  assert.strictEqual(ok.calls[0].url, "/Marti/api/sync/metadata/abcdef12/tool");
+  assert.strictEqual(ok.calls[0].wire, "private", "tool goes out without quotes");
 
   const old = fakeClient(415);
-  await putMetadataString(old, "abcdef12", "name", "Pkg");
+  await putMetadataString(old, "abcdef12", "tool", "private");
   assert.strictEqual(old.calls.length, 2, "falls back to JSON form when TAK refuses plain text");
-  assert.strictEqual(old.calls[1].wire, '"Pkg"');
+  assert.strictEqual(old.calls[1].wire, '"private"');
 
   const auth = fakeClient(403);
-  await assert.rejects(putMetadataString(auth, "abcdef12", "name", "Pkg"), /HTTP 403/);
+  await assert.rejects(putMetadataString(auth, "abcdef12", "tool", "private"), /HTTP 403/);
   assert.strictEqual(auth.calls.length, 1, "no retry on auth errors");
 
   const both = fakeClient(500, true);
-  await assert.rejects(putMetadataString(both, "abcdef12", "name", "Pkg"), /HTTP 500/, "first error is thrown");
-  await assert.rejects(putMetadataString(ok, "../x", "name", "Pkg"), /Invalid data package hash/);
+  await assert.rejects(putMetadataString(both, "abcdef12", "tool", "private"), /HTTP 500/, "first error is thrown");
+  await assert.rejects(putMetadataString(ok, "../x", "tool", "private"), /Invalid data package hash/);
+  // TAK's metadata PUT answers 400 for groups/name: never send them there (#285).
+  for (const field of ["groups", "name", "filename"]) {
+    await assert.rejects(putMetadataString(ok, "abcdef12", field, "x"), /Invalid metadata field/);
+  }
   assert.strictEqual(typeof updateDataPackageMetadata, "function");
 }
 
