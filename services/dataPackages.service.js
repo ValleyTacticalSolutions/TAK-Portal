@@ -657,6 +657,13 @@ function metadataJsonStringPutConfig() {
   };
 }
 
+const METADATA_STRING_FIELDS = Object.freeze({
+  name: "name",
+  filename: "filename",
+  tool: "tool",
+  groups: "groups",
+});
+
 /**
  * PUT one string metadata field: plain text first, then the JSON-string form if
  * TAK answers with an HTTP error other than auth/not-found. Throws the first
@@ -664,13 +671,15 @@ function metadataJsonStringPutConfig() {
  */
 async function putMetadataString(client, hash, field, value) {
   // Only a hex content hash and a known field name may reach the URL path.
-  if (!/^[A-Fa-f0-9]{8,128}$/.test(String(hash))) {
+  const safeHash = typeof hash === "string" ? hash : "";
+  if (!/^[A-Fa-f0-9]{8,128}$/.test(safeHash)) {
     throw new Error("Invalid data package hash.");
   }
-  if (!["name", "filename", "tool", "groups"].includes(field)) {
+  const safeField = METADATA_STRING_FIELDS[field];
+  if (!safeField) {
     throw new Error("Invalid metadata field.");
   }
-  const url = `/Marti/api/sync/metadata/${String(hash)}/${field}`;
+  const url = `/Marti/api/sync/metadata/${encodeURIComponent(safeHash)}/${safeField}`;
   try {
     return await client.put(url, value, metadataStringPutConfig());
   } catch (err) {
