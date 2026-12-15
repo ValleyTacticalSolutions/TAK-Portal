@@ -421,10 +421,7 @@ async function restoreDeletedSiblingPackage(buffer, record) {
   );
   if (expirationMs != null) {
     try {
-      await client.put(`/Marti/api/sync/metadata/${encodeURIComponent(hash)}/expiration`, null, {
-        params: { expiration: expirationMs },
-        headers: { Accept: "application/json" },
-      });
+      await putMetadataExpiration(client, hash, expirationMs);
     } catch (_) {
       /* best-effort expiration after restore */
     }
@@ -706,6 +703,18 @@ async function putMetadataString(client, hash, field, value) {
       throw err;
     }
   }
+}
+
+/** PUT a package's expiration (epoch millis). Hash is validated like putMetadataString. */
+async function putMetadataExpiration(client, hash, expirationMs) {
+  const safeHash = typeof hash === "string" ? hash : "";
+  if (!/^[A-Fa-f0-9]{8,128}$/.test(safeHash)) {
+    throw new Error("Invalid data package hash.");
+  }
+  return client.put(`/Marti/api/sync/metadata/${encodeURIComponent(safeHash)}/expiration`, null, {
+    params: { expiration: Number(expirationMs) },
+    headers: { Accept: "application/json" },
+  });
 }
 
 /**
@@ -1060,10 +1069,7 @@ async function updateDataPackageMetadata(hash, patch = {}) {
   if (Object.prototype.hasOwnProperty.call(patch, "expiration")) {
     const expirationMs = parseExpirationMillis(patch.expiration);
     if (expirationMs != null) {
-      await client.put(`/Marti/api/sync/metadata/${encodeURIComponent(h)}/expiration`, null, {
-        params: { expiration: expirationMs },
-        headers: { Accept: "application/json" },
-      });
+      await putMetadataExpiration(client, h, expirationMs);
       out.expiration = expirationMs;
     }
   }
