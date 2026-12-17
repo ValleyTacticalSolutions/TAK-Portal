@@ -43,6 +43,8 @@
     const showITakLinks = clientVisible("itak");
     const showAtak = clientVisible("atak");
     const showTakBeacon = clientVisible("tak_beacon");
+    const showTakLiteIos = clientVisible("tak_lite_ios");
+    const showTakLiteAndroid = clientVisible("tak_lite_android");
     const liveMapGloballyEnabled = settingOn("LIVE_MAP_ENABLED", true);
     const showLiveMap = liveMapGloballyEnabled && clientVisible("live_map");
     const showCloudTak = clientVisible("cloudtak") && !!cloudtakUrlTrimmed;
@@ -58,8 +60,8 @@
     function customNames(list) {
       return list.map((c) => c.name).join(", ");
     }
-    const showIosPlatform = showTakAware || showTakTracker || showITakLinks || customIos.length > 0;
-    const showAndroidPlatform = showAtak || showTakBeacon || customAndroid.length > 0;
+    const showIosPlatform = showTakAware || showTakTracker || showITakLinks || showTakLiteIos || customIos.length > 0;
+    const showAndroidPlatform = showAtak || showTakBeacon || showTakLiteAndroid || customAndroid.length > 0;
     const showWebPlatform = showLiveMap || showCloudTak || customWeb.length > 0;
     const showPcPlatform = showDataPackage || customPc.length > 0;
     const platformCount =
@@ -76,6 +78,7 @@
       (showTakAware ? 1 : 0) +
       (showTakTracker ? 1 : 0) +
       (showITakLinks ? 1 : 0) +
+      (showTakLiteIos ? 1 : 0) +
       customIos.length;
     const iosGridClass =
       iosAppCount >= 3 ? "iosSetupGrid--three" :
@@ -84,6 +87,7 @@
     const androidAppCount =
       (showAtak ? 1 : 0) +
       (showTakBeacon ? 1 : 0) +
+      (showTakLiteAndroid ? 1 : 0) +
       customAndroid.length;
     const androidGridClass =
       androidAppCount >= 2 ? "iosSetupGrid--two" :
@@ -111,6 +115,8 @@
     const recommendITak = recommendedIos === "itak";
     const recommendAtak = recommendedAndroid === "atak";
     const recommendTakBeacon = recommendedAndroid === "tak_beacon";
+    const recommendTakLiteIos = recommendedIos === "tak_lite_ios";
+    const recommendTakLiteAndroid = recommendedAndroid === "tak_lite_android";
     const recommendLiveMap = recommendedWeb === "live_map";
     const recommendCloudTak = recommendedWeb === "cloudtak";
     const recommendDataPackage = recommendedPc === "data_package";
@@ -122,14 +128,21 @@
         : showLiveMap
           ? "Use TAK Portal Live Map in a web browser."
           : "Use CloudTAK on web browsers.";
-    const androidPlatformDesc =
-      !showAtak && !showTakBeacon
-        ? "Use " + customNames(customAndroid) + " on Android devices."
-        : showAtak && showTakBeacon
-        ? "Use ATAK or TAK Beacon on Android devices."
-        : showTakBeacon
-          ? "Use TAK Beacon on Android devices."
-          : "Use ATAK on Android devices.";
+    function orList(names) {
+      return names.length <= 1 ? names.join("") : names.slice(0, -1).join(", ") + " or " + names[names.length - 1];
+    }
+    const androidBuiltinNames = []
+      .concat(showAtak ? ["ATAK"] : [])
+      .concat(showTakBeacon ? ["TAK Beacon"] : [])
+      .concat(showTakLiteAndroid ? ["TAK Lite"] : []);
+    const androidPlatformDesc = androidBuiltinNames.length
+      ? "Use " + orList(androidBuiltinNames) + " on Android devices."
+      : "Use " + customNames(customAndroid) + " on Android devices.";
+    const iosPlatformDesc = (showTakAware || showTakTracker || showITakLinks)
+      ? "Use TAK Aware or TAK Tracker on iOS devices."
+      : showTakLiteIos
+        ? "Use TAK Lite on iOS devices."
+        : "Use " + customNames(customIos) + " on iOS devices.";
 
     function customIdsFor(list) {
       return list.map((c) => "custom:" + c.id);
@@ -158,23 +171,25 @@
     }
     const iosOrder = parseClientOrder(
       "ALLOWED_CLIENT_ORDER_IOS",
-      ["tak_aware", "tak_tracker", "itak"],
+      ["tak_aware", "tak_tracker", "itak", "tak_lite_ios"],
       false,
       customIdsFor(customIos)
     ).filter((id) =>
       (id === "tak_aware" && showTakAware) ||
       (id === "tak_tracker" && showTakTracker) ||
       (id === "itak" && showITakLinks) ||
+      (id === "tak_lite_ios" && showTakLiteIos) ||
       !!customByAppId[id]
     );
     const androidOrder = parseClientOrder(
       "ALLOWED_CLIENT_ORDER_ANDROID",
-      ["atak", "tak_beacon"],
+      ["atak", "tak_beacon", "tak_lite_android"],
       false,
       customIdsFor(customAndroid)
     ).filter((id) =>
       (id === "atak" && showAtak) ||
       (id === "tak_beacon" && showTakBeacon) ||
+      (id === "tak_lite_android" && showTakLiteAndroid) ||
       !!customByAppId[id]
     );
     const webOrder = parseClientOrder(
@@ -209,7 +224,7 @@
       <% if (showIosPlatform) { %>
       <button type="button" class="btn tile deviceTile deviceTile-ios" id="selectIOS">
         <span class="title">Apple (iPhone / iPad)</span>
-        <span class="desc"><%= (!showTakAware && !showTakTracker && !showITakLinks) ? "Use " + customNames(customIos) + " on iOS devices." : "Use TAK Aware or TAK Tracker on iOS devices." %></span>
+        <span class="desc"><%= iosPlatformDesc %></span>
       </button>
       <% } %>
 
@@ -351,6 +366,23 @@
             </div>
           </section>
         </div>
+        <% } else if (appId === "tak_lite_ios") { %>
+        <div class="card iosAppGroup">
+          <h2 class="iosAppGroupTitle">TAK Lite</h2>
+
+          <section class="iosStep">
+            <h3 class="iosStepHeading"><span class="iosStepNum">Step 1:</span> Download TAK Lite</h3>
+            <a
+              href="https://apps.apple.com/us/app/taklite/id6765927883"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn tile<%= recommendTakLiteIos ? ' success' : '' %>"
+            >
+              <span class="title">iOS - TAK Lite<%- recommendTakLiteIos ? ' <span class="tileBadge">Recommended</span>' : '' %></span>
+              <span class="desc">Download TAK Lite for iPhone or iPad.</span>
+            </a>
+          </section>
+        </div>
         <% } else if (customByAppId[appId]) { %>
         <%- include("partials/custom_client_card", { c: customCardData(customByAppId[appId]) }) %>
         <% } %>
@@ -464,6 +496,23 @@
           <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
           <span class="desc">Scan an enrollment QR code to automatically connect TAK Beacon.</span>
         </button>
+      </section>
+    </div>
+      <% } else if (appId === "tak_lite_android") { %>
+    <div class="card iosAppGroup">
+      <h2 class="iosAppGroupTitle">TAK Lite</h2>
+
+      <section class="iosStep">
+        <h3 class="iosStepHeading"><span class="iosStepNum">Step 1:</span> Download TAK Lite</h3>
+        <a
+          href="https://play.google.com/store/apps/details?id=com.taklite.client"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn tile<%= recommendTakLiteAndroid ? ' success' : '' %>"
+        >
+          <span class="title">Android - TAK Lite<%- recommendTakLiteAndroid ? ' <span class="tileBadge">Recommended</span>' : '' %></span>
+          <span class="desc">Download TAK Lite for Android devices.</span>
+        </a>
       </section>
     </div>
       <% } else if (customByAppId[appId]) { %>

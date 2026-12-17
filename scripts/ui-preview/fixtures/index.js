@@ -196,7 +196,7 @@ const PAGES = {
   },
   users: { dataPackageAvailable: true, viewerAgencySuffix: "" },
   "setup-my-device": {
-    clientVisibility: ["tak_aware", "tak_tracker", "itak", "atak", "tak_beacon", "live_map", "cloudtak", "data_package"],
+    clientVisibility: ["tak_aware", "tak_tracker", "itak", "tak_lite_ios", "atak", "tak_beacon", "tak_lite_android", "live_map", "cloudtak", "data_package"],
     takHost: "tak.example.org",
     enrollQrBootstrap: null,
     sshConfigured: true,

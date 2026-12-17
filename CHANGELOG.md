@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.11 - IN PROGRESS
+✨ `Enhancement` - TAK Lite app downloads for iOS and Android (#289)<br>
 
 ### v2.1.10 - 12/15/26
 🎉 `New Feature` - Admin-set video stream QR for the ICU ATAK plugin (#251)<br>
