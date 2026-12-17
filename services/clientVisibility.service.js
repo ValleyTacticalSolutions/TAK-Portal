@@ -29,8 +29,10 @@ const BUILTIN_CLIENTS = {
   tak_aware: { key: "ALLOWED_CLIENT_TAK_AWARE", defaultOn: () => true },
   tak_tracker: { key: "ALLOWED_CLIENT_TAK_TRACKER", defaultOn: () => true },
   itak: { key: "SHOW_ITAK_LINKS", defaultOn: () => false },
+  tak_lite_ios: { key: "ALLOWED_CLIENT_TAK_LITE_IOS", defaultOn: () => false },
   atak: { key: "ALLOWED_CLIENT_ATAK", defaultOn: () => true },
   tak_beacon: { key: "ALLOWED_CLIENT_TAK_BEACON", defaultOn: () => false },
+  tak_lite_android: { key: "ALLOWED_CLIENT_TAK_LITE_ANDROID", defaultOn: () => false },
   live_map: { key: "ALLOWED_CLIENT_LIVE_MAP", defaultOn: () => true },
   cloudtak: {
     key: "ALLOWED_CLIENT_CLOUDTAK",
