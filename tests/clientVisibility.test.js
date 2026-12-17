@@ -158,7 +158,7 @@ const globalAdmin = (agencySuffix) => ({ agencySuffix: agencySuffix || "", isGlo
   const setupView = read("views", "setup-my-device.ejs");
   assert.ok(!/allowedClientBool\(/.test(setupView), "setup view has no raw allowedClientBool");
   assert.ok(!/c\.enabled\b/.test(setupView), "setup view has no raw custom enabled check");
-  for (const appId of ["tak_aware", "tak_tracker", "itak", "atak", "tak_beacon", "live_map", "cloudtak", "data_package"]) {
+  for (const appId of ["tak_aware", "tak_tracker", "itak", "tak_lite_ios", "atak", "tak_beacon", "tak_lite_android", "live_map", "cloudtak", "data_package"]) {
     assert.ok(setupView.includes(`clientVisible("${appId}")`), `${appId} card uses clientVisible`);
   }
   assert.ok(setupView.includes('clientVisible("custom:" + c.id)'), "custom cards use clientVisible");

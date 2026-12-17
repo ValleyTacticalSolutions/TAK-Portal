@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.13 - IN PROGRESS
 ✨ `Enhancement` - Remove dead code and merge duplicate helpers; add nano-coding skill<br>
+✨ `Enhancement` - TAK Lite app setup for iOS and Android (#289)<br>
 ⬆️ `Dependency Update` - Bump @tak-ps/node-tak from 12.42.0 to 12.43.0<br>
 ⬆️ `Dependency Update` - Bump express-rate-limit from 8.7.5 to 8.7.6<br>
 ⬆️ `Dependency Update` - Bump @tak-ps/node-cot from 14.61.2 to 14.65.1<br>

@@ -248,6 +248,8 @@
         "ALLOWED_CLIENT_TAK_TRACKER",
         "ALLOWED_CLIENT_ATAK",
         "ALLOWED_CLIENT_TAK_BEACON",
+        "ALLOWED_CLIENT_TAK_LITE_IOS",
+        "ALLOWED_CLIENT_TAK_LITE_ANDROID",
         "ALLOWED_CLIENT_LIVE_MAP",
         "ALLOWED_CLIENT_CLOUDTAK",
         "ALLOWED_CLIENT_DATA_PACKAGE",
@@ -417,6 +419,8 @@
         "ALLOWED_CLIENT_TAK_TRACKER",
         "ALLOWED_CLIENT_ATAK",
         "ALLOWED_CLIENT_TAK_BEACON",
+        "ALLOWED_CLIENT_TAK_LITE_IOS",
+        "ALLOWED_CLIENT_TAK_LITE_ANDROID",
         "ALLOWED_CLIENT_LIVE_MAP",
         "ALLOWED_CLIENT_CLOUDTAK",
         "ALLOWED_CLIENT_DATA_PACKAGE",
@@ -3581,17 +3585,19 @@
               tak_aware: { key: "ALLOWED_CLIENT_TAK_AWARE", label: "TAK Aware", defaultOn: "true" },
               tak_tracker: { key: "ALLOWED_CLIENT_TAK_TRACKER", label: "TAK Tracker", defaultOn: "true" },
               itak: { key: "SHOW_ITAK_LINKS", label: "iTAK", defaultOn: "false" },
+              tak_lite_ios: { key: "ALLOWED_CLIENT_TAK_LITE_IOS", label: "TAK Lite", defaultOn: "false" },
             };
             const androidAppDefs = {
               atak: { key: "ALLOWED_CLIENT_ATAK", label: "ATAK", defaultOn: "true" },
               tak_beacon: { key: "ALLOWED_CLIENT_TAK_BEACON", label: "TAK Beacon", defaultOn: "false" },
+              tak_lite_android: { key: "ALLOWED_CLIENT_TAK_LITE_ANDROID", label: "TAK Lite", defaultOn: "false" },
             };
             const webAppDefs = {
               live_map: { key: "ALLOWED_CLIENT_LIVE_MAP", label: "TAK Portal Live Map", defaultOn: "true" },
               cloudtak: { key: "ALLOWED_CLIENT_CLOUDTAK", label: "CloudTAK", defaultOn: cloudtakDefaultOn },
             };
-            const iosOrder = parseClientOrder("ALLOWED_CLIENT_ORDER_IOS", ["tak_aware", "tak_tracker", "itak"], false, customIdsFor("ios"));
-            const androidOrder = parseClientOrder("ALLOWED_CLIENT_ORDER_ANDROID", ["atak", "tak_beacon"], false, customIdsFor("android"));
+            const iosOrder = parseClientOrder("ALLOWED_CLIENT_ORDER_IOS", ["tak_aware", "tak_tracker", "itak", "tak_lite_ios"], false, customIdsFor("ios"));
+            const androidOrder = parseClientOrder("ALLOWED_CLIENT_ORDER_ANDROID", ["atak", "tak_beacon", "tak_lite_android"], false, customIdsFor("android"));
             const webOrder = parseClientOrder("ALLOWED_CLIENT_ORDER_WEB", ["live_map", "cloudtak"], true, customIdsFor("web"));
 
             function renderAllowedClientApp(opts) {
