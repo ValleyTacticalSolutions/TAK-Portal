@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
+### v2.1.12 - IN PROGRESS
+
 ### v2.1.11 - 12/17/26
 🔒 `Security` - Update Docker image to Node 26.15.1 (JSON.parse flaw)<br>
 
