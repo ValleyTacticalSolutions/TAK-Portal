@@ -2065,6 +2065,8 @@ function selectUserEnrollQrFormat(formatId) {
   if (userQrOpenBtn) {
     userQrOpenBtn.disabled = !canOpen;
     userQrOpenBtn.title = fmt && fmt.canOpen === false ? fmt.label + " Has No Open In App Link: Scan The QR" : "";
+    // The ICU video stream entry is scan-only: no Open In App button at all.
+    userQrOpenBtn.style.display = fmt && fmt.hideOpen ? "none" : "";
   }
   if (userQrCopyBtn) userQrCopyBtn.disabled = !hasUrl;
   // The ICU video stream QR holds no enrollment token, so the token countdown doesn't apply to it.

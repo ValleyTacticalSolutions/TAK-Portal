@@ -385,6 +385,10 @@ assert.ok(read("services", "backup", "catalog.js").includes('"ALLOWED_CLIENT_AGE
     assert.strictEqual(vs.enrollUrl, "rtsp://video.example.org:8554", "video stream entry: the stream URL, default port filled in");
     assert.strictEqual(vs.qrCode, "qr:rtsp://video.example.org:8554");
     assert.strictEqual(vs.noExpiry, true, "no token countdown for the stream QR");
+    assert.strictEqual(vs.canOpen, false, "stream QR is scan-only");
+    assert.strictEqual(vs.hideOpen, true, "Users page hides Open In App for the stream");
+    const usersView = fs.readFileSync(path.join(__dirname, "..", "views", "users.ejs"), "utf8");
+    assert.match(usersView, /userQrOpenBtn\.style\.display = fmt && fmt\.hideOpen \? "none" : "";/);
     const std = inside.body.formats[0];
     assert.ok(std.enrollUrl && std.qrCode === inside.body.qrCode, "standard keeps the tak:// URL and QR");
     const itak = inside.body.formats[1];

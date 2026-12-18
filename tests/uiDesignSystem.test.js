@@ -185,6 +185,17 @@ assert.match(setupView, /function markDeviceTile\(selected\)/, "chosen device ty
 assert.match(styles, /:not\(\.userActionsRow \.btn\):not\(\.tile\) \{/, "tiles are exempt from the right-aligned primary rule");
 assert.match(styles, /body \.btn\.tile \{\s*--tile-icon: var\(--icon-chevron-right\);\s*display: grid;/, "tiles are icon rows");
 assert.match(styles, /body \.btn\.tile\.deviceTile\.is-selected \{/, "selected device tile style");
+// Device type tiles: title only, bigger, centered on the icon; Apple and Android logos (Justin, Dec 18).
+const deviceGrid = setupView.slice(setupView.indexOf('id="deviceSelectCard"'), setupView.indexOf('id="iosFlow"'));
+assert.ok(deviceGrid.includes('id="selectIOS"') && deviceGrid.includes('id="selectWeb"'));
+assert.ok(!deviceGrid.includes('class="desc"'), "device tiles have no sub text");
+assert.match(styles, /body \.btn\.tile\.deviceTile \{\s*grid-template-columns: auto minmax\(0, 1fr\);\s*grid-template-areas: "icon title";/, "one row: icon + title");
+assert.match(styles, /body \.btn\.tile\.deviceTile > \.title \{\s*align-self: center;\s*font-size: 18px;/, "bigger title, centered on the icon");
+assert.match(styles, /body \.btn\.tile\.deviceTile-ios \{ --tile-icon: var\(--icon-apple\); \}/, "Apple logo");
+assert.match(styles, /body \.btn\.tile\.deviceTile-android \{ --tile-icon: var\(--icon-android\); \}/, "Android logo");
+assert.match(styles, /body \.btn\.tile\.deviceTile-web \{ --tile-icon: var\(--icon-globe\); \}/, "web keeps the globe");
+assert.match(styles, /--icon-apple: url\("data:image\/svg\+xml,/);
+assert.match(styles, /--icon-android: url\("data:image\/svg\+xml,/);
 assert.match(styles, /@container setupapp \(max-width: 620px\)/, "steps stack in narrow app cards");
 assert.match(setupView, /<span class="iosStepNum">Step 2:<\/span> Enroll your device/, "step numbers kept for screen readers");
 assert.match(styles, /counter-increment: setupstep;/, "steps are numbered circles");

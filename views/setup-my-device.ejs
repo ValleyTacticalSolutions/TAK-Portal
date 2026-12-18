@@ -55,9 +55,6 @@
     const customAndroid = customAll.filter((c) => c.platform === "android");
     const customWeb = customAll.filter((c) => c.platform === "web");
     const customPc = customAll.filter((c) => c.platform === "pc");
-    function customNames(list) {
-      return list.map((c) => c.name).join(", ");
-    }
     const showIosPlatform = showTakAware || showTakTracker || showITakLinks || customIos.length > 0;
     const showAndroidPlatform = showAtak || showTakBeacon || customAndroid.length > 0;
     const showWebPlatform = showLiveMap || showCloudTak || customWeb.length > 0;
@@ -114,22 +111,6 @@
     const recommendLiveMap = recommendedWeb === "live_map";
     const recommendCloudTak = recommendedWeb === "cloudtak";
     const recommendDataPackage = recommendedPc === "data_package";
-    const webPlatformDesc =
-      !showLiveMap && !showCloudTak
-        ? "Use " + customNames(customWeb) + " in a web browser."
-        : showLiveMap && showCloudTak
-        ? "Use TAK Portal Live Map or CloudTAK in a web browser."
-        : showLiveMap
-          ? "Use TAK Portal Live Map in a web browser."
-          : "Use CloudTAK on web browsers.";
-    const androidPlatformDesc =
-      !showAtak && !showTakBeacon
-        ? "Use " + customNames(customAndroid) + " on Android devices."
-        : showAtak && showTakBeacon
-        ? "Use ATAK or TAK Beacon on Android devices."
-        : showTakBeacon
-          ? "Use TAK Beacon on Android devices."
-          : "Use ATAK on Android devices.";
 
     function customIdsFor(list) {
       return list.map((c) => "custom:" + c.id);
@@ -209,28 +190,24 @@
       <% if (showIosPlatform) { %>
       <button type="button" class="btn tile deviceTile deviceTile-ios" id="selectIOS">
         <span class="title">Apple (iPhone / iPad)</span>
-        <span class="desc"><%= (!showTakAware && !showTakTracker && !showITakLinks) ? "Use " + customNames(customIos) + " on iOS devices." : "Use TAK Aware or TAK Tracker on iOS devices." %></span>
       </button>
       <% } %>
 
       <% if (showAndroidPlatform) { %>
       <button type="button" class="btn tile deviceTile deviceTile-android" id="selectAndroid">
         <span class="title">Android (Phone / Tablet)</span>
-        <span class="desc"><%= androidPlatformDesc %></span>
       </button>
       <% } %>
 
       <% if (showWebPlatform) { %>
         <button type="button" class="btn tile deviceTile deviceTile-web" id="selectWeb">
           <span class="title">Web Browser</span>
-          <span class="desc"><%= webPlatformDesc %></span>
         </button>
       <% } %>
 
       <% if (showPcPlatform) { %>
         <button type="button" class="btn tile deviceTile deviceTile-pc" id="selectPC">
           <span class="title">PC</span>
-          <span class="desc"><%= !showDataPackage ? "Use " + customNames(customPc) + " on PC." : "Use a TAK data package on Windows." %></span>
         </button>
       <% } %>
     </div>
@@ -287,6 +264,17 @@
             </button>
           </div>
         </section>
+
+        <% if (videoStreamUi.available) { %>
+        <section class="iosStep iosStepOptional videoStreamStep" id="videoStreamStepTakAware">
+          <h3 class="iosStepHeading"><span class="iosStepNum">Step 4:</span> Video Streaming <span class="iosStepOptionalBadge">Optional</span></h3>
+          <p class="iosStepOptionalNote">Only if you stream video. Your device is set up without this step.</p>
+          <button type="button" class="btn tile" id="videoStreamQrBtnTakAware" data-video-stream-qr>
+            <span class="title">Scan Video Stream QR</span>
+            <span class="desc">Scan in TAK Aware to fill in the stream server.</span>
+          </button>
+        </section>
+        <% } %>
       </div>
         <% } else if (appId === "tak_tracker") { %>
       <!-- TAK Tracker -->
@@ -434,11 +422,12 @@
       </section>
 
       <% if (videoStreamUi.available) { %>
-      <section class="iosStep" id="videoStreamStep">
-        <h3 class="iosStepHeading">Step 5: Video Streaming (ICU)</h3>
-        <button type="button" class="btn tile" id="videoStreamQrBtn">
-          <span class="title">Open In App or Scan Video Stream QR</span>
-          <span class="desc">Opens or scans in the ICU plugin to fill in the stream server.</span>
+      <section class="iosStep iosStepOptional videoStreamStep" id="videoStreamStep">
+        <h3 class="iosStepHeading"><span class="iosStepNum">Step 5:</span> Video Streaming (ICU) <span class="iosStepOptionalBadge">Optional</span></h3>
+        <p class="iosStepOptionalNote">Only if you stream video. Your device is set up without this step.</p>
+        <button type="button" class="btn tile" id="videoStreamQrBtn" data-video-stream-qr>
+          <span class="title">Scan Video Stream QR</span>
+          <span class="desc">Scan in the ICU plugin to fill in the stream server.</span>
         </button>
       </section>
       <% } %>
@@ -1570,7 +1559,6 @@
         <div class="videoStreamQrCol">
           <img id="videoStreamQrImg" class="videoStreamQrImg" alt="Video Stream QR Code" />
           <div class="videoStreamQrActions">
-            <button class="btn success btnOpenInApp" type="button" id="videoStreamQrOpenBtn" disabled>Open In App</button>
             <button class="btn" type="button" id="videoStreamQrCopyBtn" disabled>Copy URL</button>
           </div>
         </div>

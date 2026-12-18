@@ -1801,6 +1801,9 @@ router.post("/enroll-qr", async (req, res) => {
           enrollUrl: stream.url,
           qrCode: await qrSvc.generateDisplayQrDataUrl(stream.url),
           noExpiry: true,
+          // Scan-only: no Open In App for the stream (Justin, Dec 18).
+          canOpen: false,
+          hideOpen: true,
         });
       }
     } catch (err) {

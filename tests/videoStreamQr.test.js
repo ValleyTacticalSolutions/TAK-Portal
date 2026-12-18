@@ -383,27 +383,38 @@ async function call(method, p, req) {
 
   await check("Setup My Device shows only the user's Step 5 QR tile; no URL or admin form in the page", () => {
     const view = fs.readFileSync(path.join(root, "views", "setup-my-device.ejs"), "utf8");
-    assert.match(view, /Step 5: Video Streaming \(ICU\)/);
-    assert.match(view, /if \(videoStreamUi\.available\) \{ %>\s*<section class="iosStep" id="videoStreamStep">/);
-    assert.ok(view.includes('id="videoStreamQrBtn"'));
+    assert.match(view, /<h3 class="iosStepHeading"><span class="iosStepNum">Step 5:<\/span> Video Streaming \(ICU\) <span class="iosStepOptionalBadge">Optional<\/span><\/h3>/, "Step 5 gets the numbered circle like Steps 1-4");
+    assert.match(view, /if \(videoStreamUi\.available\) \{ %>\s*<section class="iosStep iosStepOptional videoStreamStep" id="videoStreamStep">/);
+    assert.ok(view.includes('id="videoStreamQrBtn" data-video-stream-qr'));
+    // Justin, Dec 18: obviously optional (pill + skip note), and TAK Aware gets it as Step 4.
+    assert.strictEqual((view.match(/<span class="iosStepOptionalBadge">Optional<\/span><\/h3>\s*<p class="iosStepOptionalNote">Only if you stream video\./g) || []).length, 2, "both video steps say Optional with a skip note");
+    const aware = view.slice(view.indexOf('<h2 class="iosAppGroupTitle">TAK Aware</h2>'), view.indexOf('<h2 class="iosAppGroupTitle">TAK Tracker</h2>'));
+    assert.match(aware, /if \(videoStreamUi\.available\) \{ %>\s*<section class="iosStep iosStepOptional videoStreamStep" id="videoStreamStepTakAware">\s*<h3 class="iosStepHeading"><span class="iosStepNum">Step 4:<\/span> Video Streaming /);
+    assert.ok(aware.includes('id="videoStreamQrBtnTakAware" data-video-stream-qr'));
+    const optCss = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
+    assert.match(optCss, /body \.iosStepOptionalBadge \{[^}]*text-transform: uppercase;/);
+    assert.match(optCss, /body \.iosStepOptional > \.iosStepHeading::before \{[^}]*border: 1\.5px dashed/, "dashed circle");
+    assert.match(optCss, /body \.iosStep:has\(\+ \.iosStepOptional\)::after \{[^}]*border-left: 1px dashed/, "dashed rail into the optional step");
+    assert.match(optCss, /body \.iosStepOptional > \.btn\.tile \{\s*border-style: dashed;/);
+    assert.match(optCss, /\.videoStreamStep > \.btn \{\s*min-width: 0;\s*width: 100%;/);
     assert.ok(view.includes('id="videoStreamQrCopyBtn"'), "Copy URL button");
-    // Justin, Dec 9: tile reads "Open In App or Scan Video Stream QR" and the modal has Open In App.
-    assert.ok(view.includes('<span class="title">Open In App or Scan Video Stream QR</span>'));
-    assert.ok(view.includes('<button class="btn success btnOpenInApp" type="button" id="videoStreamQrOpenBtn" disabled>Open In App</button>'));
+    // Justin, Dec 18: no Open In App for the video stream; the tile reads "Scan Video Stream QR".
+    assert.ok(view.includes('<span class="title">Scan Video Stream QR</span>'));
+    assert.ok(!view.includes("videoStreamQrOpenBtn"), "no Open In App in the video stream modal");
     assert.ok(view.includes('<script src="/setup-video-stream.js"></script>'));
     // Setup My Device (Justin, Dec 11): Open In App takes 2/3 of the button row, Copy URL 1/3,
     // in every QR modal. The ids beat the site-wide accent rule (flex-grow 0, fit-content).
     const qrCss = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
-    const openRule = qrCss.match(/#setupQrOverlay \.btn\.btnOpenInApp,\s*#preferenceQrOverlay \.btn\.btnOpenInApp,\s*#videoStreamQrOverlay \.btn\.btnOpenInApp,\s*#userEnrollQrOverlay \.btn\.btnOpenInApp,\s*#userPrefQrOverlay \.btn\.btnOpenInApp \{([^}]*)\}/);
+    const openRule = qrCss.match(/#setupQrOverlay \.btn\.btnOpenInApp,\s*#preferenceQrOverlay \.btn\.btnOpenInApp,\s*#userEnrollQrOverlay \.btn\.btnOpenInApp,\s*#userPrefQrOverlay \.btn\.btnOpenInApp \{([^}]*)\}/);
     assert.ok(openRule, "one Open In App rule for the Setup My Device and Users page QR modals");
     assert.match(openRule[1], /flex: 2 1 0 !important;/, "Open In App gets 2 shares");
     assert.match(openRule[1], /width: auto !important;/, "not fit-content");
-    const copyRule = qrCss.match(/#setupQrOverlay \.btn\.btnOpenInApp \+ \.btn,\s*#preferenceQrOverlay \.btn\.btnOpenInApp \+ \.btn,\s*#videoStreamQrOverlay \.btn\.btnOpenInApp \+ \.btn,\s*#userEnrollQrOverlay \.btn\.btnOpenInApp \+ \.btn,\s*#userPrefQrOverlay \.btn\.btnOpenInApp \+ \.btn \{([^}]*)\}/);
+    const copyRule = qrCss.match(/#setupQrOverlay \.btn\.btnOpenInApp \+ \.btn,\s*#preferenceQrOverlay \.btn\.btnOpenInApp \+ \.btn,\s*#userEnrollQrOverlay \.btn\.btnOpenInApp \+ \.btn,\s*#userPrefQrOverlay \.btn\.btnOpenInApp \+ \.btn \{([^}]*)\}/);
     assert.ok(copyRule, "Copy URL rule");
     assert.match(copyRule[1], /flex: 1 1 0 !important;/, "Copy URL gets 1 share");
     assert.match(qrCss, /#preferenceQrOverlay \.row:has\(> \.btnOpenInApp\) \{\s*flex-wrap: nowrap;/, "preference pair stays on one row");
     const sm = fs.readFileSync(path.join(root, "views", "setup-my-device.ejs"), "utf8");
-    assert.strictEqual((sm.match(/class="btn success btnOpenInApp"/g) || []).length, 3, "all three Open In App buttons use the accent and the shared class");
+    assert.strictEqual((sm.match(/class="btn success btnOpenInApp"/g) || []).length, 2, "both Open In App buttons use the accent and the shared class");
     const uv = fs.readFileSync(path.join(root, "views", "users.ejs"), "utf8");
     assert.match(uv, /id="userQrOpenBtn" disabled>Open In App<\/button>\s*<button class="btn" type="button" id="userQrCopyBtn"/, "Users enroll: Copy URL right after Open In App (gets the 1/3)");
     assert.match(uv, /id="userPrefQrOpenBtn" disabled>Open In App<\/button>\s*<button class="btn" type="button" id="userPrefQrCopyBtn"/, "Users preferences: Copy URL right after Open In App");
@@ -415,9 +426,10 @@ async function call(method, p, req) {
     assert.ok(!/canConfigure/.test(server));
     const js = fs.readFileSync(path.join(root, "public", "setup-video-stream.js"), "utf8");
     assert.ok(js.includes("/api/setup-my-device/video-stream"), "QR is fetched on click");
+    assert.match(js, /document\.querySelectorAll\("\[data-video-stream-qr\]"\)/, "every app's tile opens the modal");
+    assert.match(js, /qrBtns\.forEach\(\(btn\) => btn\.addEventListener\("click"/);
     assert.ok(!js.includes("/video-stream/admin"), "user script has no admin calls");
-    assert.match(js, /qrOpen\.addEventListener\("click", \(\) => \{\s*if \(!streamUrl\) return;\s*window\.location\.href = streamUrl;/, "Open In App opens the stream link");
-    assert.match(js, /qrOpen\.disabled = !streamUrl/);
+    assert.ok(!js.includes("qrOpen") && !js.includes("window.location.href"), "no Open In App handler");
     const css = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
     assert.match(css, /@media \(max-width: 640px\) \{\s*\.videoStreamQrLayout \{\s*flex-wrap: wrap;/);
   });
@@ -492,10 +504,9 @@ async function call(method, p, req) {
     assert.match(css, /\.videoStreamQrActions \.btn \{[^}]*min-height: 44px;/);
   });
 
-  await check("QR, Open In App and Copy URL all use the one stream URL from the API", () => {
+  await check("QR and Copy URL both use the one stream URL from the API", () => {
     const js = fs.readFileSync(path.join(root, "public", "setup-video-stream.js"), "utf8");
     assert.match(js, /streamUrl = data\.url \|\| "";\s*qrImg\.src = data\.qrCode \|\| "";/);
-    assert.match(js, /window\.location\.href = streamUrl;/);
     assert.match(js, /await copyText\(streamUrl\);/);
     const routes = fs.readFileSync(path.join(root, "routes", "setupDevice.routes.js"), "utf8");
     assert.match(routes, /const qrCode = await qrSvc\.generateDisplayQrDataUrl\(stream\.url\);/);

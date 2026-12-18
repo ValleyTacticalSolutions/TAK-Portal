@@ -75,20 +75,19 @@
 
   // ---------- User: show the stream QR ----------
   const qrOverlay = $("videoStreamQrOverlay");
-  const qrBtn = $("videoStreamQrBtn");
+  // One tile per app card (ATAK, TAK Aware); all open the same modal.
+  const qrBtns = Array.from(document.querySelectorAll("[data-video-stream-qr]"));
   const qrImg = $("videoStreamQrImg");
   const qrCopy = $("videoStreamQrCopyBtn");
-  const qrOpen = $("videoStreamQrOpenBtn");
   const qrMsg = $("videoStreamQrMsg");
   const qrDetails = $("videoStreamQrDetails");
   let streamUrl = "";
 
-  if (qrOverlay && qrBtn) {
+  if (qrOverlay && qrBtns.length) {
     bindClose(qrOverlay, $("videoStreamQrCloseBtn"));
-    qrBtn.addEventListener("click", async () => {
+    qrBtns.forEach((btn) => btn.addEventListener("click", async () => {
       streamUrl = "";
       qrCopy.disabled = true;
-      if (qrOpen) qrOpen.disabled = true;
       qrImg.removeAttribute("src");
       qrDetails.textContent = "";
       setMsg(qrMsg, "Loading…", true);
@@ -98,7 +97,6 @@
         streamUrl = data.url || "";
         qrImg.src = data.qrCode || "";
         qrCopy.disabled = !streamUrl;
-        if (qrOpen) qrOpen.disabled = !streamUrl;
         const chips = [String(data.protocol || "").toUpperCase(), data.address, data.port ? "Port " + data.port : ""];
         chips.filter(Boolean).forEach((t) => {
           const c = document.createElement("span");
@@ -110,14 +108,7 @@
       } catch (err) {
         setMsg(qrMsg, err.message, false);
       }
-    });
-    // Open In App: hand the stream link to the phone, which opens it in the app registered for it.
-    if (qrOpen) {
-      qrOpen.addEventListener("click", () => {
-        if (!streamUrl) return;
-        window.location.href = streamUrl;
-      });
-    }
+    }));
     qrCopy.addEventListener("click", async () => {
       if (!streamUrl) return;
       await copyText(streamUrl);

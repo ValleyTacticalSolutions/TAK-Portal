@@ -99,7 +99,7 @@ Desktop renders at `zoom: 0.8`; phones get no zoom, so a `PHONE DENSITY` block (
 
 ## Setup My Device
 
-- `.btn.tile` is an icon row: chip (`::before`), glyph (`::after`, picked by `--tile-icon`), title, description, and a muted chevron background. Glyphs come from what the tile does: download links, external links, `/plugins`, QR buttons (`scanQrBtn*`, `preferenceScanQrBtn*`, `data-custom-enroll/pref`), manual buttons (`manualLoginBtn*`, `preferenceManualBtn*`), and the four `.deviceTile-*` platforms.
+- `.btn.tile` is an icon row: chip (`::before`), glyph (`::after`, picked by `--tile-icon`), title, description, and a muted chevron background. Glyphs come from what the tile does: download links, external links, `/plugins`, QR buttons (`scanQrBtn*`, `preferenceScanQrBtn*`, `data-custom-enroll/pref`), manual buttons (`manualLoginBtn*`, `preferenceManualBtn*`), and the four `.deviceTile-*` platforms. Device type tiles (`.deviceTile`) are title only (no description), 18px, centered on a bigger chip; Apple and Android use brand logos (`--icon-apple`, `--icon-android`), Web the globe, PC the monitor.
 - "Recommended" is a `.tileBadge` span, never title text. The recommended download is an accent outline (`.btn.tile.success`), not a filled block. Tiles are exempt from the right-aligned primary rule.
 - The chosen device type gets `.is-selected` / `aria-pressed` from `markDeviceTile()` in the page script.
 - Steps are numbered circles on a rail: `.iosStepNum` wraps "Step N:" in the markup (kept for screen readers, visually hidden) and a CSS counter (`setupstep`, incremented on `.iosStep`) draws the number. A rail joins each numbered step to the next.
