@@ -19,8 +19,8 @@ The stream and every Marti call use the portal's admin identity, so each route m
 
 - Markers and shapes: `/markers`, `/geojson`, `/geojson/viewport`, `/stream`, `/state` (`liveShapes`, `markerCount`) and `/cot-raw` all filter with `markerInMapScope` / `featureInMapScope`. `/cot-raw` answers 404 for an out-of-scope uid or callsign, the same as a missing one.
 - `selected` / `locked` uids come from the request, so in `mapRender.markerVisible` they skip only the enabled-channel and bounds filters, **never** `scopeChannelKeys`.
-- Packages: `/packages` lists `dataSyncAccess.listDataPackagesForUser()` rows; every `/packages/:hash/*` route calls `assertMapPackageAllowed()` (wraps `assertDataPackageAllowed`, 403, pass remembered 60 s per user + groups + hash so raster tiles don't refetch the list) before fetching anything.
-- Missions: `assertMissionReadable(…, MAP_MISSION_ACCESS)` on every mission route.
+- Packages: scoped by the **same channel keys as markers** (`resolveMapScopeKeys`), not the Data Packages page's agency scope. `listMapPackageRowsForViewer()` keeps data-package rows where one of the package's `groups` has a `channelBaseKey` in the viewer's keys (`packageInMapScope`); rows with no groups are Global Admin only. `/packages` lists those rows; every `/packages/:hash/*` route calls `assertMapPackageAllowed()` (exact hash must be in that list, else 403; pass remembered 60 s per user + groups + hash so raster tiles don't refetch the list) before fetching anything. Don't switch back to `listDataPackagesForUser`/`assertDataPackageAllowed` here: those allow every group in the user's agency.
+- Missions (Data Sync): same channel keys. `/missions` keeps missions where **any** of the mission's groups is one of the viewer's channels (`missionInMapScope`; missions with no groups are hidden for everyone). Every `/missions/:missionName*` route calls `assertMapMissionReadable()` (403 otherwise). Don't use `assertMissionReadable(…, MAP_MISSION_ACCESS)` / `getAllowedCanonicalKeySet` here: those are agency scope and require **every** group to be allowed.
 - **Known limit:** which channel a stream CoT belongs to is inferred (`resolveGroupsForMarker`), because TAK sends no per-CoT group. Weak signals (callsign match, `relatedUids`, source hints, OUT-only fallback in `subscriptionPublishGroups`) can put a marker in the wrong channel and show it to that channel's members. Not yet fixed.
 - Tests: `tests/mapScopeLeaks.test.js`. Add every new `/api/map` read route there.
 
@@ -64,7 +64,8 @@ Publishes live locator positions as EUD-style SA on the same TLS stream, optiona
 | Map JS change has no effect | forgot `npm run build:map` or edited `ported/` | rebuild; edit `legacy/` |
 | Memory growth | raw CoT cache unbounded or per-marker raw XML | `MAP_COT_RAW_CACHE_MAX` |
 | Non-admin sees a marker/package from a channel they're not in | (Old) `/cot-raw`, `/packages*`, `/state` shapes and `?selected=` skipped scope | Fixed; see "Access scoping". If it still happens on `/geojson`, the marker's channel was mis-inferred (`resolveGroupsForMarker`) |
-| Package overlay 403 on the map | user isn't in any of the package's `groups` | expected; same rule as Data Packages |
+| Package overlay 403 on the map | user isn't a member of any of the package's `groups` (channels) | expected |
+| Non-admin's Live Map lists packages or Data Sync missions for agency channels they aren't in | (Old) map package/mission routes used the agency scope (`listDataPackagesForUser`, `getAllowedCanonicalKeySet`) | Fixed: map uses the viewer's channel keys (`listMapPackageRowsForViewer`, `missionInMapScope`, `tests/mapScopeLeaks.test.js`) |
 
 ## Where the code lives
 

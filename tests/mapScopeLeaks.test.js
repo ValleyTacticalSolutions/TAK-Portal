@@ -108,17 +108,23 @@ const svc = (name) => path.join(root, "services", name);
     getPackageCotRaw: async (h) => (pkgCalls.push(h), "<event/>"),
     getPackageRasterPng: async (h) => (pkgCalls.push(h), { buffer: Buffer.alloc(1) }),
   });
-  dataSyncAccess.listDataPackagesForUser = async (u) => ({
-    items: u && u.isGlobalAdmin ? [{ hash: "good" }, { hash: "secret" }] : [{ hash: "good" }],
+  // The map scopes packages by the viewer's channels ("alpha" above), not by the
+  // Data Packages page's agency scope. "agencyonly" is in the member's agency but
+  // not one of their channels; the agency-scoped helpers would let it through.
+  const mapPkg = (hash, groups) => ({ ...pkgRow(hash, hash + ".zip"), groups });
+  dataPackagesSvc.listDataPackages = async () => ({
+    items: [
+      mapPkg("good", ["tak_Alpha"]),
+      mapPkg("goodread", ["tak_Alpha_READ"]),
+      mapPkg("secret", ["tak_Bravo"]),
+      mapPkg("agencyonly", ["tak_Charlie"]),
+      mapPkg("nogroups", []),
+    ],
   });
-  dataSyncAccess.assertDataPackageAllowed = async (u, hash) => {
-    if (u && u.isGlobalAdmin) return;
-    if (String(hash) !== "good") {
-      const e = new Error("Forbidden");
-      e.code = "FORBIDDEN";
-      throw e;
-    }
-  };
+  dataSyncAccess.listDataPackagesForUser = async () => ({
+    items: [{ hash: "good" }, { hash: "agencyonly" }],
+  });
+  dataSyncAccess.assertDataPackageAllowed = async () => {};
   const realDownload = dataPackagesSvc.downloadDataPackageStream;
   dataPackagesSvc.downloadDataPackageStream = async (h) => {
     pkgCalls.push(h);
@@ -179,8 +185,24 @@ const svc = (name) => path.join(root, "services", name);
 
   // /packages*
   const list = await call("get", "/packages", member);
-  assert.deepStrictEqual(list.body.packages.map((p) => p.hash), ["good"], "package list is scoped");
+  assert.deepStrictEqual(
+    list.body.packages.map((p) => p.hash),
+    ["good", "goodread"],
+    "package list is scoped to the member's channels, not their agency"
+  );
+  const adminList = await call("get", "/packages", admin);
+  assert.deepStrictEqual(
+    adminList.body.packages.map((p) => p.hash),
+    ["good", "goodread", "secret", "agencyonly", "nogroups"],
+    "global admin sees every data package"
+  );
+  const realScope = mapMeta.resolveAllowedChannelKeysForUser;
+  mapMeta.resolveAllowedChannelKeysForUser = (_u, _g, scoped) => (scoped ? new Set() : null);
+  const noChannels = await call("get", "/packages", { username: "x", isGlobalAdmin: false, groups: [] });
+  assert.deepStrictEqual(noChannels.body.packages, [], "a member with no channels sees no packages");
+  mapMeta.resolveAllowedChannelKeysForUser = realScope;
   for (const [routePath, params] of [
+    ["/packages/:hash/geojson", { hash: "agencyonly" }],
     ["/packages/:hash/geojson", { hash: "secret" }],
     ["/packages/:hash/cot-raw", { hash: "secret" }],
     ["/packages/:hash/raster/:entryHash", { hash: "secret", entryHash: "e1" }],
@@ -195,6 +217,44 @@ const svc = (name) => path.join(root, "services", name);
   assert.strictEqual(okGeo.statusCode, 200, "allowed package still loads");
   const adminGeo = await call("get", "/packages/:hash/geojson", admin, { params: { hash: "secret" } });
   assert.strictEqual(adminGeo.statusCode, 200, "global admin is unscoped");
+
+  // /missions*: Data Sync missions follow the viewer's channels, not their agency.
+  // "agencyMission" is on an agency channel the member isn't in (was visible before).
+  const dataSyncSvc = require(svc("dataSync.service"));
+  const realListMissions = dataSyncSvc.listMissions;
+  const realGetMission = dataSyncSvc.getMission;
+  const missions = [
+    { name: "alphaMission", groups: ["tak_Alpha"] },
+    { name: "sharedMission", groups: ["tak_Alpha", "tak_Bravo"] },
+    { name: "bravoMission", groups: ["tak_Bravo"] },
+    { name: "agencyMission", groups: ["tak_Charlie"] },
+    { name: "noGroups", groups: [] },
+  ];
+  dataSyncSvc.listMissions = async () => ({ data: missions });
+  dataSyncSvc.getMission = async (n) => ({ data: [missions.find((m) => m.name === n)] });
+  dataSyncAccess.getAllowedCanonicalKeySet = async () => new Set(["alpha", "charlie"]);
+  const mList = await call("get", "/missions", member);
+  assert.deepStrictEqual(
+    mList.body.missions.map((m) => m.name),
+    ["alphaMission", "sharedMission"],
+    "mission list is scoped to the member's channels (any of the mission's groups)"
+  );
+  const adminMissions = await call("get", "/missions", admin);
+  assert.deepStrictEqual(
+    adminMissions.body.missions.map((m) => m.name),
+    ["alphaMission", "sharedMission", "bravoMission", "agencyMission"],
+    "global admin sees every mission that has groups"
+  );
+  for (const name of ["agencyMission", "bravoMission"]) {
+    const r = await call("get", "/missions/:missionName", member, { params: { missionName: name } });
+    assert.strictEqual(r.statusCode, 403, name + " is refused outside the member's channels");
+  }
+  const okMission = await call("get", "/missions/:missionName", member, {
+    params: { missionName: "sharedMission" },
+  });
+  assert.strictEqual(okMission.statusCode, 200, "a mission on one of the member's channels opens");
+  dataSyncSvc.listMissions = realListMissions;
+  dataSyncSvc.getMission = realGetMission;
 
   // /debug/*
   assert.strictEqual((await call("get", "/debug/render-stats", member)).statusCode, 403);
