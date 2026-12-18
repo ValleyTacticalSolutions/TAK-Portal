@@ -1,6 +1,6 @@
 /**
  * Data package ZIP → GeoJSON for map overlays (read-only).
- * List visibility matches Data Package Manager (missionpackage / ARCHIVED_MISSION + data_package kind).
+ * List shows active data packages only (missionpackage keyword, data_package kind); archived ones are hidden.
  * Rasters (GeoTIFF/PNG/JPEG) reuse missionRaster placement + PNG render logic.
  */
 const crypto = require("crypto");
@@ -69,13 +69,11 @@ function hasKeyword(pkg, keyword) {
   return packageKeywords(pkg).some((k) => k.toLowerCase() === target);
 }
 
-/** Same visibility rules as views/data-package.ejs active/archived tables. */
+/** Active data packages only (views/data-package.ejs active table); archived never show on the map. */
 function isMapVisibleDataPackage(pkg) {
   if (!pkg || !packageKind.isDataPackageRecord(pkg)) return false;
-  return (
-    hasKeyword(pkg, packageKind.PACKAGE_ACTIVE_KEYWORD) ||
-    hasKeyword(pkg, packageKind.ARCHIVED_KEYWORD)
-  );
+  if (hasKeyword(pkg, packageKind.ARCHIVED_KEYWORD)) return false;
+  return hasKeyword(pkg, packageKind.PACKAGE_ACTIVE_KEYWORD);
 }
 
 function isArchivedDataPackage(pkg) {

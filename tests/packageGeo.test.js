@@ -20,7 +20,12 @@ const archivedPkg = {
   tool: "public",
   size: 2 * 1024 * 1024,
 };
-assert.strictEqual(packageGeo.isMapVisibleDataPackage(archivedPkg), true);
+assert.strictEqual(packageGeo.isMapVisibleDataPackage(archivedPkg), false, "archived packages stay off the map");
+assert.strictEqual(
+  packageGeo.isMapVisibleDataPackage({ ...archivedPkg, keywords: ["missionpackage", "ARCHIVED_MISSION"] }),
+  false,
+  "archived wins over the active keyword"
+);
 assert.strictEqual(packageGeo.isArchivedDataPackage(archivedPkg), true);
 
 const dataSyncRow = {

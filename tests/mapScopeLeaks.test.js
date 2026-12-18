@@ -229,6 +229,8 @@ const svc = (name) => path.join(root, "services", name);
     { name: "bravoMission", groups: ["tak_Bravo"] },
     { name: "agencyMission", groups: ["tak_Charlie"] },
     { name: "noGroups", groups: [] },
+    { name: "oldAlpha", groups: ["tak_Alpha"], keywords: ["ARCHIVED_MISSION"] },
+    { name: "oldAlpha2", groups: ["tak_Alpha"], keywords: "foo, archived_mission" },
   ];
   dataSyncSvc.listMissions = async () => ({ data: missions });
   dataSyncSvc.getMission = async (n) => ({ data: [missions.find((m) => m.name === n)] });
@@ -237,13 +239,13 @@ const svc = (name) => path.join(root, "services", name);
   assert.deepStrictEqual(
     mList.body.missions.map((m) => m.name),
     ["alphaMission", "sharedMission"],
-    "mission list is scoped to the member's channels (any of the mission's groups)"
+    "mission list is scoped to the member's channels (any group) and hides archived missions"
   );
   const adminMissions = await call("get", "/missions", admin);
   assert.deepStrictEqual(
     adminMissions.body.missions.map((m) => m.name),
     ["alphaMission", "sharedMission", "bravoMission", "agencyMission"],
-    "global admin sees every mission that has groups"
+    "global admin sees every active mission that has groups"
   );
   for (const name of ["agencyMission", "bravoMission"]) {
     const r = await call("get", "/missions/:missionName", member, { params: { missionName: name } });

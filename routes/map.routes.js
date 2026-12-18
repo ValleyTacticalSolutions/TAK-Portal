@@ -13,6 +13,7 @@ const missionRaster = require("../services/missionRaster.service");
 const missionAttachment = require("../services/missionAttachment.service");
 const packageGeo = require("../services/packageGeo.service");
 const dataPackagesSvc = require("../services/dataPackages.service");
+const packageKind = require("../services/packageKind.service");
 const geofenceStore = require("../services/geofence.store");
 const geofenceEngine = require("../services/geofence.engine");
 const { fenceToGeoJsonFeature } = require("../services/geofence.geometry");
@@ -103,6 +104,14 @@ function missionInMapScope(mission, scopeKeys) {
     const key = mapMeta.channelBaseKey(g);
     return !!key && scopeKeys.has(key);
   });
+}
+
+/** Archived Data Sync missions carry the ARCHIVED_MISSION keyword; the map list hides them. */
+function isArchivedMission(mission) {
+  const raw = mission?.keywords || mission?.Keywords || [];
+  const list = Array.isArray(raw) ? raw : String(raw || "").split(",");
+  const want = String(packageKind.ARCHIVED_KEYWORD).toLowerCase();
+  return list.some((k) => String(k || "").trim().toLowerCase() === want);
 }
 
 async function assertMapMissionReadable(req, missionName) {
@@ -779,7 +788,9 @@ router.get("/missions", async (req, res) => {
   try {
     const scopeKeys = resolveMapScopeKeys(getMapAccessContext(req));
     const data = await dataSyncSvc.listMissions(req.query);
-    const visible = unwrapMissionList(data).filter((m) => missionInMapScope(m, scopeKeys));
+    const visible = unwrapMissionList(data).filter(
+      (m) => !isArchivedMission(m) && missionInMapScope(m, scopeKeys)
+    );
     const list = dataSyncAccess.enrichMissionListAssignmentMeta(visible);
     res.setHeader("Cache-Control", "no-cache");
     return res.json({ missions: list, total: list.length });
