@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.11 - IN PROGRESS
+🔒 `Security` - Update Docker image to Node 26.15.1 (JSON.parse flaw)<br>
 
 ### v2.1.10 - 12/15/26
 🎉 `New Feature` - Admin-set video stream QR for the ICU ATAK plugin (#251)<br>
