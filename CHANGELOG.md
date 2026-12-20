@@ -15,6 +15,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Visual tweaks to Setup My Device page<br>
 ✨ `Enhancement` - Live Map hides archived data packages and Data Sync<br>
 🐛 `Bug Fix` - Live Map shows only data packages and Data Sync for your channels<br>
+🐛 `Bug Fix` - Marketplace jobs that never start now show why (#293)<br>
+🐛 `Bug Fix` - Marketplace Uninstall cleans up half-installed plugins (#293)<br>
 
 ### v2.1.11 - 12/17/26
 🔒 `Security` - Update Docker image to Node 26.15.1 (JSON.parse flaw)<br>
