@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ### v2.1.12 - IN PROGRESS
 ✨ `Enhancement` - Visual tweaks to Setup My Device page<br>
 ✨ `Enhancement` - Live Map hides archived data packages and Data Sync<br>
+✨ `Enhancement` - Data Sync adds the agency short name to new mission names (#277)<br>
 🐛 `Bug Fix` - Live Map shows only data packages and Data Sync for your channels<br>
 🐛 `Bug Fix` - Marketplace jobs that never start now show why (#293)<br>
 🐛 `Bug Fix` - Marketplace Uninstall cleans up half-installed plugins (#293)<br>
