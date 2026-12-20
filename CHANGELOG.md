@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
-### v2.1.12 - IN PROGRESS
+### v2.1.12 - 12/20/26
 ✨ `Enhancement` - Visual tweaks to Setup My Device page<br>
 ✨ `Enhancement` - Live Map hides archived data packages and Data Sync<br>
 ✨ `Enhancement` - Data Sync adds the agency short name to new mission names (#277)<br>
