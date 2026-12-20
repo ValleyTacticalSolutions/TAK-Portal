@@ -39,6 +39,7 @@ const agenciesSvc = require("../services/agencies.service");
 const dataSyncSvc = require("../services/dataSync.service");
 const dataSyncAccess = require("../services/dataSyncAccess.service");
 const auditSvc = require("../services/auditLog.service");
+const accessSvc = require("../services/access.service");
 
 const AGENCIES = [
   { suffix: "hog", name: "Hogwarts School", groupPrefix: "HOG" },
@@ -66,7 +67,10 @@ assert.strictEqual(
     putMission: dataSyncSvc.putMission,
     keySet: dataSyncAccess.getAllowedCanonicalKeySet,
     audit: auditSvc.auditFromRequest,
+    managed: accessSvc.getUserManagedAgencySuffixes,
   };
+  // Single-agency (MOM) admin: only agency channels add a short name, never the admin's own agency.
+  accessSvc.getUserManagedAgencySuffixes = () => ["mom"];
   const existing = new Set(["hog operations"]);
   const puts = [];
   agenciesSvc.load = () => AGENCIES;
@@ -86,6 +90,10 @@ assert.strictEqual(
   const router = require("../routes/dataSync.routes");
   const app = express();
   app.use(express.json());
+  app.use((req, _res, next) => {
+    req.authentikUser = { username: "momadmin", isGlobalAdmin: false, groups: ["tak_MOM Admin"] };
+    next();
+  });
   app.use("/api/data-sync", router);
   const server = http.createServer(app);
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -120,6 +128,13 @@ assert.strictEqual(
 
     r = await send("POST", "/mission-name-preview", { name: "Operations", groups: ["HOG - Main"] });
     assert.deepStrictEqual(await r.json(), { name: "HOG Operations", prefix: "HOG" });
+
+    // Mutual aid / non-agency channels only (e.g. delegated to this admin): no short name.
+    r = await send("POST", "/mission-name-preview", { name: "Operations", groups: ["MA - Flood"] });
+    assert.deepStrictEqual(await r.json(), { name: "Operations", prefix: "" });
+    r = await send("PUT", "/missions/Flood%20Ops?auditIntent=create", { name: "Flood Ops", groups: ["MA - Flood"] });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(puts[puts.length - 1].name, "Flood Ops");
   } finally {
     server.close();
     agenciesSvc.load = saved.load;
@@ -127,6 +142,7 @@ assert.strictEqual(
     dataSyncSvc.putMission = saved.putMission;
     dataSyncAccess.getAllowedCanonicalKeySet = saved.keySet;
     auditSvc.auditFromRequest = saved.audit;
+    accessSvc.getUserManagedAgencySuffixes = saved.managed;
   }
 
   // Create form shows the final name and uses the saved name for the password call.
