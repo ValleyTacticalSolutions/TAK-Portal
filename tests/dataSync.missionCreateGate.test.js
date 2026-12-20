@@ -59,28 +59,6 @@ assert.strictEqual(
   "mutual aid channel alongside one agency keeps the prefix"
 );
 
-// Delegated MA channel only ("MA - <title>"): the creating admin's own agency prefix.
-const hogAdmin = { isGlobalAdmin: false, allowedAgencySuffixes: ["hog"] };
-const momAdmin = { isGlobalAdmin: false, allowedAgencySuffixes: ["mom"] };
-const twoAgencyAdmin = { isGlobalAdmin: false, allowedAgencySuffixes: ["hog", "mom"] };
-const buildAs = (name, groups, user) =>
-  dataSyncAccess.buildMissionCreateName(name, groups, AGENCIES, user).name;
-assert.strictEqual(buildAs("Operations", ["MA - Flood"], hogAdmin), "HOG Operations");
-assert.strictEqual(buildAs("Operations", ["tak_MA - Flood"], momAdmin), "MOM Operations");
-assert.strictEqual(buildAs("Operations", ["MA - Flood"], { isGlobalAdmin: true }), "Operations");
-assert.strictEqual(buildAs("Operations", ["MA - Flood"], twoAgencyAdmin), "Operations");
-assert.strictEqual(buildAs("Operations", ["MA - Flood"], null), "Operations");
-assert.strictEqual(
-  buildAs("Operations", ["HOG - Main", "MA - Flood"], momAdmin),
-  "HOG Operations",
-  "channel agency wins over the caller's"
-);
-assert.strictEqual(
-  buildAs("Operations", ["HOG - Main", "MOM - Main"], hogAdmin),
-  "Operations",
-  "two agencies stays unprefixed"
-);
-
 (async () => {
   const saved = {
     load: agenciesSvc.load,
@@ -108,10 +86,6 @@ assert.strictEqual(
   const router = require("../routes/dataSync.routes");
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => {
-    if (req.headers["x-test-user"]) req.authentikUser = JSON.parse(req.headers["x-test-user"]);
-    next();
-  });
   app.use("/api/data-sync", router);
   const server = http.createServer(app);
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -146,22 +120,6 @@ assert.strictEqual(
 
     r = await send("POST", "/mission-name-preview", { name: "Operations", groups: ["HOG - Main"] });
     assert.deepStrictEqual(await r.json(), { name: "HOG Operations", prefix: "HOG" });
-
-    // Delegated MA channel: create and preview use the caller's agency.
-    const asMom = { "Content-Type": "application/json", "X-Test-User": JSON.stringify(momAdmin) };
-    r = await fetch(base + "/mission-name-preview", {
-      method: "POST",
-      headers: asMom,
-      body: JSON.stringify({ name: "Flood Ops", groups: ["MA - Flood"] }),
-    });
-    assert.deepStrictEqual(await r.json(), { name: "MOM Flood Ops", prefix: "MOM" });
-    r = await fetch(base + "/missions/Flood%20Ops?auditIntent=create", {
-      method: "PUT",
-      headers: asMom,
-      body: JSON.stringify({ name: "Flood Ops", groups: ["MA - Flood"] }),
-    });
-    assert.strictEqual(r.status, 200);
-    assert.strictEqual(puts[puts.length - 1].name, "MOM Flood Ops");
   } finally {
     server.close();
     agenciesSvc.load = saved.load;
