@@ -3060,14 +3060,60 @@ function unstageJob(jobId) {
 function deployStaged() {
   let count = 0;
   const batchId = crypto.randomUUID();
+  const queuedAt = new Date().toISOString();
   store.withJobs((jobs) =>
     jobs.map((j) => {
       if (j.status !== "staged") return j;
       count += 1;
-      return { ...j, status: "queued", batchId, log: [] };
+      return { ...j, status: "queued", batchId, queuedAt, log: [] };
     })
   );
   return { ok: true, count, batchId: count ? batchId : null };
+}
+
+/** A queued job the worker has not picked up after this long has not started (#293). */
+const QUEUE_START_TIMEOUT_MS = 5 * 60 * 1000;
+
+function unstartedJobMessage(workerOk) {
+  return workerOk === false
+    ? "Never started: the TAK Portal worker is not running. Nothing was changed. Restart TAK Portal, then Deploy again."
+    : "Never started: the TAK Portal worker is still busy with an earlier Marketplace job. Nothing was changed. Restart TAK Portal, then Deploy again.";
+}
+
+/**
+ * Fail queued jobs the worker never picked up (no `claimedAt`) within QUEUE_START_TIMEOUT_MS,
+ * so the page shows why instead of "Queued" forever (#293). Jobs waiting their turn inside a
+ * batch the worker already claimed are not touched. Runs in the web process (status poll),
+ * which still works when the worker is down. Returns the number of jobs failed.
+ */
+function failUnstartedJobs({ workerOk, now } = {}) {
+  const at = Number.isFinite(now) ? now : Date.now();
+  const stale = (j) => {
+    if (!j || j.status !== "queued" || j.claimedAt) return false;
+    const since = Date.parse(j.queuedAt || j.createdAt || "");
+    return Number.isFinite(since) && at - since > QUEUE_START_TIMEOUT_MS;
+  };
+  if (!store.readJobs().jobs.some(stale)) return 0;
+  const message = unstartedJobMessage(workerOk);
+  const finishedAt = new Date(at).toISOString();
+  const failed = [];
+  store.withJobs((jobs) =>
+    jobs.map((j) => {
+      if (!stale(j)) return j;
+      failed.push(j);
+      const log = Array.isArray(j.log) ? j.log.slice() : [];
+      log.push(message);
+      return { ...j, status: "failed", finishedAt, error: message, log };
+    })
+  );
+  for (const j of failed) {
+    console.warn(
+      `[cloudtak-marketplace] job ${j.id} (${j.kind} ${j.pluginId || (j.extra && j.extra.dest) || ""}) never started: ${
+        workerOk === false ? "worker not running" : "worker busy with an earlier job"
+      }`
+    );
+  }
+  return failed.length;
 }
 
 function enqueueJobOnce(kind, createdBy) {
@@ -5906,9 +5952,15 @@ function uninstallRemoteScript(ct, dest, routeFiles, pluginId, options = {}) {
   const pluginSvcs = (Array.isArray(options && options.pluginServices) ? options.pluginServices : [])
     .map((x) => String(x || "").trim())
     .filter((x) => /^[A-Za-z0-9._-]+$/.test(x));
+  // Catalog source, so a half-installed plugin whose clone cache is gone still gets its own
+  // install.sh --remove (#293). https only; anything else is ignored.
+  const srcRepo = /^https:\/\/[^\s'"`$\\]+$/i.test(String((options && options.repo) || "")) ? String(options.repo) : "";
+  const srcRef = /^[A-Za-z0-9._/-]+$/.test(String((options && options.ref) || "")) ? String(options.ref) : "main";
   return `
 set -euo pipefail
 CT=${ssh.shellQuote(ct)}
+SRC_REPO=${ssh.shellQuote(srcRepo)}
+SRC_REF=${ssh.shellQuote(srcRef)}
 PLUGIN_SVCS=${ssh.shellQuote(pluginSvcs.join(" "))}
 DEST=${ssh.shellQuote(dest)}
 ID=${ssh.shellQuote(id)}
@@ -5977,6 +6029,16 @@ if [ -n "$ID" ]; then
   # Overlay update only; api recreate happens with the deferred CloudTAK rebuild (#146).
   apply_plugin_csp "$ID" "$CT" "$CT_COMPOSE_SVC" "" 1 1 || true
   CACHE="$HOME/.cache/cloudtak-marketplace/$ID"
+  # A failed install's rollback deletes the clone cache, which left files the plugin's
+  # install.sh copied (Replay: api/ files) with nothing to remove them (#293). Fetch it again.
+  if [ ! -e "$CACHE" ] && [ -n "$SRC_REPO" ] && command -v git >/dev/null 2>&1; then
+    echo "Fetching plugin source $SRC_REPO ($SRC_REF) for its own uninstall"
+    mkdir -p "$(dirname "$CACHE")" 2>/dev/null || true
+    if ! GIT_TERMINAL_PROMPT=0 git -c safe.directory='*' clone --quiet --depth 1 --single-branch --branch "$SRC_REF" "$SRC_REPO" "$CACHE" >/dev/null 2>&1; then
+      echo "WARNING: could not fetch $SRC_REPO; files its install.sh copied may be left behind." >&2
+      rm -rf "$CACHE" 2>/dev/null || true
+    fi
+  fi
   remove_plugin_copied_routes "$CACHE"
   if [ -f "$CACHE/install.sh" ] && grep -q -- '--remove' "$CACHE/install.sh"; then
     flags="--remove"
@@ -6850,6 +6912,9 @@ async function performUninstall(job, dest, plugin, opts = {}) {
     uninstallRemoteScript(loc.path, dest, routeGuess, runtimeId, {
       composeService: loc.composeService,
       pluginServices: pluginComposeServices(plugin, installedRow),
+      // SSH-installed catalog plugins only: API-only ones never ran an install.sh on the host.
+      repo: plugin && !apiOnly ? plugin.repo : "",
+      ref: plugin && !apiOnly ? plugin.ref : "",
     }),
     5 * 60 * 1000
   );
@@ -7028,7 +7093,8 @@ async function runChangeBatch(jobs) {
   for (const item of [...uninstalls, ...installs]) {
     const job = item.job;
     const live = store.readJobs().jobs.find((j) => j.id === job.id);
-    if (!live || live.status === "cancelled" || _cancelRequested) continue;
+    // "failed" here means the web process gave up on it before it started (failUnstartedJobs).
+    if (!live || live.status === "cancelled" || live.status === "failed" || _cancelRequested) continue;
     if (job.status !== "running") updateJob(job.id, { status: "running", startedAt: new Date().toISOString() });
     try {
       throwIfCancelled();
@@ -7156,11 +7222,35 @@ async function runChangeBatch(jobs) {
 }
 
 async function claimAndRunJobs() {
-  if (_jobRunning) return;
+  if (_jobRunning) {
+    warnJobsWaiting();
+    return;
+  }
   if (!isEnabled()) return;
-  const queued = store.readJobs().jobs.filter((j) => j.status === "queued");
-  if (!queued.length) return;
+  if (!store.readJobs().jobs.some((j) => j.status === "queued")) return;
   _jobRunning = true;
+  _jobRunningSince = Date.now();
+  // Mark the jobs this batch owns, so the web process never fails them as "never started"
+  // while they wait their turn (#293).
+  const claimedAt = new Date().toISOString();
+  const queued = [];
+  store.withJobs((jobs) =>
+    jobs.map((j) => {
+      if (j.status !== "queued") return j;
+      const claimed = { ...j, claimedAt };
+      queued.push(claimed);
+      return claimed;
+    })
+  );
+  if (!queued.length) {
+    _jobRunning = false;
+    return;
+  }
+  console.log(
+    `[cloudtak-marketplace] starting ${queued.length} job(s): ${queued
+      .map((j) => `${j.kind}${j.pluginId || (j.extra && j.extra.dest) ? ` ${j.pluginId || j.extra.dest}` : ""}`)
+      .join(", ")}`
+  );
   try {
     const changes = queued.filter((j) => isChangeKind(j.kind));
     const scans = queued.filter((j) => j.kind === "scan");
@@ -7206,8 +7296,25 @@ async function claimAndRunJobs() {
   } finally {
     await restoreHostPackageJson(queued.filter((j) => isChangeKind(j.kind)).map((j) => j.id));
     _jobRunning = false;
+    _jobRunningSince = 0;
     _cancelRequested = false;
   }
+}
+
+let _jobRunningSince = 0;
+let _lastWaitingWarnAt = 0;
+
+/** Worker log line (at most once a minute) when queued jobs wait behind a batch still running. */
+function warnJobsWaiting() {
+  const now = Date.now();
+  if (now - _lastWaitingWarnAt < 60 * 1000) return;
+  const waiting = store.readJobs().jobs.filter((j) => j.status === "queued" && !j.claimedAt);
+  if (!waiting.length) return;
+  _lastWaitingWarnAt = now;
+  const since = _jobRunningSince ? new Date(_jobRunningSince).toISOString() : "unknown";
+  console.warn(
+    `[cloudtak-marketplace] ${waiting.length} queued job(s) waiting: the batch started at ${since} is still running`
+  );
 }
 
 function notifyRecipients() {
@@ -7751,6 +7858,8 @@ module.exports = {
   stageJob,
   unstageJob,
   deployStaged,
+  failUnstartedJobs,
+  QUEUE_START_TIMEOUT_MS,
   selectLogJobs,
   summarizeCommandError,
   attributeRebuildFailure,

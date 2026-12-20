@@ -96,6 +96,8 @@ function presentJob(job, keepLog) {
 router.get("/status", async (req, res) => {
   try {
     scheduleWorkerHealth();
+    // A queued job the worker never picked up fails with the reason, not "Queued" forever (#293).
+    marketplace.failUnstartedJobs({ workerOk: workerHealthCache.worker && workerHealthCache.worker.ok });
     if (marketplace.isEnabled()) {
       const scan = store.readScanCache();
       if ((!scan || !scan.scannedAt) && !marketplace.hasBusyChangeJobs()) {

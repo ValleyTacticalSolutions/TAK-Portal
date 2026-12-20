@@ -1881,20 +1881,28 @@
       return;
     }
     var id = decodeURIComponent(t.getAttribute("data-install") || t.getAttribute("data-update") || t.getAttribute("data-uninstall") || t.getAttribute("data-reinstall") || "");
+    // Show the server's refusal instead of "added to queue" when nothing was queued (#293).
+    function queuedMsg(okText) {
+      return function (out) {
+        if (out && out.ok) setMsg(okText);
+        else setMsg((out && out.json && out.json.error) || "Could not add it to the queue.", true);
+        loadAll();
+      };
+    }
     if (t.hasAttribute("data-install")) {
       uninstallArmedId = "";
-      postJob({ kind: "install", pluginId: id }).then(function () { setMsg("Added to queue."); loadAll(); });
+      postJob({ kind: "install", pluginId: id }).then(queuedMsg("Added to queue."));
       return;
     }
     if (t.hasAttribute("data-reinstall")) {
       uninstallArmedId = "";
       var rp = plugins.filter(function (x) { return x.id === id; })[0];
-      postJob({ kind: "install", pluginId: id, dest: rp && rp.dest, reinstall: true }).then(function () { setMsg("Reinstall added to queue."); loadAll(); });
+      postJob({ kind: "install", pluginId: id, dest: rp && rp.dest, reinstall: true }).then(queuedMsg("Reinstall added to queue."));
       return;
     }
     if (t.hasAttribute("data-update")) {
       uninstallArmedId = "";
-      postJob({ kind: "update", pluginId: id }).then(function () { setMsg("Added to queue."); loadAll(); });
+      postJob({ kind: "update", pluginId: id }).then(queuedMsg("Added to queue."));
       return;
     }
     if (t.hasAttribute("data-uninstall")) {
@@ -1911,10 +1919,7 @@
         // Removed plugins keep their id so the server can find the installed record (and bundle).
         pluginId: p.unknown && !p.removed ? null : p.id,
         dest: p.dest
-      }).then(function () {
-        setMsg("Uninstall added to queue.");
-        loadAll();
-      });
+      }).then(queuedMsg("Uninstall added to queue. Click Deploy to run it."));
     }
   });
   $("mpQueueList").addEventListener("click", function (e) {

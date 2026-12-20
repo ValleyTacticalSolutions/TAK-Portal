@@ -228,6 +228,15 @@ A batch's successful jobs stay **running** until the post-batch rescan (`scanHos
 
 Jobs run in the worker process and the page is served by the web process. The web process caches its card snapshot for up to 20 seconds, but rebuilds it as soon as the stored scan, update cache or `installed.json` changes (`uiStateKey()`).
 
+## How a job starts (#293)
+
+- Jobs live in the Marketplace store's `jobs.json`, not in the `portal_jobs` table. An empty `portal_jobs` says nothing about Marketplace jobs.
+- Install, Update and Uninstall only **stage** a job (`stageJob()`; the card button reads "Queued"). Nothing runs until **Deploy** (`deployStaged()`), which sets `status: "queued"` and `queuedAt`.
+- The worker (`workerTick()`, every second) runs `claimAndRunJobs()`. It claims every queued job at once (sets `claimedAt`), logs `[cloudtak-marketplace] starting N job(s): …`, and then runs them one by one. A claimed job can stay "queued" while it waits its turn in the batch.
+- Only one batch runs at a time (`_jobRunning`). While one runs, newly queued jobs wait, and the worker logs `N queued job(s) waiting: the batch started at … is still running` at most once a minute.
+- **Never started:** on each status poll the web process runs `failUnstartedJobs()`. A queued job with no `claimedAt` that is more than 5 minutes past its `queuedAt` (`QUEUE_START_TIMEOUT_MS`) fails with "Never started: …". The reason is "worker is not running" when the worker heartbeat is stale, otherwise "still busy with an earlier Marketplace job". The web log gets `job <id> (…) never started: …`. The worker skips a job already marked failed, so a late claim can't run it.
+- The card buttons show the server's refusal (for example "dest is required…") instead of "added to queue" (`queuedMsg()` in the view).
+
 ## Plugins removed from the catalog
 
 When a plugin's entry is deleted from the catalog:
@@ -252,7 +261,7 @@ The API needs a CloudTAK URL and a long-lived token (`etl.…`) from a CloudTAK 
 
 ## Uninstall and plugin containers
 
-The SSH uninstall (`performUninstall()` → `uninstallRemoteScript()`) removes the plugin's web folders, copied route files, runtime folder, compose overlay and clone cache. It also runs the plugin's `install.sh --remove` if it has one. Then:
+The SSH uninstall (`performUninstall()` → `uninstallRemoteScript()`) removes the plugin's web folders, copied route files, runtime folder, compose overlay and clone cache. It also runs the plugin's `install.sh --remove` if it has one. If the clone cache (`~/.cache/cloudtak-marketplace/<id>`) is gone, as after a failed install's rollback, it first clones the catalog `repo` at `ref` again ("Fetching plugin source … for its own uninstall"), so a half-installed plugin's copied files are still removed (#293). Only SSH-installed catalog plugins (not api) pass a repo, only `https://` repos are used, and a failed clone is a warning, not a failure. Then:
 
 - **Containers** (`pluginRuntimeCleanupBash()`):
   - With the overlay (`docker-compose.plugin-<id>.yml`) present, its services are stopped and removed, then their images.
@@ -334,6 +343,9 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 
 | Job log / symptom | Cause | Fix |
 |---|---|---|
+| Uninstall (or any change) stays "Queued", nothing changes, `portal_jobs` is empty | The card's "Queued" means staged: Deploy was not clicked. Or Deploy was clicked but the worker is down or stuck on an earlier batch (`_jobRunning`). | Click Deploy. Fixed (#293): after 5 minutes the job fails with "Never started: …" and the reason. Worker log: look for `starting N job(s)` or `queued job(s) waiting`; restart TAK Portal if a batch is stuck. |
+| `Never started: the TAK Portal worker is …` | No worker claimed the job within 5 minutes (see "How a job starts"). | Restart TAK Portal, then Deploy again. |
+| Uninstall Complete but files a plugin's `install.sh` copied (Replay: `api/` files) are still on the host | The clone cache was deleted by an earlier rollback, so `install.sh --remove` never ran. | Fixed (#293): uninstall fetches the plugin source again. Older Portal: run the plugin's `install.sh --remove --no-build` on the host, then rebuild. |
 | `sudo: 1 incorrect password attempt`, `stored sudo password was rejected` | Wrong stored password for the host the Marketplace SSHes into. Before this fix, a separate CloudTAK host was sent the TAK Server password. | Run CloudTAK SSH setup again with the CloudTAK password. |
 | `FAILED` + `SSH command timed out.`, and the plugin container and image are back after the cleanup | The timeout only dropped the connection, so the remote compose build kept running and recreated them (#224). | Fixed: on timeout the SSH layer interrupts, terminates and kills the remote command before reporting, so the cleanup runs on a quiet host. Older versions: remove the container and image by hand. |
 | `failed to solve: process "/bin/sh -c if [ \"$USE_LOCAL_ZIP\" != \"true\" ]; then wget -O data.zip …" did not complete successfully` | CloudTAK's one-shot `data.zip` download dropped during the rebuild (#275). | Fixed (helper v12 and the fallback rebuild): downloaded first with retries ("CloudTAK data.zip download failed; retrying"). If it still fails, the host can't reach GitHub; rerun the batch. |
@@ -380,7 +392,7 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | CloudTAK API and infra-TAK token | `services/cloudtakApi.service.js`, `importInfratakApiConnection()`, `parseInfratakApiConnection()` |
 | Helper | `host-helpers/marketplace-helper` (`cmd_reclaim`, `cmd_cloudtak_api`, `cmd_rebuild`, `cloudtak_data_zip_prefetch`, …) |
 | Page | `views/cloudtak-marketplace.ejs` (`loadAll()`, `renderCards()`); SSH settings in `views/settings.ejs` (`formatCloudtakSshResult()`) |
-| Tests | `tests/cloudtakMarketplace.versions.test.js` (card version, latest release), `tests/cloudtakApi.test.js` (API, bundles, install paths, removed plugins, root access, reclaim), `tests/cloudtakMarketplace.minVersion.test.js` (catalog and paths), `tests/cloudtakMarketplace.test.js` (containers, staging), `tests/cloudtakMarketplace.replayUninstall.test.js` (Replay leftovers, core-file restore, stale routes), `tests/cloudtakMarketplace.issue178.test.js` (helper refresh), `tests/cloudtakMarketplace.issue225.test.js` and `tests/cloudtakMarketplace.issue259.test.js` (API restart retries, failed uninstall delete), `tests/marketplaceHelper.*.test.js` (helper) |
+| Tests | `tests/cloudtakMarketplace.versions.test.js` (card version, latest release), `tests/cloudtakApi.test.js` (API, bundles, install paths, removed plugins, root access, reclaim), `tests/cloudtakMarketplace.minVersion.test.js` (catalog and paths), `tests/cloudtakMarketplace.test.js` (containers, staging), `tests/cloudtakMarketplace.replayUninstall.test.js` (Replay leftovers, core-file restore, stale routes), `tests/cloudtakMarketplace.issue178.test.js` (helper refresh), `tests/cloudtakMarketplace.issue225.test.js` and `tests/cloudtakMarketplace.issue259.test.js` (API restart retries, failed uninstall delete), `tests/cloudtakMarketplace.issue293.test.js` (jobs that never start, uninstall source re-fetch), `tests/marketplaceHelper.*.test.js` (helper) |
 
 ## Adding a plugin: checklist
 
