@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.13 - IN PROGRESS
+⬆️ `Dependency Update` - Bump @tak-ps/node-tak from 12.42.0 to 12.43.0<br>
+⬆️ `Dependency Update` - Bump express-rate-limit from 8.7.5 to 8.7.6<br>
 ⬆️ `Dependency Update` - Bump @tak-ps/node-cot from 14.61.2 to 14.65.1<br>
 ⬆️ `Dependency Update` - Bump node-forge from 1.4.4 to 1.4.5<br>
 ⬆️ `Dependency Update` - Bump typescript from 7.0.2 to 7.1.2<br>
