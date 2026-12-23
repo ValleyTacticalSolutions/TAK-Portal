@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
-### v2.1.13 - IN PROGRESS
+### v2.1.13 - 12/23/26
 ✨ `Enhancement` - Remove dead code and merge duplicate helpers; add nano-coding skill<br>
 ✨ `Enhancement` - TAK Lite app setup for iOS and Android (#289)<br>
 ✨ `Enhancement` - Groups: Clone button creates the missing read, write or both groups<br>
