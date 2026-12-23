@@ -2,19 +2,9 @@ const db = require("./db");
 
 const MAX_FILE_BYTES =
   parseInt(process.env.AUDIT_LOG_MAX_FILE_BYTES, 10) || 5 * 1024 * 1024 * 1024;
-const TRIM_TARGET_BYTES = Math.floor(MAX_FILE_BYTES * 0.92);
 
-const FILE = null;
 
 let _writesSinceTrim = 0;
-
-function jsonByteLength() {
-  return 0;
-}
-
-function trimOldestToMaxBytes(items) {
-  return { items: Array.isArray(items) ? items : [], removed: 0 };
-}
 
 async function trimIfNeeded() {
   if (!db.isConfigured()) return;
@@ -219,11 +209,7 @@ async function listDistinctActors(limit = 250) {
 }
 
 module.exports = {
-  FILE,
   MAX_FILE_BYTES,
-  TRIM_TARGET_BYTES,
-  trimOldestToMaxBytes,
-  jsonByteLength,
   load,
   save,
   insertEvent,

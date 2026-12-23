@@ -29,19 +29,6 @@ function writeCategory(staging, id, payload) {
   fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(payload, null, 2));
 }
 
-function countOf(payload) {
-  if (!payload || typeof payload !== "object") return 0;
-  if (Array.isArray(payload)) return payload.length;
-  if (Array.isArray(payload.rows)) return payload.rows.length;
-  if (Array.isArray(payload.users)) return payload.users.length;
-  if (Array.isArray(payload.groups)) return payload.groups.length;
-  if (Array.isArray(payload.items)) return payload.items.length;
-  if (payload.values && typeof payload.values === "object") {
-    return Object.keys(payload.values).length;
-  }
-  return Object.keys(payload).length;
-}
-
 async function exportCategory(id, { includeSecrets, staging }) {
   const cat = catalog.getCategory(id);
   if (!cat) return { count: 0 };

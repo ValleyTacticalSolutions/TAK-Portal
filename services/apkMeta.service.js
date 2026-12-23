@@ -11,11 +11,6 @@ const unzipper = require("unzipper");
 const RES_STRING = 0x01;
 const RES_XML_START_ELEMENT = 0x0102;
 const CHUNK_STRING_POOL = 0x0001;
-const CHUNK_RESOURCE_MAP = 0x0180;
-const CHUNK_START_NAMESPACE = 0x0100;
-const CHUNK_END_NAMESPACE = 0x0101;
-const CHUNK_END_ELEMENT = 0x0103;
-const CHUNK_CDATA = 0x0104;
 
 function readU16(buf, offset) {
   return buf.readUInt16LE(offset);
@@ -116,7 +111,6 @@ function parseAndroidManifestBinary(buf) {
           if (a + 20 > offset + chunkSize) break;
           const attrNameIdx = readU32(buf, a + 4);
           const rawValueIdx = readU32(buf, a + 8);
-          const valueType = buf[a + 15]; // data type at +12 structure: size(u16), res0(u8), dataType(u8), data(u32)
           // Actually Res_value: size u16, res0 u8, dataType u8, data u32 starting at a+12
           const dataType = buf[a + 15];
           const data = readU32(buf, a + 16);

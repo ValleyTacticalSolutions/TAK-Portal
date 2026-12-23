@@ -2,9 +2,11 @@
  * Send mission/data packages directly to connected TAK clients (Marti missioncreate).
  */
 const crypto = require("crypto");
-const { buildTakAxios, getTakBaseUrl, isTakConfigured } = require("./tak.service");
+const { isTakConfigured } = require("./tak.service");
 const { getBool } = require("./env");
 const dataPackagesSvc = require("./dataPackages.service");
+const { safeStr, sleep } = require("./common.util");
+const { buildTakOriginAxios } = require("./dataPackages.service");
 
 const SENT_PACKAGE_CLEANUP_DELAY_MS = 5000;
 const SENT_PACKAGE_CLEANUP_RETRY_MS = 5000;
@@ -25,22 +27,6 @@ function assertTakAvailable() {
   }
 }
 
-function getTakOriginBaseUrl() {
-  const u = new URL(getTakBaseUrl());
-  return `${u.protocol}//${u.host}`;
-}
-
-function buildTakOriginAxios(options = {}) {
-  return buildTakAxios({
-    ...options,
-    baseURL: getTakOriginBaseUrl(),
-  });
-}
-
-function safeStr(v) {
-  return typeof v === "string" ? v : v == null ? "" : String(v);
-}
-
 function normalizeHash(value) {
   const h = safeStr(value).trim().toLowerCase();
   return /^[a-f0-9]{64}$/.test(h) ? h : "";
@@ -58,10 +44,6 @@ function formatMartiError(err) {
   const out = new Error(message);
   out.status = status;
   return out;
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function extractHashFromMartiResponse(data) {

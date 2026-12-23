@@ -139,6 +139,7 @@ function isGroupHidden(groupOrName, opts = {}) {
 }
 
 module.exports = {
+  normalizePrefixList,
   ATTR_KEY,
   MUTUAL_AID_GROUP_PREFIX,
   BUILTIN_USER_HIDDEN_PREFIXES,

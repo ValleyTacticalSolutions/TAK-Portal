@@ -10,11 +10,6 @@ const SIGNATURES_DIR = path.join(ROOT_DIR, "signatures");
 
 const INDEX_PATH = null;
 const USER_AGREEMENT_PATH = null;
-const ACKS_PATH = null;
-const VIEWS_PATH = null;
-const REMINDERS_PATH = null;
-const ARCHIVED_DOCUMENTS_PATH = null;
-const SIGN_INVITES_PATH = null;
 
 function ensureDir(dirPath) {
   if (!fs.existsSync(dirPath)) {
@@ -27,17 +22,6 @@ function ensureParentDir(filePath) {
   ensureDir(path.dirname(filePath));
 }
 
-function readJsonFile(filePath, fallback) {
-  try {
-    if (!fs.existsSync(filePath)) return fallback;
-    const raw = fs.readFileSync(filePath, "utf8");
-    return JSON.parse(raw);
-  } catch (err) {
-    console.warn(`[mou-store] Failed to read ${filePath}:`, err?.message || err);
-    return fallback;
-  }
-}
-
 function atomicWriteFile(filePath, content, encoding) {
   if (!filePath) return;
   ensureParentDir(filePath);
@@ -48,10 +32,6 @@ function atomicWriteFile(filePath, content, encoding) {
     fs.writeFileSync(tmpPath, content, encoding || "utf8");
   }
   fs.renameSync(tmpPath, filePath);
-}
-
-function atomicWriteJson(filePath, value) {
-  atomicWriteFile(filePath, JSON.stringify(value, null, 2), "utf8");
 }
 
 function ensureStorage() {
@@ -69,10 +49,6 @@ function normalizeVersion(version) {
 
 function normalizeSegment(value) {
   return String(value || "").trim();
-}
-
-function getVersionPath(mouId, version) {
-  return path.join(VERSIONS_DIR, normalizeSegment(mouId), `${normalizeVersion(version)}.html`);
 }
 
 function normalizeExtension(extension, fallback) {
@@ -167,16 +143,6 @@ function saveUserAgreement(data) {
   pgCache.replaceMouAgreement(data);
 }
 
-function loadAcks() {
-  ensureStorage();
-  return pgCache.caches.mouAcks || { schemaVersion: 1, items: [] };
-}
-
-function saveAcks(data) {
-  ensureStorage();
-  pgCache.replaceMouAcks(data);
-}
-
 function loadViews() {
   ensureStorage();
   return pgCache.caches.mouViews || { schemaVersion: 1, items: [] };
@@ -247,18 +213,11 @@ module.exports = {
   ROOT_DIR,
   INDEX_PATH,
   USER_AGREEMENT_PATH,
-  ACKS_PATH,
-  VIEWS_PATH,
-  REMINDERS_PATH,
-  ARCHIVED_DOCUMENTS_PATH,
-  SIGN_INVITES_PATH,
   ensureStorage,
   loadIndex,
   saveIndex,
   loadUserAgreement,
   saveUserAgreement,
-  loadAcks,
-  saveAcks,
   loadViews,
   saveViews,
   loadReminders,
@@ -267,7 +226,6 @@ module.exports = {
   saveArchivedDocuments,
   loadSignInvites,
   saveSignInvites,
-  getVersionPath,
   getVersionContentPath,
   getSignedHtmlPath,
   getSignedContentPath,

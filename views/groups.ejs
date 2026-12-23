@@ -1172,19 +1172,6 @@ function getPortalGroupAgencyPrefixDetail(g) {
   return "";
 }
 
-function getPortalGroupAgencyNameDetail(g) {
-  if (groupCreatedType(g) === "agency") {
-    return groupCreatedTypeDetail(g);
-  }
-  const prefix = getPortalGroupAgencyPrefixDetail(g);
-  if (!prefix) return "";
-  const match = agenciesCache.find(
-    (a) =>
-      String(a.groupPrefix || "").trim().toLowerCase() === prefix.toLowerCase()
-  );
-  return match ? String(match.name || "").trim() : "";
-}
-
 // Build a full group name from broken-out fields
 function buildGroupNameFromParts({ type, baseName, behavior, prefix, county, region, state }) {
   let name = String(baseName || "").trim();
@@ -1575,16 +1562,6 @@ async function loadGroups(){
   groupsTotal = Number(out.total || 0);
   groupsPage = Number(out.page || groupsPage || 1);
   renderGroups();
-}
-
-/** Scope options stay visible; paging means the current page is not the full catalog. */
-function updateGroupScopeSelectOptions() {
-  if (!groupScopeSelect) return;
-  Array.from(groupScopeSelect.options).forEach((opt) => {
-    opt.hidden = false;
-    opt.disabled = false;
-  });
-  updateGroupScopeDetailOptions();
 }
 
 const exportGroupsCsvBtn = document.getElementById("exportGroupsCsvBtn");
@@ -2090,11 +2067,6 @@ function setMembersSplitPanes() {
   if (membersSplit) membersSplit.classList.toggle("has-mass", !!membersShowMass);
   if (membersMassPane) membersMassPane.style.display = membersShowMass ? "flex" : "none";
   if (membersOverlay) membersOverlay.classList.toggle("has-delegate", !!membersShowDelegate);
-}
-
-function setMembersMassPaneVisible(show){
-  membersShowMass = !!show;
-  setMembersSplitPanes();
 }
 
 function selectedMassMode(){

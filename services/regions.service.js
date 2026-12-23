@@ -2,10 +2,6 @@ const crypto = require("crypto");
 const agenciesStore = require("./agencies.service");
 const pgCache = require("./pgCache");
 
-const FILE = null;
-const LOCKS_FILE = null;
-
-function ensureDirExists() {}
 
 function load() {
   try {
@@ -39,10 +35,6 @@ function normalizeCountyName(raw) {
 
 function countyLockKey(state, county) {
   return `${String(state || "").trim().toUpperCase()}|${normalizeCountyName(county).toLowerCase()}`;
-}
-
-function stateLockKey(state) {
-  return `${String(state || "").trim().toUpperCase()}|__STATE__`;
 }
 
 function loadLocks() {
@@ -444,16 +436,7 @@ function getRegionName(regionId) {
   return r ? normalizeName(r.name) : "";
 }
 
-/** Longest-name-first list for group name parsing. */
-function namesLongestFirst() {
-  return listNormalized()
-    .map((r) => r.name)
-    .sort((a, b) => b.length - a.length);
-}
-
 module.exports = {
-  FILE,
-  LOCKS_FILE,
   load,
   save,
   listNormalized,
@@ -481,5 +464,4 @@ module.exports = {
   lockedRegionIdForAgency,
   resolveRegionId,
   getRegionName,
-  namesLongestFirst,
 };

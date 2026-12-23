@@ -374,10 +374,6 @@
       .toLowerCase() || "document";
   }
 
-  function getPdfSourceElement() {
-    return (documentSection && documentSection.querySelector(".signed-shell")) || documentShell || documentSection;
-  }
-
   function getSignerNameValue() {
     return signerNameInput ? String(signerNameInput.value || "").trim() : "";
   }

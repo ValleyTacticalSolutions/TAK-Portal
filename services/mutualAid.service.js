@@ -2,7 +2,6 @@ const crypto = require("crypto");
 const path = require("path");
 const { resolveInside } = require("./safePath");
 const fs = require("fs");
-const { getString } = require("./env");
 const groupsSvc = require("./groups.service");
 const usersSvc = require("./users.service");
 const store = require("./mutualAid.store");
@@ -238,28 +237,6 @@ function getTakHost() {
     );
   }
 }
-
-function getTakPortalPublicUrl() {
-  try {
-    const settings = settingsSvc.getSettings ? settingsSvc.getSettings() || {} : {};
-
-    if (
-      settings.TAK_PORTAL_PUBLIC_URL &&
-      typeof settings.TAK_PORTAL_PUBLIC_URL === "string" &&
-      settings.TAK_PORTAL_PUBLIC_URL.trim()
-    ) {
-      return settings.TAK_PORTAL_PUBLIC_URL.trim();
-    }
-
-    const env = getString("TAK_PORTAL_PUBLIC_URL", "").trim();
-    if (env) return env;
-
-    return "";
-  } catch {
-    return "";
-  }
-}
-
 
 function enrollUrlForCreds(username, token) {
   const host = getTakHost();
@@ -520,12 +497,6 @@ function findGroupAnchorItem(items, groupId) {
     String(a?.createdAt || "").localeCompare(String(b?.createdAt || ""))
   );
   return primaries[0];
-}
-
-function itemsSharingGroupId(items, groupId) {
-  const gid = String(groupId || "").trim();
-  if (!gid) return [];
-  return (Array.isArray(items) ? items : []).filter((x) => String(x?.groupId || "") === gid);
 }
 
 async function patchMutualAidDirectoryUser(userId, { name, attributes } = {}) {
@@ -1002,7 +973,7 @@ async function sendMutualAidCreatedEmail({
     password: String(password || ""),
     enrollUrl: url,
     qrDataUrl: qr,
-    takPortalPublicUrl: getTakPortalPublicUrl(),
+    takPortalPublicUrl: usersSvc.getTakPortalPublicUrl(),
   });
   const text = htmlToText(html);
 

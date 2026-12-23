@@ -7,7 +7,7 @@ const mutualAid = require("../services/mutualAid.service");
 const emailSvc = require("../services/email.service");
 const auditSvc = require("../services/auditLog.service");
 const auditDetails = require("../services/auditDetails.service");
-const { toSafeApiError } = require("../services/apiErrorPayload.service");
+const { toErrorPayload } = require("../services/apiErrorPayload.service");
 
 const MA_LOGO_DIR = path.join(__dirname, "..", "data", "mutual-aid-logos");
 
@@ -48,10 +48,6 @@ const uploadPacketPdf = multer({
     cb(null, ok);
   },
 });
-
-function toErrorPayload(err) {
-  return toSafeApiError(err);
-}
 
 function statusForError(err, fallback = 400) {
   const s = Number(err?.status);

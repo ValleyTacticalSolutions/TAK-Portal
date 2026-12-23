@@ -705,13 +705,6 @@
     archivedMissionsMsg.className = "msg " + (ok === true ? "ok" : ok === false ? "bad" : "");
   }
 
-  function normalizeMissionKeywords(mission) {
-    if (Array.isArray(mission && mission.keywords)) {
-      return mission.keywords.map(function (k) { return String(k || "").trim(); }).filter(Boolean);
-    }
-    return [];
-  }
-
   function firstVal(obj, keys) {
     if (!obj || typeof obj !== "object") return "";
     for (var i = 0; i < keys.length; i++) {

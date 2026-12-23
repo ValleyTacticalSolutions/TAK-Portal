@@ -14,6 +14,7 @@ const zlib = require("zlib");
 const { Readable, Transform } = require("stream");
 const { pipeline } = require("stream/promises");
 const { getString } = require("./env");
+const { haversineKm } = require("./common.util");
 
 const OA_API = "https://batch.openaddresses.io/api";
 const USER_AGENT = "TAK-Portal (OpenAddresses collections)";
@@ -682,19 +683,6 @@ function toFtsQuery(query) {
       return t + "*";
     })
     .join(" AND ");
-}
-
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const toRad = Math.PI / 180;
-  const dLat = (lat2 - lat1) * toRad;
-  const dLon = (lon2 - lon1) * toRad;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * toRad) *
-      Math.cos(lat2 * toRad) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 function scoreLabel(label, rawTokens) {

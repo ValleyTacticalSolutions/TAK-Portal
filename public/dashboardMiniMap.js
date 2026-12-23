@@ -413,25 +413,6 @@
     });
   }
 
-  function loadScript(src) {
-    return new Promise(function (resolve, reject) {
-      if (document.querySelector('script[src="' + src + '"]')) {
-        resolve();
-        return;
-      }
-      const script = document.createElement("script");
-      script.src = src;
-      script.async = true;
-      script.onload = function () {
-        resolve();
-      };
-      script.onerror = function () {
-        reject(new Error("Failed to load script"));
-      };
-      document.head.appendChild(script);
-    });
-  }
-
   function ensureMapLibre() {
     if (window.maplibregl) return Promise.resolve();
     if (assetsPromise) return assetsPromise;

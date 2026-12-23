@@ -23,6 +23,7 @@ const cotStream = require("./cotStream.service");
 const mapMeta = require("./mapMeta.service");
 const groupsSvc = require("./groups.service");
 const store = require("./channelPatch.store");
+const { safeStr } = require("./common.util");
 
 const PATCH_TAG = "__takportal_patch";
 const BRIDGE_TAG = "__takportal_bridge";
@@ -42,10 +43,6 @@ let runtimeFlushTimer = null;
 function loadNodeCot() {
   if (!nodeCotPromise) nodeCotPromise = import("@tak-ps/node-cot");
   return nodeCotPromise;
-}
-
-function safeStr(v) {
-  return typeof v === "string" ? v : v == null ? "" : String(v);
 }
 
 function groupKey(name) {

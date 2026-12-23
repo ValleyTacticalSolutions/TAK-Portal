@@ -161,16 +161,6 @@ async function putMission(missionName, body) {
   return res.data;
 }
 
-async function postMission(missionName, body) {
-  assertTakAvailable();
-  const client = buildTakAxios({ timeout: 60000 });
-  const res = await client.post(missionPath(missionName), body, {
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    params: toMissionSearchParams(buildMissionWriteQuery(body, { allowDupe: false })),
-  });
-  return res.data;
-}
-
 /** Prefer POST for mission changes; some TAK builds only allow PUT (405). */
 async function changeMission(missionName, body) {
   assertTakAvailable();
@@ -474,7 +464,6 @@ module.exports = {
   getMission,
   missionExists,
   putMission,
-  postMission,
   changeMission,
   buildMissionWriteQuery,
   toMissionSearchParams,

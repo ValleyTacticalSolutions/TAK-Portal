@@ -1,5 +1,6 @@
 const randomIdSvc = require("../services/randomId");
 const express = require("express");
+const { toErrorPayload } = require("../services/apiErrorPayload.service");
 const router = express.Router();
 const multer = require("multer");
 const upload = multer({ storage: multer.memoryStorage() });
@@ -8,13 +9,11 @@ const groupsSvc = require("../services/groups.service");
 const accessSvc = require("../services/access.service");
 const authzRoles = require("../services/authzRoles.service");
 const agenciesSvc = require("../services/agencies.service");
-const userRequestsSvc = require("../services/userRequests.service");
 const qrSvc = require("../services/qr.service");
 const tokensSvc = require("../services/authentikTokens.service");
 const enrollmentPkg = require("../services/enrollmentPackage.service");
 const { getString, getBool } = require("../services/env");
 const auditSvc = require("../services/auditLog.service");
-const { toSafeApiError } = require("../services/apiErrorPayload.service");
 const mutualAidStore = require("../services/mutualAid.store");
 const userLoginStatus = require("../services/userLoginStatus.service");
 const manageScope = require("../services/userManageScope.service");
@@ -141,11 +140,6 @@ const importJobs = new Map();
 function newJobId() {
   // Simple unique ID: time + random
   return randomIdSvc.timeId();
-}
-
-// Small helper to keep error responses consistent and safe (no raw HTML from Authentik)
-function toErrorPayload(err) {
-  return toSafeApiError(err);
 }
 
 /**

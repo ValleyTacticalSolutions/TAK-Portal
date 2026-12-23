@@ -14,6 +14,7 @@ const takMissionPkgSvc = require("./takMissionPackage.service");
 const settingsSvc = require("./settings.service");
 const dataSyncSvc = require("./dataSync.service");
 const dataSyncAccess = require("./dataSyncAccess.service");
+const { safeStr, sleep, unwrapMissionList } = require("./common.util");
 
 const REMOTE_ACTIONS_TAK_CLIENTS = new Set(["ATAK-CIV", "ITAK", "TAKAWARE-CIV"]);
 const PREFERENCE_CONFIG_TAK_CLIENTS = new Set([
@@ -23,10 +24,6 @@ const PREFERENCE_CONFIG_TAK_CLIENTS = new Set([
   "ANDROIDTAKTRACKER",
 ]);
 const DATA_SYNC_INVITE_CHANNEL_SETTLE_MS = 1500;
-
-function safeStr(v) {
-  return typeof v === "string" ? v : v == null ? "" : String(v);
-}
 
 function normalizeDirection(value) {
   const d = safeStr(value).trim().toUpperCase();
@@ -263,16 +260,6 @@ function assertPreferenceConfigSubscription(subscription) {
     err.status = 403;
     throw err;
   }
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function unwrapMissionList(payload) {
-  if (Array.isArray(payload)) return payload;
-  if (payload && Array.isArray(payload.data)) return payload.data;
-  return [];
 }
 
 function buildUserEntitledGroupKeySet(rawGroups) {

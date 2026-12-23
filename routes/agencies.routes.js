@@ -4,7 +4,6 @@ const store = require("../services/agencies.service");
 const agencyTypesSvc = require("../services/agencyTypes.service");
 const regionsSvc = require("../services/regions.service");
 const accessSvc = require("../services/access.service");
-const usersService = require("../services/users.service");
 const groupsService = require("../services/groups.service");
 const directoryRepo = require("../services/directoryRepo.service");
 const auditSvc = require("../services/auditLog.service");
@@ -21,6 +20,7 @@ const autoCreateGroupsSvc = require("../services/autoCreateGroups.service");
 const autoCreateDataSyncSvc = require("../services/autoCreateDataSync.service");
 const agencyAdminGroupSvc = require("../services/agencyAdminGroup.service");
 const agencyColorPropagateSvc = require("../services/agencyColorPropagate.service");
+const { normalizeCountyName, parseCsvLine } = require("../services/common.util");
 const upload = multer({ storage: multer.memoryStorage() });
 
 function getAgencyAdminGroupName(agency) {
@@ -142,27 +142,6 @@ function validateAgency(a) {
   return null;
 }
 
-function toTitleCaseWords(str) {
-  return String(str || "")
-    .toLowerCase()
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-
-function normalizeCountyName(raw) {
-  let v = String(raw || "").trim().replace(/\s+/g, " ");
-  if (!v) return "";
-  const lower = v.toLowerCase();
-  if (lower.endsWith(" county")) {
-    const base = v.slice(0, lower.lastIndexOf(" county"));
-    return toTitleCaseWords(base);
-  }
-  return toTitleCaseWords(v);
-}
-
 const ALLOWED_STATES = new Set([
   "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DC", "DE", "FL", "GA", "HI", "ID",
   "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS",
@@ -212,42 +191,6 @@ function csvEscapeCell(value) {
 }
 
 const MAX_IMPORT_CSV_LINES = 20000;
-
-/** Minimal CSV line parser (supports quotes / escaped quotes). */
-function parseCsvLine(line) {
-  const raw = String(line ?? "").slice(0, 20000);
-  const out = [];
-  let cur = "";
-  let inQuotes = false;
-  for (let i = 0; i < raw.length; i++) {
-    const ch = raw[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (raw[i + 1] === '"') {
-          cur += '"';
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        cur += ch;
-      }
-      continue;
-    }
-    if (ch === '"') {
-      inQuotes = true;
-      continue;
-    }
-    if (ch === ",") {
-      out.push(cur);
-      cur = "";
-      continue;
-    }
-    cur += ch;
-  }
-  out.push(cur);
-  return out;
-}
 
 function buildAgenciesExportCsv(agencies) {
   const header = [

@@ -33,7 +33,6 @@ const IMPORT_FILES = [
   { name: "audit-log.json", rel: "audit-log.json" },
 ];
 
-let _progressTimer = null;
 let _bytesPerSecEma = 0;
 let _lastBytes = 0;
 let _lastTick = 0;

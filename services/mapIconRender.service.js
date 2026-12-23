@@ -9,7 +9,6 @@ const mapIcon = require("./mapIcon.service");
 const mapMilSym = require("./mapMilSym.service");
 
 const CACHE_MAX = getInt("MAP_ICON_CACHE_SIZE", 4096);
-const COLORED_ICON_SUFFIX = "-colored-";
 
 /** @type {Map<string, { buffer: Buffer, contentType: string, at: number }>} */
 const renderCache = new Map();
@@ -319,6 +318,5 @@ module.exports = {
   prewarmIconManifest,
   getRenderedBuffer,
   getStats,
-  COLORED_ICON_SUFFIX,
   BATCH_MAX,
 };

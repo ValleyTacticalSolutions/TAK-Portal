@@ -9,6 +9,7 @@ const usersSvc = require("./users.service");
 const directoryRepo = require("./directoryRepo.service");
 const templatesStore = require("./templates.service");
 const { getBool } = require("./env");
+const { normalizeCountyName, escapeHtml } = require("./common.util");
 
 function genId() {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -99,15 +100,6 @@ function stripMatchingAgencySuffixFromBadge(badgeNumber, agencySuffix, agency) {
   return accessSvc.stripAgencyTokenFromBadge(badgeNumber, agencySuffix);
 }
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 function getPortalBaseUrl() {
   try {
     const settings = settingsSvc.getSettings ? settingsSvc.getSettings() || {} : {};
@@ -125,19 +117,6 @@ function parseConfiguredGroupNames(raw) {
     .split(/[;,]/)
     .map((entry) => String(entry || "").trim())
     .filter(Boolean);
-}
-
-function uniqueEmails(list) {
-  const seen = new Set();
-  const out = [];
-  for (const value of Array.isArray(list) ? list : []) {
-    const email = String(value || "").trim();
-    const key = email.toLowerCase();
-    if (!email || seen.has(key)) continue;
-    seen.add(key);
-    out.push(email);
-  }
-  return out;
 }
 
 async function resolveGroupByName(groupName) {
@@ -188,17 +167,6 @@ async function getUsersForGroupName(groupName) {
   }
 
   return Array.isArray(users) ? users : [];
-}
-
-async function collectEmailsForGroupNames(groupNames) {
-  const emails = [];
-  for (const groupName of groupNames) {
-    const users = await getUsersForGroupName(groupName);
-    for (const user of users) {
-      emails.push(user?.email);
-    }
-  }
-  return uniqueEmails(emails);
 }
 
 async function collectUsersForGroupNames(groupNames) {
@@ -270,35 +238,6 @@ async function resolveUserGroupNames(user) {
 function userPkFromRecord(user) {
   const pk = String(user?.pk || user?.authentik_pk || user?.id || "").trim();
   return pk || null;
-}
-
-async function getGlobalAdminEmails() {
-  const settings = settingsSvc.getSettings ? settingsSvc.getSettings() || {} : {};
-  return collectEmailsForGroupNames(
-    parseConfiguredGroupNames(settings.PORTAL_AUTH_REQUIRED_GROUP)
-  );
-}
-
-async function resolveAccessRequestRecipientSets(agency) {
-  const agencyAdminEmails = agency
-    ? await collectEmailsForGroupNames(
-        accessSvc.getAgencyAdminGroupNamesForAgency(agency)
-      )
-    : [];
-  const globalAdminEmails = await getGlobalAdminEmails();
-  const globalSet = new Set(globalAdminEmails.map((e) => e.toLowerCase()));
-  return {
-    agencyAdminEmails: agencyAdminEmails.filter(
-      (email) => !globalSet.has(email.toLowerCase())
-    ),
-    globalAdminEmails,
-  };
-}
-
-async function resolveAccessRequestRecipients(agency) {
-  const { agencyAdminEmails, globalAdminEmails } =
-    await resolveAccessRequestRecipientSets(agency);
-  return agencyAdminEmails.length ? agencyAdminEmails : globalAdminEmails;
 }
 
 /**
@@ -411,27 +350,6 @@ const ALLOWED_REQUEST_STATES = new Set([
   "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV",
   "WI", "WY", "USA", "FED", "OTHER",
 ]);
-
-function toTitleCaseWords(str) {
-  return String(str || "")
-    .toLowerCase()
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-
-function normalizeCountyName(raw) {
-  let v = String(raw || "").trim().replace(/\s+/g, " ");
-  if (!v) return "";
-  const lower = v.toLowerCase();
-  if (lower.endsWith(" county")) {
-    const base = v.slice(0, lower.lastIndexOf(" county"));
-    return toTitleCaseWords(base);
-  }
-  return toTitleCaseWords(v);
-}
 
 function normalizeRequestedAgencyFields(input) {
   const sfRaw = String(input?.stateFederalAgency ?? "").trim().toLowerCase();
@@ -1060,6 +978,5 @@ module.exports = {
   isAgencySuffixAllowedForReviewAccess,
   markAgencyCreated,
   validateCreate,
-  resolveAccessRequestRecipients,
   buildReviewLinksForRequest,
 };

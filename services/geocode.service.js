@@ -9,6 +9,7 @@ const { getString } = require("./env");
 const { guardedFetch } = require("./outboundUrl");
 
 let openaddresses = require("./openaddresses.service");
+const { haversineKm } = require("./common.util");
 
 /**
  * Linear-time split of "123 Main St Chattanooga" into ["123 Main St", "Chattanooga"].
@@ -209,19 +210,6 @@ function dedupeKey(hit) {
     "," +
     hit.lon.toFixed(3)
   );
-}
-
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const toRad = Math.PI / 180;
-  const dLat = (lat2 - lat1) * toRad;
-  const dLon = (lon2 - lon1) * toRad;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * toRad) *
-      Math.cos(lat2 * toRad) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 function sortHits(hits, options = {}) {

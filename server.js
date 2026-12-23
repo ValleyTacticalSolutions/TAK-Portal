@@ -8,7 +8,6 @@ const multer = require("multer");
 const settingsSvc = require("./services/settings.service");
 const passwordPolicySvc = require("./services/passwordPolicy.service");
 const prefPkgSvc = require("./services/preferencePackage.service");
-const takDashboardCache = require("./services/takDashboardCache.service");
 const axios = require("axios");
 const { getString, getBool, isLiveMapEnabled } = require("./services/env");
 const { URL } = require("url");
@@ -27,7 +26,6 @@ const userRequestsRoutes = require("./routes/userRequests.routes");
 const auditSvc = require("./services/auditLog.service");
 const permsSvc = require("./services/permissions.service");
 const mouSvc = require("./services/mouService");
-const mouScheduler = require("./services/mouScheduler");
 const mapPageAssets = require("./services/mapPageAssets.service");
 const mapBasemapsConfig = require("./config/mapBasemaps");
 const accessControlRoutes = require("./routes/accessControl.routes");
@@ -572,15 +570,6 @@ function requireMapAccess(req, res, next) {
     return res.status(403).render("access-denied", { username });
   }
   return next();
-}
-
-function requireBetaModeApi(req, res, next) {
-  const cfg = settingsSvc.getSettings() || {};
-  const beta = String(cfg.BETA_MODE || "").toLowerCase() === "true";
-  if (!beta) {
-    return res.status(404).json({ error: "Not found" });
-  }
-  next();
 }
 
 app.get("/logout", (req, res) => {

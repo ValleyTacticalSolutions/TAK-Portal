@@ -10,12 +10,7 @@ const db = require("./db");
 const settingsSvc = require("./settings.service");
 const authentikOutbox = require("./authentikOutbox.service");
 const directoryRepo = require("./directoryRepo.service");
-const {
-  ATTR_KEY,
-  markHiddenAttributes,
-  hiddenUserPrefixes,
-  hiddenGroupPrefixes,
-} = require("./portalHidden.util");
+const { ATTR_KEY, markHiddenAttributes, hiddenUserPrefixes, hiddenGroupPrefixes, normalizePrefixList } = require("./portalHidden.util");
 
 const MIGRATION_FLAG = "HIDDEN_PREFIX_ATTR_MIGRATION";
 
@@ -25,16 +20,6 @@ const LEGACY_GROUP_HIDDEN_PREFIXES = ["authentik", "ma -"];
 
 let _running = false;
 let _complete = false;
-
-function normalizePrefixList(list) {
-  return [
-    ...new Set(
-      (Array.isArray(list) ? list : [])
-        .map((p) => String(p || "").trim().toLowerCase())
-        .filter(Boolean)
-    ),
-  ];
-}
 
 /** Union of hardcoded legacy prefixes and any still-configured settings prefixes. */
 function stampUserPrefixes() {
@@ -55,19 +40,6 @@ function migrationDone() {
   if (_complete) return true;
   const settings = settingsSvc.getSettings() || {};
   return String(settings[MIGRATION_FLAG] || "") === "1";
-}
-
-async function directoryInboundReady() {
-  try {
-    const r = await db.query(
-      `SELECT last_success_at, completed FROM directory_sync WHERE id = 1`
-    );
-    const row = r.rows[0];
-    if (!row) return false;
-    return !!(row.last_success_at || row.completed === true);
-  } catch (_) {
-    return false;
-  }
 }
 
 async function listUsersNeedingStamp(prefixes) {
@@ -214,7 +186,7 @@ async function runOnce() {
 
     // Wait until inbound has populated the directory at least once so Authentik
     // system accounts (ak-*, authentik*) exist locally before we mark complete.
-    if (!(await directoryInboundReady())) {
+    if (!(await directoryRepo.directoryInboundReady())) {
       return { waiting: "directory_sync" };
     }
 

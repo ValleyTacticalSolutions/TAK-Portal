@@ -75,7 +75,12 @@ function toSafeApiError(err, options = {}) {
   return raw;
 }
 
+function toErrorPayload(err) {
+  return toSafeApiError(err);
+}
+
 module.exports = {
+  toErrorPayload,
   toSafeApiError,
   looksLikeHtml,
 };

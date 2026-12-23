@@ -2153,43 +2153,6 @@ async function uploadRemoteFilePrivileged({ localPath, remoteAbsolutePath, timeo
 }
 
 /**
- * List filenames in a remote directory (non-recursive). Returns [] if missing.
- */
-async function listRemoteDir(remoteAbsolutePath, timeoutMs = 60000) {
-  const remote = String(remoteAbsolutePath || "").trim();
-  if (!remote.startsWith("/")) {
-    return { ok: false, message: "Remote path must be absolute.", names: [] };
-  }
-  const cfg = getTakSshConfig();
-  if (!cfg) {
-    return { ok: false, message: "SSH is not configured.", names: [] };
-  }
-
-  // Run as tak: portal sudoers allows ALL as (tak); compound `if` is not a root-allowed command.
-  const safe = quoteForSingleQuotedShell(remote);
-  const ls = await runRemotePrivilegedCommand(
-    "bash -lc '" +
-      `if [ -d '${safe}' ]; then ls -1A '${safe}'; else echo '__MISSING__'; fi` +
-      "'",
-    timeoutMs,
-    { runAsUser: "tak" }
-  );
-  if (!ls.ok) {
-    return { ok: false, message: ls.message || "Failed to list remote directory.", names: [] };
-  }
-  const out = String(ls.stdout || "").trim();
-  if (out === "__MISSING__" || !out) {
-    return { ok: true, names: [] };
-  }
-  const names = out
-    .split(/\r?\n/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .filter((n) => n !== "__MISSING__");
-  return { ok: true, names };
-}
-
-/**
  * Remove a remote file via privileged rm (as tak — matches portal sudoers).
  */
 async function removeRemoteFilePrivileged(remoteAbsolutePath, timeoutMs = 60000) {
@@ -2206,6 +2169,13 @@ async function removeRemoteFilePrivileged(remoteAbsolutePath, timeoutMs = 60000)
 }
 
 module.exports = {
+  isUsablePrivateKey,
+  toMpint,
+  packSshString,
+  b64UrlToBuffer,
+  resolvePathMaybe,
+  ensureDir,
+  quoteForSingleQuotedShell,
   buildPrivilegedCommand,
   withMissingTakUserHint,
   buildPrivilegedTeeCommand,
@@ -2232,7 +2202,6 @@ module.exports = {
   streamRemoteSshExec,
   writeRemoteFileViaSudoTee,
   uploadRemoteFilePrivileged,
-  listRemoteDir,
   removeRemoteFilePrivileged,
   hasStoredIntegrationCertFiles,
   provisionIntegrationCertFiles,

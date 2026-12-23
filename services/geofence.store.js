@@ -5,27 +5,13 @@
 const crypto = require("crypto");
 const { validateGeometry } = require("./geofence.geometry");
 const pgCache = require("./pgCache");
-
-const FENCES_PATH = null;
-const STATE_PATH = null;
+const { safeStr } = require("./common.util");
 
 let _fences = null;
 let _state = null;
 let _stateDirty = false;
 let _stateFlushTimer = null;
 const _dirtyMemberships = new Map();
-
-function ensureDirExists() {}
-
-function readJsonSafe(_filePath, fallback) {
-  return fallback;
-}
-
-function writeJsonSafe() {}
-
-function safeStr(v) {
-  return typeof v === "string" ? v : v == null ? "" : String(v);
-}
 
 function normalizeEnforceMode(value) {
   const v = safeStr(value).trim().toLowerCase();
@@ -476,8 +462,6 @@ function _resetForTests() {
 }
 
 module.exports = {
-  FENCES_PATH,
-  STATE_PATH,
   listFences,
   getFence,
   createFence,

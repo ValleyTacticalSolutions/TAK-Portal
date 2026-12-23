@@ -8,7 +8,7 @@ const engine = require("../services/channelPatch.engine");
 const auditSvc = require("../services/auditLog.service");
 const channelPatchAccess = require("../services/channelPatchAccess.service");
 const channelPatchDataSync = require("../services/channelPatchDataSync.service");
-const { toSafeApiError } = require("../services/apiErrorPayload.service");
+const { toErrorPayload } = require("../services/apiErrorPayload.service");
 
 function patchGroupsSignature(patch) {
   const mode = store.normalizeMode(patch || {});
@@ -28,10 +28,6 @@ function patchGroupsSignature(patch) {
 function shouldSyncDataSyncs(before, after) {
   if (!before || !after) return true;
   return patchGroupsSignature(before) !== patchGroupsSignature(after);
-}
-
-function toErrorPayload(err) {
-  return toSafeApiError(err);
 }
 
 function actorLabel(authUser) {

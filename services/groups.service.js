@@ -1,13 +1,13 @@
 const { getString, getInt } = require("./env");
-const usersService = require("./users.service");
 const templatesStore = require("./templates.service");
 const accessSvc = require("./access.service");
 const agenciesStore = require("./agencies.service");
 const directoryRepo = require("./directoryRepo.service");
 const authentikOutbox = require("./authentikOutbox.service");
 const db = require("./db");
-const { isUserHidden, isGroupHidden } = require("./portalHidden.util");
+const { isGroupHidden } = require("./portalHidden.util");
 const { applyGroupEditAttributes } = require("./groupTypeEdit.util");
+const { stripTakPrefix } = require("./common.util");
 
 // ---------------- Action-lock helpers ----------------
 // If a group name starts with any prefix in GROUPS_ACTIONS_HIDDEN_PREFIXES,
@@ -33,10 +33,6 @@ async function assertGroupNotActionLocked(groupId, { ignoreLocks } = {}) {
     throw new Error(`Actions are locked for group ${group?.name || groupId}`);
   }
   return group;
-}
-
-function normalizePath(p) {
-  return String(p || "").replace(/^\/+|\/+$/g, "");
 }
 
 function normalizeId(x) {
@@ -76,28 +72,10 @@ async function enqueueGroupMembershipOutbox(group, kind, users, client) {
   );
 }
 
-function getGroupMembersCacheTtlMs() {
-  const seconds = getInt("GROUP_MEMBERS_CACHE_TTL_SECONDS", 60);
-  const s = Number.isFinite(Number(seconds)) ? Number(seconds) : 60;
-  if (s <= 0) return 0;
-  return Math.max(5, s) * 1000;
-}
-
-function getGroupMembersPageSize() {
-  const n = Number(getInt("GROUP_MEMBERS_PAGE_SIZE", 1000) || 1000);
-  if (!Number.isFinite(n) || n <= 0) return 1000;
-  return Math.min(2000, Math.max(100, n));
-}
-
 function ensureTakPrefix(name) {
   const n = String(name || "").trim();
   if (!n) return "";
   return n.toLowerCase().startsWith("tak_") ? n : `tak_${n}`;
-}
-
-function stripTakPrefix(name) {
-  const n = String(name || "").trim();
-  return n.toLowerCase().startsWith("tak_") ? n.slice(4) : n;
 }
 
 // Portal auth reads the X-Authentik-Groups header by splitting it on these characters
@@ -165,23 +143,6 @@ function normalizeCNValue(rawValue, nameWithoutTak) {
   return v || fallback;
 }
 
-
-function applyUserVisibilityFilters(users) {
-  let out = Array.isArray(users) ? users : [];
-
-  // Hide portal-hidden users for group-related views
-  out = out.filter((u) => !isUserHidden(u));
-
-  // Respect AUTHENTIK_USER_PATH if set
-  const folderRaw = String(getString("AUTHENTIK_USER_PATH", "")).trim();
-  if (!folderRaw) return out;
-
-  const target = normalizePath(folderRaw);
-  return out.filter(u => {
-    const up = normalizePath(u.path);
-    return up === target || up.startsWith(target + "/");
-  });
-}
 
 // ---------------- Authentik API helpers (groups) ----------------
 async function getAllGroupsRaw(options = {}) {
@@ -543,36 +504,6 @@ async function getGroupMembersMultiAgencyPaged(
   };
 }
 
-async function getGroupMembersMultiAgencyAll(
-  groupId,
-  { authUser, agencyAbbreviations } = {}
-) {
-  const gid = normalizeId(groupId);
-  const abbrs = normalizeAgencyAbbreviations(agencyAbbreviations);
-  if (!gid || !abbrs.length) return [];
-
-  const batches = await Promise.all(
-    abbrs.map((abbr) =>
-      getUsersByGroupIdRaw({ groupId: gid, agencyAbbreviation: abbr })
-    )
-  );
-
-  const seenPk = new Set();
-  const merged = [];
-  for (const batch of batches) {
-    for (const u of Array.isArray(batch) ? batch : []) {
-      const pk = String(u?.pk ?? u?.id ?? "").trim();
-      if (!pk || seenPk.has(pk)) continue;
-      if (!accessSvc.isUserInAllowedAgencies(authUser || null, u)) continue;
-      seenPk.add(pk);
-      merged.push(u);
-    }
-  }
-
-  merged.sort(compareGroupMembersByName);
-  return merged.map(projectGroupMember);
-}
-
 async function getGroupById(groupId) {
   const id = normalizeId(groupId);
   if (!id) throw new Error("Group id is required");
@@ -596,48 +527,6 @@ async function getAllUsersRaw() {
     page += 1;
   }
   return all;
-}
-
-// Fetch all users who are members of a single group via Authentik filtering.
-// This avoids downloading the full user list and filtering in Node.
-async function getUsersByGroupIdRaw({ groupId, agencyAbbreviation } = {}) {
-  const gid = normalizeId(groupId);
-  if (!gid) throw new Error("Group id is required");
-
-  const cacheKey = `${gid}::${String(agencyAbbreviation || "").trim().toUpperCase()}`;
-  const now = Date.now();
-  const ttlMs = getGroupMembersCacheTtlMs();
-  if (ttlMs > 0) {
-    const cached = GROUP_USERS_CACHE.get(cacheKey);
-    if (cached && now - cached.loadedAt < ttlMs) {
-      return cached.data;
-    }
-  }
-
-  const abbr = String(agencyAbbreviation || "").trim();
-  let users = [];
-  let page = 1;
-  let hasNext = true;
-  while (hasNext) {
-    const r = await directoryRepo.getGroupMembersPaged(gid, {
-      page,
-      pageSize: getGroupMembersPageSize(),
-      agencyAbbreviation: abbr || undefined,
-    });
-    users = users.concat(r.users || []);
-    hasNext = !!r.hasNext;
-    page += 1;
-    if (page > 500) break;
-  }
-
-  const filtered = applyUserVisibilityFilters(users);
-  if (ttlMs > 0) {
-    GROUP_USERS_CACHE.set(cacheKey, {
-      loadedAt: now,
-      data: filtered,
-    });
-  }
-  return filtered;
 }
 
 // Fetch one page of users in a group via Authentik filtering.
@@ -706,10 +595,6 @@ async function createGroup(name, opts = {}) {
   await authentikOutbox.waitForOutbox(outboxId.oid, 8000);
   invalidateGroupsCache();
   return directoryRepo.getGroupById(outboxId.local.uuid || outboxId.local.id);
-}
-
-async function setUserGroups(userId, groupIds) {
-  return usersService.setUserGroups(userId, groupIds);
 }
 
 async function deleteGroup(groupId) {
@@ -1169,15 +1054,6 @@ async function applyBulkGroupMembership(groupId, action, userPks) {
   };
 }
 
-async function fetchUsersByIds(userIds) {
-  const ids = normalizeIdList(userIds);
-  if (!ids.length) return [];
-  const rows = await Promise.all(
-    ids.map((id) => usersService.getUserById(id).catch(() => null))
-  );
-  return rows.filter(Boolean);
-}
-
 async function restrictPksToAllowedAgencies(pks, authUser) {
   const access = accessSvc.getAgencyAccess(authUser || null);
   const ids = Array.isArray(pks) ? pks.map((x) => String(x || "").trim()).filter(Boolean) : [];
@@ -1285,35 +1161,6 @@ async function massAssignUsersToGroup({ groupId, suffixes, sourceGroupIds, userI
 
   emitProgress({ phase: "done", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length, updated: changed });
   return { matched: targetUserPks.length, updated: changed };
-}
-
-// Fetch all members of a single group (lightweight projection)
-async function getGroupMembers(groupId, { authUser, agencyAbbreviation, agencyAbbreviations } = {}) {
-  const gid = normalizeId(groupId);
-  if (!gid) throw new Error("Group id is required");
-
-  const abbrs = normalizeAgencyAbbreviations(agencyAbbreviations, agencyAbbreviation);
-  if (abbrs.length > 1) {
-    return getGroupMembersMultiAgencyAll(gid, { authUser, agencyAbbreviations: abbrs });
-  }
-
-  // Try the fast path: server-side filter by group membership
-  // and (for agency admins) by agency_abbreviation.
-  let members = await getUsersByGroupIdRaw({
-    groupId: gid,
-    agencyAbbreviation: abbrs[0] || null,
-  });
-
-  // Safety: for agency admins, ensure they don't see users outside of allowed agencies.
-  // (This preserves existing behavior even if attributes are missing/misconfigured.)
-  const access = accessSvc.getAgencyAccess(authUser || null);
-  if (!access.isGlobalAdmin) {
-    members = members.filter((u) =>
-      accessSvc.isUserInAllowedAgencies(authUser || null, u)
-    );
-  }
-
-  return members.map(projectGroupMember);
 }
 
 async function getGroupMembersPaged(groupId, { authUser, agencyAbbreviation, agencyAbbreviations, page = 1, pageSize = 100, q } = {}) {
@@ -1673,7 +1520,6 @@ module.exports = {
   getDeleteImpact,
   deleteGroupWithCleanup,
   massAssignUsersToGroup,
-  getGroupMembers,
   getGroupMembersPaged,
   massUnassignUsersFromGroup,
   bulkAddUsersToGroup,

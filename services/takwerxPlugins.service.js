@@ -15,6 +15,7 @@ const fs = require("fs");
 const path = require("path");
 const pluginsSvc = require("./plugins.service");
 const { guardedFetch } = require("./outboundUrl");
+const { normalizeAtakVersion } = require("./common.util");
 
 const GITHUB_API = "https://api.github.com";
 const GITHUB_RAW = "https://raw.githubusercontent.com";
@@ -459,11 +460,6 @@ async function discoverCatalogEntries(releaseCache) {
   return entries;
 }
 
-/** @deprecated Use discoverCatalogEntries. */
-async function discoverCatalogSeeds() {
-  return discoverCatalogEntries();
-}
-
 async function refreshCatalogFromGithub(state) {
   let entries;
   try {
@@ -570,14 +566,6 @@ function collectAvailableVersions(entries) {
   return Array.from(set).sort((a, b) =>
     String(b).localeCompare(String(a), undefined, { numeric: true })
   );
-}
-
-/** Normalize ATAK version strings to major.minor.patch (e.g. 5.8 → 5.8.0). */
-function normalizeAtakVersion(version) {
-  const s = String(version || "").trim();
-  const m = s.match(/^(\d+)\.(\d+)(?:\.(\d+))?/);
-  if (!m) return s;
-  return `${m[1]}.${m[2]}.${m[3] != null ? m[3] : "0"}`;
 }
 
 /**
@@ -718,7 +706,6 @@ module.exports = {
   updateInstalledPlugin,
   isAllowedTakwerxApkUrl,
   discoverCatalogEntries,
-  discoverCatalogSeeds,
   loadCatalogEntries,
   /** Test hook: forget the in-memory cache (disk cache is controlled by TAKWERX_CATALOG_CACHE_FILE). */
   _resetMemoryCache() {

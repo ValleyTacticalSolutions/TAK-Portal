@@ -15,31 +15,12 @@ const tak = require("./tak.service");
 const usersService = require("./users.service");
 const userLoginStatus = require("./userLoginStatus.service");
 const db = require("./db");
+const { runWithConcurrencyLimit } = require("./common.util");
 
 function getConcurrency() {
   const defaultLimit = 5;
   const envVal = getInt("AGENCY_ACTIVE_CONCURRENCY", defaultLimit);
   return Number.isFinite(envVal) && envVal > 0 && envVal <= 25 ? envVal : defaultLimit;
-}
-
-async function runWithConcurrencyLimit(items, limit, worker) {
-  const list = Array.isArray(items) ? items : [];
-  if (!list.length) return;
-  let index = 0;
-  const workers = [];
-  const maxWorkers = Math.max(1, Math.min(Number(limit) || 1, list.length));
-  for (let i = 0; i < maxWorkers; i++) {
-    workers.push(
-      (async () => {
-        while (true) {
-          const current = index++;
-          if (current >= list.length) break;
-          await worker(list[current], current);
-        }
-      })()
-    );
-  }
-  await Promise.all(workers);
 }
 
 function normalizeTokenPlacement(raw) {

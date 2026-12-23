@@ -1,6 +1,5 @@
 const pgCache = require("./pgCache");
 
-const FILE = null;
 
 function load() {
   return Array.isArray(pgCache.caches.mutualAid) ? pgCache.caches.mutualAid : [];
@@ -37,15 +36,6 @@ function getMutualAidGroupIdSet() {
   return ids;
 }
 
-function getCreatedGroupNameSet() {
-  const names = new Set();
-  for (const item of listCreatedGroupItems()) {
-    const name = String(item?.groupName || "").trim().toLowerCase();
-    if (name) names.add(name);
-  }
-  return names;
-}
-
 function getCreatedGroupNames() {
   const names = [];
   const seen = new Set();
@@ -59,28 +49,11 @@ function getCreatedGroupNames() {
   return names.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
 }
 
-function isCreatedGroupName(groupName) {
-  const key = String(groupName || "").trim().toLowerCase();
-  return key ? getCreatedGroupNameSet().has(key) : false;
-}
-
-function stripCreatedGroupNames(groupNames) {
-  const blocked = getCreatedGroupNameSet();
-  return (Array.isArray(groupNames) ? groupNames : [])
-    .map((g) => String(g || "").trim())
-    .filter(Boolean)
-    .filter((g) => !blocked.has(g.toLowerCase()));
-}
-
 module.exports = {
-  FILE,
   load,
   save,
   listCreatedGroupItems,
   getCreatedGroupIdSet,
   getMutualAidGroupIdSet,
-  getCreatedGroupNameSet,
   getCreatedGroupNames,
-  isCreatedGroupName,
-  stripCreatedGroupNames,
 };

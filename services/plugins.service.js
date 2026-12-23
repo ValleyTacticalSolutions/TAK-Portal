@@ -14,7 +14,7 @@ const { pipeline, Readable } = require("stream");
 const { promisify } = require("util");
 const http2 = require("http2");
 const { URL } = require("url");
-const { fetch, Agent } = require("undici");
+const { Agent } = require("undici");
 
 const pipelinePromise = promisify(pipeline);
 
@@ -50,8 +50,6 @@ function withCatalogLock(fn) {
   );
   return run;
 }
-/** @deprecated Alias — prefer withCatalogLock; same mutex. */
-const withManifestLock = withCatalogLock;
 
 const TAK_GOV_DEVICE_URL = "https://auth.tak.gov/auth/realms/TPC/protocol/openid-connect/auth/device";
 const TAK_GOV_TOKEN_URL = "https://auth.tak.gov/auth/realms/TPC/protocol/openid-connect/token";
@@ -1246,16 +1244,6 @@ function getPluginFilePath(id) {
 }
 
 /**
- * Set favorite flag on a plugin.
- * @param {string} id - plugin id
- * @param {boolean} favorite
- * @returns {{ success: boolean, error?: string }}
- */
-function setPluginFavorite(id, favorite) {
-  return updatePluginMetadata(id, { favorite });
-}
-
-/**
  * Update plugin metadata (description, favorite). At least one of description or favorite must be provided.
  * @param {string} id - plugin id
  * @param {{ description?: string, favorite?: boolean }} updates
@@ -1345,14 +1333,6 @@ function isNewerVersion(current, remote) {
 }
 
 /**
- * Get which plugins have an update available (TAK.gov and/or TAKwerx).
- * @returns {Promise<Record<string, boolean>>} map of plugin id -> updateAvailable
- */
-async function getUpdateStatus() {
-  return (await getUpdateDetails()).status;
-}
-
-/**
  * Update status plus the version each update goes to.
  * @returns {Promise<{ status: Record<string, boolean>, latest: Record<string, string> }>}
  */
@@ -1419,7 +1399,6 @@ module.exports = {
   MANIFEST_PATH,
   ensurePluginsDir,
   withCatalogLock,
-  withManifestLock,
   persistTakGovLink,
   getTakGovLinkState,
   linkTakGovAccount,
@@ -1433,11 +1412,9 @@ module.exports = {
   addPluginFromUrl,
   deletePlugin,
   getPluginFilePath,
-  setPluginFavorite,
   updatePluginMetadata,
   updatePluginFromTakGov,
   updateInstalledPlugin,
-  getUpdateStatus,
   getUpdateDetails,
   isNewerVersion,
   getAtakVersionValue,

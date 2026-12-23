@@ -19,12 +19,7 @@ const DEFAULT_AGENCY_TYPES = [
   "Volunteer",
 ];
 
-/** @deprecated Use DEFAULT_AGENCY_TYPES */
-const CORE_AGENCY_TYPES = DEFAULT_AGENCY_TYPES;
-
 const MAX_AGENCY_TYPES = 30;
-/** @deprecated Use MAX_AGENCY_TYPES */
-const MAX_ADDITIONAL_AGENCY_TYPES = MAX_AGENCY_TYPES;
 
 function isCustomized(settings) {
   const raw = String(settings?.AGENCY_TYPES_CUSTOMIZED || "")
@@ -47,11 +42,6 @@ function getStoredAgencyTypes(settings) {
     out.push(v);
   }
   return out;
-}
-
-/** @deprecated Use getStoredAgencyTypes */
-function getAdditionalAgencyTypesFromSettings(settings) {
-  return getStoredAgencyTypes(settings);
 }
 
 function mergeDefaultsAndExtras(extras) {
@@ -97,35 +87,11 @@ function getAgencyTypeOptions(settings) {
   return [...getConfigurableAgencyTypes(settings), "Other"];
 }
 
-function buildAgencyTypeSettingsPatch(types, customized = true) {
-  const seen = new Set();
-  const normalized = [];
-  for (const raw of Array.isArray(types) ? types : []) {
-    const v = String(raw || "").trim();
-    const key = v.toLowerCase();
-    if (!v || key === "other" || seen.has(key)) continue;
-    seen.add(key);
-    normalized.push(v);
-    if (normalized.length >= MAX_AGENCY_TYPES) break;
-  }
-  const patch = {
-    AGENCY_TYPES_CUSTOMIZED: customized ? "true" : "false",
-  };
-  for (let i = 1; i <= MAX_AGENCY_TYPES; i += 1) {
-    patch[`ADDITIONAL_AGENCY_TYPE_${i}`] = normalized[i - 1] || "";
-  }
-  return patch;
-}
-
 module.exports = {
   DEFAULT_AGENCY_TYPES,
-  CORE_AGENCY_TYPES,
   MAX_AGENCY_TYPES,
-  MAX_ADDITIONAL_AGENCY_TYPES,
   getAgencyTypeOptions,
   getConfigurableAgencyTypes,
   getStoredAgencyTypes,
-  getAdditionalAgencyTypesFromSettings,
-  buildAgencyTypeSettingsPatch,
   isCustomized,
 };

@@ -5,7 +5,6 @@
  * (Agency / County / Region / State / Global) and related attributes.
  */
 
-const SCOPED_TYPES = new Set(["Agency", "County", "Region", "State"]);
 const UI_TO_SERVER = {
   agency: "Agency",
   county: "County",
@@ -22,10 +21,6 @@ function normalizeServerGroupType(raw) {
   }
   const mapped = UI_TO_SERVER[s.toLowerCase()];
   return mapped || null;
-}
-
-function isScopedGroupType(groupType) {
-  return SCOPED_TYPES.has(String(groupType || "").trim());
 }
 
 /**
@@ -175,10 +170,8 @@ function resolveEditPrivate({
 }
 
 module.exports = {
-  SCOPED_TYPES,
   UI_TO_SERVER,
   normalizeServerGroupType,
-  isScopedGroupType,
   applyGroupEditAttributes,
   buildGroupNameFromParts,
   deriveGroupTypePayload,

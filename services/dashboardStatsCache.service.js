@@ -5,7 +5,6 @@ const accessSvc = require("./access.service");
 
 const DEFAULT_REFRESH_SECONDS = 300;
 const MIN_REFRESH_SECONDS = 30;
-const DEFAULT_INITIAL_DELAY_SECONDS = 8;
 
 /** Coalesces concurrent refreshNow() calls so waiters get the same result, not stale zeros. */
 let _refreshInFlight = null;
@@ -50,60 +49,6 @@ function parseRefreshSeconds() {
   if (seconds < MIN_REFRESH_SECONDS) seconds = MIN_REFRESH_SECONDS;
 
   return Math.floor(seconds);
-}
-
-function parseInitialDelaySeconds() {
-  const settings = settingsSvc.getSettings() || {};
-
-  const raw =
-    settings.DASHBOARD_AUTHENTIK_STATS_INITIAL_DELAY_SECONDS ??
-    process.env.DASHBOARD_AUTHENTIK_STATS_INITIAL_DELAY_SECONDS;
-
-  let seconds = Number(raw);
-  if (!Number.isFinite(seconds) || seconds < 0) seconds = DEFAULT_INITIAL_DELAY_SECONDS;
-  return Math.floor(seconds);
-}
-
-function buildCharts(users, agencies) {
-  const agenciesNorm = (agencies || [])
-    .map((a) => ({
-      name: String(a.name || "").trim(),
-      type: String(a.type || "").trim(), // Fire, EMS, Law, etc
-      suffix: String(a.suffix || "").trim().toLowerCase(),
-    }))
-    .filter((a) => a.name && a.suffix);
-
-  // Fast lookup: suffix -> agency record
-  const bySuffix = new Map();
-  for (const a of agenciesNorm) bySuffix.set(a.suffix, a);
-
-  const usersByAgency = {};
-  const usersByType = {};
-  let unknownAgency = 0;
-  let unknownType = 0;
-
-  for (const u of users || []) {
-    const suffix = accessSvc.resolveAgencySuffixFromUser(u);
-    const agency = suffix ? bySuffix.get(suffix) : null;
-
-    if (!agency) {
-      unknownAgency += 1;
-      unknownType += 1;
-      continue;
-    }
-
-    const agencyName = agency.name || suffix.toUpperCase();
-    const agencyType = agency.type || "Unknown";
-
-    usersByAgency[agencyName] = (usersByAgency[agencyName] || 0) + 1;
-    usersByType[agencyType] = (usersByType[agencyType] || 0) + 1;
-  }
-
-  return { usersByAgency, unknownAgency, usersByType, unknownType };
-}
-
-function startDashboardStatsRefresher() {
-  // Worker writes dashboard_stats. Web only reads Postgres.
 }
 
 async function refreshNow() {
@@ -163,18 +108,6 @@ async function getDashboardStatsSnapshot() {
   if (_refreshInFlight) return _refreshInFlight;
   await readDashboardStatsRow();
   return snapshotFromState();
-}
-
-function stopDashboardStatsRefresher() {
-  if (_state.timer) {
-    clearInterval(_state.timer);
-    _state.timer = null;
-  }
-}
-
-function restartDashboardStatsRefresher() {
-  stopDashboardStatsRefresher();
-  startDashboardStatsRefresher();
 }
 
 function normalizeAgencyNameKey(agencyName) {
@@ -414,9 +347,6 @@ async function getAgencyDashboardForUser(authUser) {
 }
 
 module.exports = {
-  startDashboardStatsRefresher,
-  stopDashboardStatsRefresher,
-  restartDashboardStatsRefresher,
   refreshNow,
   refreshAfterAgenciesChanged,
   refreshAfterUsersChanged,

@@ -7,6 +7,7 @@
  * delete can restore the originals (then re-apply any remaining patches).
  */
 
+const { unwrapMissionList } = require("./common.util");
 const dataSyncSvc = require("./dataSync.service");
 const dataSyncAccess = require("./dataSyncAccess.service");
 const groupsSvc = require("./groups.service");
@@ -20,12 +21,6 @@ function matchKey(name) {
 
 function toTakCn(name) {
   return groupsSvc.stripTakPrefix(String(name || "").trim());
-}
-
-function unwrapMissionList(payload) {
-  if (Array.isArray(payload)) return payload;
-  if (payload && Array.isArray(payload.data)) return payload.data;
-  return [];
 }
 
 function missionNameOf(mission) {
@@ -126,16 +121,6 @@ function buildMissionWriteBody(mission, groups) {
     keywords: Array.isArray(m.keywords) ? m.keywords : [],
     inviteOnly: m.inviteOnly === true,
   };
-}
-
-function groupsStillRequiredKeys(homeKeys, enabledPatches) {
-  const required = new Set();
-  for (const patch of Array.isArray(enabledPatches) ? enabledPatches : []) {
-    const pKeys = patchGroupKeys(patch);
-    if (!intersects(homeKeys, pKeys)) continue;
-    for (const k of pKeys) required.add(k);
-  }
-  return required;
 }
 
 /**
@@ -342,15 +327,6 @@ function planRestoreForMission(mission, entry, otherEnabledPatches) {
     return k && !nextKeys.has(k);
   });
   return { nextGroups: next, original, removed };
-}
-
-/** @deprecated use planRestoreForMission — kept for older tests/callers */
-function planRemovalsForMission(mission, addedCns, otherEnabledPatches) {
-  return planRestoreForMission(
-    mission,
-    { original: [], added: addedCns },
-    otherEnabledPatches
-  );
 }
 
 function persistPatchApplied(patchId, appliedMap) {
@@ -623,7 +599,6 @@ module.exports = {
   affectedDataSyncNames,
   planAdditionsForMission,
   planRestoreForMission,
-  planRemovalsForMission,
   patchedWithLabelsForMission,
   addedGroupsForMission,
   lockedGroupsForMission,
@@ -635,5 +610,4 @@ module.exports = {
   unapplyPatchFromDataSyncs,
   syncDataSyncsForPatchChange,
   buildMissionWriteBody,
-  groupsStillRequiredKeys,
 };

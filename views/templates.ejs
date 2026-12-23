@@ -540,11 +540,6 @@ function esc(s){
     .replaceAll("'","&#39;");
 }
 
-function templateColorLabel(color) {
-  const c = String(color || "").trim();
-  return TEAM_COLOR_LABELS[c] || c;
-}
-
 function templateRoleLabel(role) {
   const r = String(role || "").trim();
   return ROLE_LABELS[r] || r;

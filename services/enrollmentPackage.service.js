@@ -11,6 +11,7 @@ const settingsSvc = require("./settings.service");
 const takSshSvc = require("./takSsh.service");
 const qrSvc = require("./qr.service");
 const prefPkg = require("./preferencePackage.service");
+const { safeStr, escapeXml, sanitizeFilenamePart } = require("./common.util");
 
 const TRUSTSTORE_CACHE_DIR = path.join(__dirname, "..", "data", "enrollment-truststore");
 const TRUSTSTORE_CACHE_P12 = path.join(TRUSTSTORE_CACHE_DIR, "caCert.p12");
@@ -22,28 +23,6 @@ const JAVA_CLASS = {
   boolean: "class java.lang.Boolean",
   int: "class java.lang.Integer",
 };
-
-function safeStr(v) {
-  return typeof v === "string" ? v : v == null ? "" : String(v);
-}
-
-function escapeXml(value) {
-  return safeStr(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
-function sanitizeFilenamePart(value) {
-  return safeStr(value)
-    .trim()
-    .replace(/[^\w.-]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 80);
-}
 
 function isSshConfigured() {
   return !!takSshSvc.getTakSshConfig();

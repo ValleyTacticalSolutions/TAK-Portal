@@ -1,7 +1,6 @@
 const pgCache = require("./pgCache");
 const templatesStore = require("./templates.service");
 
-const FILE = null;
 
 const DOMAIN_PART = /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
@@ -304,7 +303,6 @@ function save(data) {
 module.exports = {
   load,
   save,
-  FILE,
   normalizeLookupDomainString,
   domainsListFromStored,
   emailDomainInAgencyList,

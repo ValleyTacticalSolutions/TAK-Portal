@@ -634,22 +634,6 @@ async function replaceGeofences(fences) {
   return persistCatch("geofences", () => persistGeofencesSql(caches.geofences.fences));
 }
 
-async function persistGeofenceMembershipsSql(membership) {
-  await db.withTransaction(async (c) => {
-    await c.query("DELETE FROM geofence_memberships");
-    for (const [fenceId, users] of Object.entries(membership || {})) {
-      if (!users || typeof users !== "object") continue;
-      for (const [uid, st] of Object.entries(users)) {
-        await c.query(
-          `INSERT INTO geofence_memberships (fence_id, client_uid, inside, last_enter_at, last_seen_at, last_exit_at)
-           VALUES ($1,$2,$3,$4,$5,$6)`,
-          [fenceId, uid, !!st.inside, st.lastEnterAt || null, st.lastSeenAt || null, st.lastExitAt || null]
-        );
-      }
-    }
-  });
-}
-
 async function upsertGeofenceMemberships(dirtyEntries) {
   if (!dirtyEntries || !dirtyEntries.length || !db.isConfigured()) return;
   await db.withTransaction(async (c) => {
@@ -708,30 +692,6 @@ async function replaceMouAgreement(data) {
       [JSON.stringify(caches.mouAgreement)]
     )
   );
-}
-
-async function persistMouAcksSql(data) {
-  const items = Array.isArray(data?.items) ? data.items : [];
-  await db.withTransaction(async (c) => {
-    await c.query("DELETE FROM mou_acks");
-    for (const item of items) {
-      await c.query(
-        `INSERT INTO mou_acks (user_key, version_id, at, payload) VALUES ($1,$2,$3,$4::jsonb)
-         ON CONFLICT (user_key, version_id) DO UPDATE SET at = EXCLUDED.at, payload = EXCLUDED.payload`,
-        [
-          String(item.user_key || item.userKey || item.username || ""),
-          String(item.version_id || item.versionId || item.version || ""),
-          item.at || null,
-          JSON.stringify(item),
-        ]
-      );
-    }
-  });
-}
-
-async function replaceMouAcks(data) {
-  caches.mouAcks = clone(data || { schemaVersion: 1, items: [] });
-  return persistCatch("mou-acks", () => persistMouAcksSql(caches.mouAcks));
 }
 
 async function persistMouViewsSql(data) {
@@ -828,11 +788,9 @@ module.exports = {
   writeChannelPatchRows,
   replaceLocators,
   replaceGeofences,
-  persistGeofenceMembershipsSql,
   upsertGeofenceMemberships,
   replaceMouIndex,
   replaceMouAgreement,
-  replaceMouAcks,
   replaceMouViews,
   replaceMouReminders,
   replaceMouArchived,

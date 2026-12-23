@@ -17,6 +17,7 @@ const mutualAidStore = require("./mutualAid.store");
 const groupRenameAlias = require("./groupRenameAlias.store");
 const { isTakConfigured } = require("./tak.service");
 const { getBool } = require("./env");
+const { packageHash, unwrapMissionList } = require("./common.util");
 
 function matchKey(name) {
   return dataSyncAccess.canonicalGroupKey(name);
@@ -26,20 +27,8 @@ function toTakCn(name) {
   return groupsSvc.stripTakPrefix(String(name || "").trim());
 }
 
-function unwrapMissionList(payload) {
-  if (Array.isArray(payload)) return payload;
-  if (payload && Array.isArray(payload.data)) return payload.data;
-  return [];
-}
-
 function missionNameOf(mission) {
   return String(mission?.name || mission?.missionName || "").trim();
-}
-
-function packageHash(record) {
-  return String(
-    record?.hash || record?.Hash || record?.sha256 || record?.uid || record?.id || ""
-  ).trim();
 }
 
 /**

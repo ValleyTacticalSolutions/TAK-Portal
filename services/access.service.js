@@ -132,16 +132,6 @@ function inferAgencySuffixFromUsername(username) {
   return inferAgencySuffixFromUsernamePrefix(username);
 }
 
-/**
- * True when the agency suffix token appears at the start or end of a username.
- */
-function usernameHasAgencySuffixToken(username, suffix) {
-  const u = String(username || "").trim().toLowerCase();
-  const sfx = normalizeSuffix(suffix);
-  if (!u || !sfx) return false;
-  return u.endsWith(sfx) || u.startsWith(sfx);
-}
-
 const USERNAME_TOKEN_PLACEMENT_SUFFIX = "suffix";
 const USERNAME_TOKEN_PLACEMENT_PREFIX = "prefix";
 
@@ -567,14 +557,6 @@ function isSamePortalUser(actor, target) {
 }
 
 /**
- * Same as {@link isUserInAllowedAgencies} when only a username string is known
- * (e.g. TAK subscription rows). Uses username token at tail or prefix.
- */
-function isUsernameInAllowedAgencies(authUser, username) {
-  return isUserInAllowedAgencies(authUser, { username, attributes: {} });
-}
-
-/**
  * TAK subscription rows: resolve the username to a single agency suffix (longest
  * known match at tail, then prefix  same rules as Total Users / Users by Agency),
  * then check whether that suffix is in the viewer's allowed list.
@@ -665,10 +647,6 @@ function collectManagedAgencyScope(authUser) {
   }
 
   return { agencyPrefixes, agencyNames, countyPrefixes, statePrefixes };
-}
-
-function getAgencyCountyAndStatePrefixesForUser(authUser) {
-  return collectManagedAgencyScope(authUser);
 }
 
 // Backwards-compatible alias (older callers expect this name).
@@ -1214,7 +1192,6 @@ async function enrichAuthUserFromAuthentik(authUser) {
   if (!uid) return authUser;
 
   const usersSvc = require("./users.service");
-  const groupsSvc = require("./groups.service");
 
   const liveUser = await usersSvc.getUserById(uid).catch(() => null);
   if (!liveUser) return authUser;
@@ -1266,7 +1243,6 @@ module.exports = {
   inferAgencySuffixFromUsername,
   inferAgencySuffixFromUsernameTail,
   inferAgencySuffixFromUsernamePrefix,
-  usernameHasAgencySuffixToken,
   USERNAME_TOKEN_PLACEMENT_SUFFIX,
   USERNAME_TOKEN_PLACEMENT_PREFIX,
   normalizeUsernameTokenPlacement,
@@ -1283,7 +1259,6 @@ module.exports = {
   isSuffixAllowed,
   isUserInAllowedAgencies,
   isSamePortalUser,
-  isUsernameInAllowedAgencies,
   isUsernameInAllowedAgencySuffixes,
   compareAgencyResolutionToUsernameInference,
   LOG_FALLBACK_ENV,
@@ -1291,7 +1266,6 @@ module.exports = {
   getAllowedAdminGroupIdsForUser,
   canUserModifyGroup,
   // Export both names; older routes use getAgencyAndCountyPrefixesForUser.
-  getAgencyCountyAndStatePrefixesForUser,
   getAgencyAndCountyPrefixesForUser,
   getManagedAgenciesForUser,
   filterGroupsForUser,

@@ -5,6 +5,7 @@
 const cotStream = require("./cotStream.service");
 const groupsSvc = require("./groups.service");
 const locatorForm = require("./locatorForm.service");
+const { sleep } = require("./common.util");
 
 const LIVE_TYPE = "a-f-G-U-C";
 const DROP_TYPE = "a-u-G";
@@ -198,10 +199,6 @@ async function writeEvent(js, dest, { ingest = false, archive = false, stripFlow
     }
     return false;
   }
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function unwrapMission(payload) {

@@ -202,7 +202,6 @@
   let serverGeoFetchInFlight = null;
   let lastGeoJsonFetchOk = false;
   let liveMarkersLoadGen = 0;
-  const mapIconImageCache = new Map();
   const iconUidByMapImageId = new Map();
   const pendingMapAdds = new Map();
   const pendingMapUpdates = new Map();
@@ -1236,17 +1235,6 @@
     return keys;
   }
 
-  function buildGeoJsonChannelParam() {
-    const keys = enabledChannelKeysForFilter();
-    if (keys === null) return "";
-    if (keys.size === 0) return "__none__";
-    return Array.from(keys)
-      .map(function (k) {
-        return encodeURIComponent(k);
-      })
-      .join(",");
-  }
-
   function buildGeoJsonScopeParam() {
     if (mapChannelScope !== "member" || !allowedMemberChannelKeys) return "";
     return Array.from(allowedMemberChannelKeys)
@@ -1272,17 +1260,6 @@
         parts.push("zoom=" + encodeURIComponent(String(Math.round(zoom * 10) / 10)));
       }
     }
-    if (selectedUid) parts.push("selected=" + encodeURIComponent(selectedUid));
-    if (lockedUid) parts.push("locked=" + encodeURIComponent(lockedUid));
-    return parts.join("&");
-  }
-
-  function buildGeoJsonQueryString() {
-    const parts = [];
-    const channels = buildGeoJsonChannelParam();
-    if (channels !== "") parts.push("channels=" + channels);
-    const scope = buildGeoJsonScopeParam();
-    if (scope) parts.push("scopeKeys=" + scope);
     if (selectedUid) parts.push("selected=" + encodeURIComponent(selectedUid));
     if (lockedUid) parts.push("locked=" + encodeURIComponent(lockedUid));
     return parts.join("&");
@@ -2248,13 +2225,6 @@
     runServerGeoJsonRefresh();
   }
 
-  function pushMarkerGeoJsonToSource(options) {
-    if (lastServerGeoJson) {
-      return applyServerGeoJsonToMap(lastServerGeoJson);
-    }
-    return false;
-  }
-
   function syncMapSource(options) {
     scheduleUiRefresh();
     if (options && options.server) {
@@ -2463,24 +2433,6 @@
   const iconAttempt = new Map();
   const iconIdByMapImageId = new Map();
   let missionIconManifest = [];
-
-  function resetMapIconCache() {
-    iconLoadPending.clear();
-    iconIdByMapImageId.clear();
-    purgeMapIconImages();
-  }
-
-  function purgeMapIconImages() {
-    if (!map || typeof map.listImages !== "function") return;
-    for (const name of map.listImages()) {
-      const id = String(name);
-      if (id.startsWith("mimg-")) {
-        try {
-          map.removeImage(name);
-        } catch (_) {}
-      }
-    }
-  }
 
   function styleReadyForMarkerLayers() {
     // client/map/styleGate.ts. Do not use map.isStyleLoaded(): it is false
@@ -4030,10 +3982,6 @@
     }
   }
 
-  function isDetailPaneOpen() {
-    return elDetailStack && !elDetailStack.classList.contains("collapsed");
-  }
-
   function syncDetailStackVisibility() {
     if (!elDetailStack) return;
     const hasSlots = detailSlots.length > 0 || auxDetailActive;
@@ -4336,13 +4284,6 @@
     if (display.includes("authentik")) return false;
     if (display.startsWith("cn=")) return false;
     return true;
-  }
-
-  function catalogChannelKeys() {
-    return groupsCatalog
-      .filter((g) => isMapChannelName(g.name))
-      .map((g) => channelGroupKey(g.name))
-      .filter(Boolean);
   }
 
   function isChannelFilterActive() {
@@ -5198,10 +5139,6 @@
     elVisibleCounts.textContent = mapped + " / " + total + " visible";
   }
 
-  function fmtCoord(n) {
-    return Number.isFinite(n) ? n.toFixed(5) : "—";
-  }
-
   function markerCoordsDisplayText(lat, lon) {
     return formatCursorCoords(lat, lon);
   }
@@ -5228,20 +5165,6 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
-  }
-
-  function staleAgeLabel(m) {
-    if (!m.stale) return "";
-    const staleMs = Date.parse(m.stale);
-    if (!Number.isFinite(staleMs)) return "";
-    const sec = Math.round((staleMs - Date.now()) / 1000);
-    if (sec <= 0) {
-      const graceSec = Math.round((staleMs + STALE_GRACE_MS - Date.now()) / 1000);
-      if (graceSec > 0) return "stale · " + graceSec + "s left";
-      return "stale";
-    }
-    if (sec < 120) return "stale in " + sec + "s";
-    return "";
   }
 
   /** CoT point hae is meters above the WGS84 ellipsoid. */
@@ -6814,19 +6737,6 @@
     }
 
     startDetailAgeTimer(pane, m);
-  }
-
-  function renderAllDetailSlots() {
-    if (!detailSlots.length) {
-      clearDetailAgeTimer();
-      syncDetailStackDom();
-      syncDetailStackVisibility();
-      return;
-    }
-    detailSlots.forEach(function (_slot, index) {
-      renderDetailPane(index);
-    });
-    syncDetailStackVisibility();
   }
 
   function updatedAgeLabel(updatedAt) {

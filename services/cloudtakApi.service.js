@@ -164,17 +164,6 @@ async function deletePlugin(id, opts) {
   }
 }
 
-/** Disable/re-enable a CloudTAK user (issue #132). 404 = nothing to do. */
-async function setUserDisabled(username, disabled, opts) {
-  try {
-    await request("PATCH", "/api/user/" + encodeURIComponent(username), { ...opts, body: { disabled: !!disabled } });
-    return true;
-  } catch (err) {
-    if (err instanceof CloudtakApiError && err.code === "not_found") return false;
-    throw err;
-  }
-}
-
 /** Irreversibly erase a CloudTAK user's personal data (issue #132). 404 = nothing to do. */
 async function eraseUser(username, opts) {
   try {
@@ -248,7 +237,6 @@ module.exports = {
   uploadBundle,
   setPluginEnabled,
   deletePlugin,
-  setUserDisabled,
   eraseUser,
   testConnection,
 };

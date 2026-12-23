@@ -73,7 +73,7 @@ Agency/group/county/state-code renames cascade and are separate services (all ke
 Public flow, no login:
 
 1. `/request-access` form → `POST /api/user-requests` (public submit). `validateCreate` normalizes badge/agency/email; rejects existing username (`USER_ALREADY_EXISTS`) and duplicate pending request (`ACCESS_REQUEST_PENDING`). Optional new-agency request fields.
-2. Request saved in `user_requests` (`pgCache`). A random **review token** per recipient is generated (`genReviewToken`, `buildReviewLinksForRequest`) and emailed to agency admins (group-based recipients: `resolveAccessRequestRecipients`) and global admins.
+2. Request saved in `user_requests` (`pgCache`). A random **review token** per recipient is generated (`genReviewToken`, `buildReviewLinksForRequest`) and emailed to that agency's admins (recipients come from its admin groups). Global admins are emailed only when the agency has no admin recipients or the request is for "other".
 3. Reviewers open `/request-access/<token>` (public, token is the credential) to approve / reject / create-agency. Approval calls `createUser` with `creationMethod` set and waits on the outbox row.
 4. Agencies with `auto_approve_requests` skip review (`shouldAutoApproveRequest` → `tryAutoApprove`).
 

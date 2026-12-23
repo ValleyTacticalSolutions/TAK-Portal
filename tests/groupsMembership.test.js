@@ -7,7 +7,7 @@ const groupsSrc = fs.readFileSync(
   "utf8"
 );
 const applyStart = groupsSrc.indexOf("async function applyBulkGroupMembership");
-const applyEnd = groupsSrc.indexOf("async function fetchUsersByIds");
+const applyEnd = groupsSrc.indexOf("async function restrictPksToAllowedAgencies");
 assert.ok(applyStart >= 0 && applyEnd > applyStart, "applyBulkGroupMembership not found");
 const applyFn = groupsSrc.slice(applyStart, applyEnd);
 
@@ -98,9 +98,9 @@ assert.ok(
   "membership outbox must fail clearly when a group has no Authentik pk"
 );
 
-const tplStart = usersSrc.indexOf("async function applyTemplateSyncWorkItems");
-const tplEnd = usersSrc.indexOf("async function syncUsersForTemplateSave");
-assert.ok(tplStart >= 0 && tplEnd > tplStart, "applyTemplateSyncWorkItems not found");
+const tplStart = usersSrc.indexOf("async function syncUsersForTemplateSave");
+const tplEnd = usersSrc.indexOf("async function syncUsersForBulkTemplateGroupDelta");
+assert.ok(tplStart >= 0 && tplEnd > tplStart, "syncUsersForTemplateSave not found");
 const tplFn = usersSrc.slice(tplStart, tplEnd);
 assert.ok(
   tplFn.includes("applyBulkGroupMembership"),

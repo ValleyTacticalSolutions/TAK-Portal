@@ -17,6 +17,7 @@ const packageKind = require("../services/packageKind.service");
 const geofenceStore = require("../services/geofence.store");
 const geofenceEngine = require("../services/geofence.engine");
 const { fenceToGeoJsonFeature } = require("../services/geofence.geometry");
+const { unwrapMissionList } = require("../services/common.util");
 
 mapIcon.ensureIconsets().then(() => {
   cotStream.refreshAllMarkerIcons();
@@ -668,12 +669,6 @@ router.get("/debug/icon", requireMapGlobalAdmin, async (req, res) => {
   });
 });
 
-function unwrapMissionList(payload) {
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload?.data)) return payload.data;
-  return [];
-}
-
 function resolveMissionDisplayName(mission) {
   return String(mission?.name || mission?.missionName || "").trim();
 }
@@ -806,7 +801,6 @@ router.get("/missions", async (req, res) => {
 /** Mission metadata (read-only). */
 router.get("/missions/:missionName", async (req, res) => {
   try {
-    const authUser = req.authentikUser || null;
     const missionName = String(req.params.missionName || "").trim();
     const raw = await assertMapMissionReadable(req, missionName);
     const mission = dataSyncAccess.unwrapMission(raw);
@@ -826,7 +820,6 @@ function missionPasswordFromHeader(req) {
 
 router.get("/missions/:missionName/geojson", async (req, res) => {
   try {
-    const authUser = req.authentikUser || null;
     const missionName = String(req.params.missionName || "").trim();
     await assertMapMissionReadable(req, missionName);
     const includeAttachments = String(req.query.attachments || "1") !== "0";
@@ -878,7 +871,6 @@ router.get("/missions/:missionName/geojson", async (req, res) => {
 /** Single mission CoT event XML by uid (read-only). */
 router.get("/missions/:missionName/cot-raw", async (req, res) => {
   try {
-    const authUser = req.authentikUser || null;
     const missionName = String(req.params.missionName || "").trim();
     await assertMapMissionReadable(req, missionName);
     const uid = String(req.query.uid || "").trim();
@@ -906,7 +898,6 @@ router.get("/missions/:missionName/cot-raw", async (req, res) => {
 /** Mission layer tree for folder show/hide (read-only). */
 router.get("/missions/:missionName/layers", async (req, res) => {
   try {
-    const authUser = req.authentikUser || null;
     const missionName = String(req.params.missionName || "").trim();
     await assertMapMissionReadable(req, missionName);
     const refresh = String(req.query.refresh || "") === "1";
@@ -934,7 +925,6 @@ router.get("/missions/:missionName/layers", async (req, res) => {
 /** Raster attachment as PNG for MapLibre image source (read-only). */
 router.get("/missions/:missionName/raster/:hash", async (req, res) => {
   try {
-    const authUser = req.authentikUser || null;
     const missionName = String(req.params.missionName || "").trim();
     const hash = String(req.params.hash || "").trim();
     const missionRaw = await assertMapMissionReadable(req, missionName);
@@ -970,7 +960,6 @@ router.get("/missions/:missionName/raster/:hash", async (req, res) => {
 /** Mission attachment file (read-only), opened in a new tab from the Contents list. */
 router.get("/missions/:missionName/attachment/:hash", async (req, res) => {
   try {
-    const authUser = req.authentikUser || null;
     const missionName = String(req.params.missionName || "").trim();
     const hash = String(req.params.hash || "").trim();
     const missionRaw = await assertMapMissionReadable(req, missionName);

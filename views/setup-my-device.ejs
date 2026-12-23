@@ -966,41 +966,12 @@
     el.className = "msg " + (ok ? "ok" : "bad");
   }
 
-  function safeParseJson(s) {
-    try { return JSON.parse(s); } catch { return null; }
-  }
-
   function isValidCacheObject(obj) {
     if (!obj || !obj.expiresAt) return false;
     const exp = new Date(obj.expiresAt);
     if (Number.isNaN(exp.getTime())) return false;
     if (Date.now() >= exp.getTime()) return false;
     return true;
-  }
-
-  function loadCache() {
-    // Clean up old global key if it exists (prevents surprises)
-    try {
-      const legacy = localStorage.getItem(LEGACY_CACHE_KEY);
-      if (legacy) localStorage.removeItem(LEGACY_CACHE_KEY);
-    } catch {}
-
-    if (!CACHE_KEY) return null;
-
-    const raw = localStorage.getItem(CACHE_KEY);
-    const obj = raw ? safeParseJson(raw) : null;
-    if (!isValidCacheObject(obj)) return null;
-
-    // Hard safety: don't ever reuse another user's cached QR
-    if (obj.username && CURRENT_USERNAME && obj.username !== CURRENT_USERNAME) {
-      try { localStorage.removeItem(CACHE_KEY); } catch {}
-      return null;
-    }
-
-    // If we couldn't determine current username, be conservative and do not reuse cache
-    if (!CURRENT_USERNAME) return null;
-
-    return obj;
   }
 
   function saveCache(obj) {
@@ -1131,17 +1102,6 @@
       openUrlBtn.disabled = isCustom ? !customOpenUrl : (isItak || !url);
     }
     copyBtn.disabled = !url;
-  }
-
-  function renderFromCache(obj) {
-    cached = obj;
-    qrImg.src = obj.qrCode || "";
-    renderQrDetailsChips(obj);
-    syncQrActionButtons(scanMode, obj);
-    setMsg(msg, "QR ready.", true);
-
-    startCountdown(obj.expiresAt);
-    openModal();
   }
 
   function resolveEnrollApp(app) {

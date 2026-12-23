@@ -14,6 +14,7 @@ const cloudtakBundle = require("./cloudtakBundle.service");
 const caddyMod = require("./cloudtakMarketplace.caddy");
 const settingsSvc = require("./settings.service");
 const takSshSvc = require("./takSsh.service");
+const { escapeHtml } = require("./common.util");
 
 const NEW_DAYS = 14;
 const SCAN_INTERVAL_MS = 5 * 60 * 1000;
@@ -6315,35 +6316,6 @@ docker image prune -f || true
 `.trim();
 }
 
-async function runLogged(jobIds, command, timeoutMs) {
-  const ids = (Array.isArray(jobIds) ? jobIds : [jobIds]).filter(Boolean);
-  const log = (line) => ids.forEach((id) => appendJobLog(id, line));
-  let streamed = false;
-  const result = await ssh.runCommand(command, timeoutMs, (line) => {
-    streamed = true;
-    log(line);
-  });
-  if (!streamed) {
-    if (result.stdout) {
-      String(result.stdout)
-        .split("\n")
-        .forEach((line) => log(line));
-    }
-    if (!result.ok && result.stderr) {
-      String(result.stderr)
-        .split("\n")
-        .forEach((line) => log(line));
-    }
-  }
-  if (result.cancelled || _cancelRequested) {
-    throw cancelledError();
-  }
-  if (!result.ok) {
-    throw new Error(result.message || "SSH command failed");
-  }
-  return result;
-}
-
 /** Run a large remote bash script via SFTP + exec (avoids ARG_MAX). */
 /** True once a job ran an SSH script on the CloudTAK host (install, align, rebuild). */
 let _hostScriptRan = false;
@@ -7423,12 +7395,6 @@ function isEmailConfigured() {
 
 function emailNotConfiguredMessage() {
   return "Email/SMTP is not configured. Enable Email under Settings → Email and set SMTP host and From address before submitting a plugin.";
-}
-
-function escapeHtml(value) {
-  return String(value || "").replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
-  );
 }
 
 /**

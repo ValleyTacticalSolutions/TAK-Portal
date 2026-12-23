@@ -6,8 +6,6 @@ const registry = require("./permissions.registry");
 const { getString } = require("./env");
 const pgCache = require("./pgCache");
 
-const DATA_FILE = null;
-
 function loadOverridesFromDisk() {
   const parsed = pgCache.caches.permissionOverrides;
   if (typeof parsed !== "object" || parsed === null) return {};
@@ -204,5 +202,4 @@ module.exports = {
   getOverridesForUser,
   listAllOverrideUsernames,
   describeEffectiveForUser,
-  DATA_FILE,
 };

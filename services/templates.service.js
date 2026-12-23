@@ -1,6 +1,5 @@
 const pgCache = require("./pgCache");
 
-const FILE = null;
 
 function load() {
   return Array.isArray(pgCache.caches.templates) ? pgCache.caches.templates : [];
@@ -36,4 +35,4 @@ function countVisibleToUser({ isGlobalAdmin, allowedAgencySuffixes } = {}) {
   ).length;
 }
 
-module.exports = { load, save, FILE, getDefaultTemplateForAgency, countVisibleToUser };
+module.exports = { load, save, getDefaultTemplateForAgency, countVisibleToUser };

@@ -165,10 +165,6 @@ function annotatePackageRecord(record) {
   };
 }
 
-function archivedDataSyncKeywords() {
-  return [ARCHIVED_KEYWORD, DATA_SYNC_KEYWORD];
-}
-
 module.exports = {
   DATA_SYNC_KEYWORD,
   PACKAGE_ACTIVE_KEYWORD,
@@ -178,5 +174,4 @@ module.exports = {
   isDataSyncRecord,
   isDataPackageRecord,
   annotatePackageRecord,
-  archivedDataSyncKeywords,
 };

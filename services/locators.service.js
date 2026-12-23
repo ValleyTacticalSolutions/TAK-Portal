@@ -11,7 +11,6 @@ const { buildTakAxios } = require("./tak.service");
 const pgCache = require("./pgCache");
 const locatorForm = require("./locatorForm.service");
 
-const FILE = null;
 const HISTORY_CAP_PER_LOCATOR = 5000;
 
 function defaultStore() {
@@ -552,7 +551,6 @@ async function relayPingToTak({ latitude, longitude, name, remarks }) {
 }
 
 module.exports = {
-  FILE,
   titleToSlug,
   formatLocatePingNameForTak,
   getTakLocateApiBase,

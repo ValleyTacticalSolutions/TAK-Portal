@@ -14,6 +14,7 @@ const dataSyncSvc = require("./dataSync.service");
 const dataPackagesSvc = require("./dataPackages.service");
 const packageKind = require("./packageKind.service");
 const mutualAidStore = require("./mutualAid.store");
+const { packageHash, packageFilename } = require("./common.util");
 
 function canonicalGroupKey(name) {
   let n = String(name || "").trim().toLowerCase();
@@ -419,11 +420,6 @@ async function getAllowedCanonicalKeySet(authUser, options = {}) {
   return keys;
 }
 
-/** @deprecated name retained for callers — returns canonical key Set */
-async function getAllowedTakGroupNameSet(authUser) {
-  return getAllowedCanonicalKeySet(authUser);
-}
-
 /**
  * Group names for the create/edit dropdown.
  * Authentik is the source of truth for labels (Groups page spelling).
@@ -528,26 +524,6 @@ function missionVisibleForAccess(mission, allowedKeySet) {
 function filterMissionsForAccess(missions, allowedKeySet) {
   const list = Array.isArray(missions) ? missions : [];
   return list.filter((m) => missionVisibleForAccess(m, allowedKeySet));
-}
-
-function filterGroupsPayload(payload, allowedKeySet) {
-  if (allowedKeySet === null) return payload;
-
-  const keepEntry = (entry) => {
-    const n = entryToGroupName(entry);
-    return n && takGroupNameAllowed(n, allowedKeySet);
-  };
-
-  if (Array.isArray(payload)) {
-    return payload.filter(keepEntry);
-  }
-  if (payload && typeof payload === "object" && Array.isArray(payload.data)) {
-    return { ...payload, data: payload.data.filter(keepEntry) };
-  }
-  if (payload && typeof payload === "object" && Array.isArray(payload.groups)) {
-    return { ...payload, groups: payload.groups.filter(keepEntry) };
-  }
-  return [];
 }
 
 function filterMissionsPayload(payload, allowedKeySet) {
@@ -738,23 +714,6 @@ function packageHasKeyword(record, keyword) {
   return normalizePackageKeywords(record).some(
     (k) => String(k).trim().toLowerCase() === target
   );
-}
-
-function packageFilename(record) {
-  return String(
-    record?.filename ||
-      record?.Filename ||
-      record?.name ||
-      record?.Name ||
-      record?.original_filename ||
-      ""
-  ).trim();
-}
-
-function packageHash(record) {
-  return String(
-    record?.hash || record?.Hash || record?.sha256 || record?.uid || record?.id || ""
-  ).trim();
 }
 
 function isPermanentDeleteFileSyncRecord(record) {
@@ -1016,11 +975,9 @@ module.exports = {
   resolveMutualAidAllowedGroups,
   getManagedMutualAidGroupsForUser,
   resolveManagedMutualAidGroups,
-  getAllowedTakGroupNameSet,
   getAllowedCanonicalKeySet,
   resolveGroupsForUser,
   filterMissionsForAccess,
-  filterGroupsPayload,
   filterMissionsPayload,
   filterFileSyncPackagesForAccess,
   filterDataPackagesForAccess,

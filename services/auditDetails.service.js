@@ -1,10 +1,7 @@
 const agenciesSvc = require("./agencies.service");
 const groupsSvc = require("./groups.service");
 const usersSvc = require("./users.service");
-
-function safeStr(v) {
-  return typeof v === "string" ? v : v == null ? "" : String(v);
-}
+const { safeStr } = require("./common.util");
 
 function normalizeSuffix(value) {
   return safeStr(value).trim().toLowerCase();

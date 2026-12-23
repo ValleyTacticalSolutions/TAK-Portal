@@ -1,10 +1,11 @@
+const { escapeHtml } = require("./common.util");
 const crypto = require("crypto");
 const { stripHtmlTags } = require("./htmlText");
 const { trimChar } = require("./safeRegex");
 const fs = require("fs");
 const path = require("path");
 const PDFDocument = require("pdfkit");
-const { PDFDocument: PDFLibDocument, StandardFonts, rgb } = require("pdf-lib");
+const { PDFDocument: PDFLibDocument } = require("pdf-lib");
 const Jimp = require("./jimpCompat");
 const { marked } = require("marked");
 const agenciesStore = require("./agencies.service");
@@ -169,16 +170,6 @@ function saveUserAgreementStore(data) {
   store.saveUserAgreement(data);
 }
 
-function getAcksStore() {
-  const data = store.loadAcks();
-  if (!Array.isArray(data.items)) data.items = [];
-  return data;
-}
-
-function saveAcksStore(data) {
-  store.saveAcks(data);
-}
-
 function getViewsStore() {
   const data = store.loadViews();
   if (!Array.isArray(data.items)) data.items = [];
@@ -213,9 +204,6 @@ function saveArchivedDocumentsStore(data) {
   store.saveArchivedDocuments(data);
 }
 
-function saveArchivedDocumentsStore(data) {
-  store.saveArchivedDocuments(data);
-}
 
 function getSignInvitesStore() {
   const data = store.loadSignInvites();
@@ -684,31 +672,6 @@ function syncExternalSignInvitesForStream({ stream, actor, agencySuffixes }) {
 function refreshExternalSignInvitesAfterVersionChange({ stream, actor }) {
   revokeSignInvitesForStream(stream.mouId, "version_changed");
   return syncExternalSignInvitesForStream({ stream, actor });
-}
-
-function streamHasAnySignatures(stream) {
-  for (const versionRecord of stream?.versions || []) {
-    if (Array.isArray(versionRecord.signatures) && versionRecord.signatures.length) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function getStreamSignatureSummary(stream) {
-  let signatureCount = 0;
-  const agencies = new Set();
-  for (const versionRecord of stream?.versions || []) {
-    for (const signature of versionRecord.signatures || []) {
-      signatureCount += 1;
-      agencies.add(normalizeAgencySuffix(signature?.agencyId));
-    }
-  }
-  return {
-    signatureCount,
-    agencyCount: agencies.size,
-    hasSignatures: signatureCount > 0,
-  };
 }
 
 function getStreamActiveAssignmentSignatureSummary(stream) {
@@ -1547,10 +1510,6 @@ function streamAppliesToUser(stream, authUser) {
     );
   }
   return targetAgencySuffixes.includes(resolveUserAgencySuffix(authUser));
-}
-
-function getVisibleStreamsForUser(authUser) {
-  return listStreams().filter((stream) => streamAppliesToUser(stream, authUser));
 }
 
 function listStreams() {
@@ -2773,15 +2732,6 @@ function shouldRequireUserAgreement(authUser, options) {
   return !acceptedForSession;
 }
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 function parseSignatureDataUrl(dataUrl) {
   const raw = normalizeText(dataUrl);
   if (!raw) return null;
@@ -3625,36 +3575,6 @@ function getSignedContentExport({ mouId, agencyId, version }) {
   };
 }
 
-function listSignaturesForStream(stream) {
-  const rows = [];
-  for (const versionRecord of sortVersions(stream?.versions || [])) {
-    for (const signature of versionRecord.signatures || []) {
-      rows.push({
-        mouId: stream.mouId,
-        mouTitle: stream.title,
-        scopeType: getAssignments(stream).serverwide ? "global" : "agency",
-        scopeLabel: getScopeLabel(stream),
-        agencyId: signature.agencyId,
-        agencyName: signature.agencyNameAtSign,
-        currentVersion: getCurrentVersion(stream)?.version || null,
-        signedVersion: versionRecord.version,
-        signerDisplayName: signature.attestationText || signature.signerDisplayName,
-        signerStatusAtSign: signature.signerStatusAtSign,
-        signedAt: signature.signedAt,
-        needsNewSignature:
-          !!getCurrentVersion(stream) &&
-          normalizeVersion(getCurrentVersion(stream).version) >
-            normalizeVersion(versionRecord.version),
-      });
-    }
-  }
-  return rows;
-}
-
-function listSignatureRows() {
-  return listStreams().flatMap((stream) => listSignaturesForStream(stream));
-}
-
 function getCurrentAgencySignatureForStream(stream, agencySuffix) {
   const currentVersion = getCurrentVersion(stream);
   if (!currentVersion) return null;
@@ -3767,51 +3687,11 @@ function buildContentUrls(stream, versionRecord) {
   };
 }
 
-function getSidebarListForUser(authUser) {
-  const managedSuffixes = accessSvc.getUserManagedAgencySuffixes(authUser);
-  const managedSet = new Set(managedSuffixes.map(normalizeAgencySuffix));
-  return listCurrentStreamsForUser(authUser).map((stream) => {
-    const currentVersion = getCurrentVersion(stream);
-    const contentUrls = currentVersion ? buildContentUrls(stream, currentVersion) : null;
-    const availableAgencySuffixes = managedSuffixes.length
-      ? getStreamAgencySuffixes(stream).filter((suffix) =>
-          managedSet.has(normalizeAgencySuffix(suffix))
-        )
-      : authUser?.isAgencyAdmin
-        ? getStreamAgencySuffixes(stream).filter((suffix) =>
-            accessSvc.isSuffixAllowed(authUser, suffix)
-          )
-        : [];
-    const signableAgencySuffixes = availableAgencySuffixes.filter((suffix) =>
-      canUserSignAgencyForStream(authUser, stream, suffix)
-    );
-    const viewHref = currentVersion ? buildDocumentViewHref(stream, currentVersion) : null;
-    return {
-      mouId: stream.mouId,
-      title: stream.title,
-      version: currentVersion?.version || null,
-      scopeType: getAssignments(stream).serverwide ? "global" : "agency",
-      scopeLabel: getScopeLabel(stream),
-      contentType: normalizeContentType(currentVersion?.contentType),
-      viewHref,
-      fileUrl: contentUrls?.fileUrl || null,
-      downloadUrl: contentUrls?.downloadUrl || null,
-      signHref:
-        currentVersion && signableAgencySuffixes.length
-          ? `/mou/sign/${encodeURIComponent(stream.mouId)}/${encodeURIComponent(
-              currentVersion.version
-            )}`
-          : null,
-    };
-  });
-}
-
 module.exports = {
   isEnabled,
   listStreams,
   listCurrentStreams,
   listCurrentStreamsForUser,
-  getVisibleStreamsForUser,
   getStreamById,
   getCurrentVersionOrLatest,
   getVersionContent,
@@ -3836,7 +3716,6 @@ module.exports = {
   getArchivedDocumentView,
   getArchivedSignedPdfExport,
   getArchivedDocumentContentExport,
-  listSignatureRows,
   getAgencySignatureStatusRows,
   listArchivedDocumentRows,
   archiveDocumentForAgency,
@@ -3847,7 +3726,6 @@ module.exports = {
   getAgencyBySuffix,
   getCurrentVersion,
   getCurrentAgencySignatureForStream,
-  getSidebarListForUser,
   getScopeLabel,
   getTargetAgenciesForStream,
   streamAppliesToUser,
@@ -3879,7 +3757,5 @@ module.exports = {
   syncExternalSignInvitesForStream,
   refreshExternalSignInvitesAfterVersionChange,
   revokeActiveSignInvitesForAgency,
-  streamHasAnySignatures,
-  getStreamSignatureSummary,
   getStreamActiveAssignmentSignatureSummary,
 };

@@ -8,6 +8,7 @@ const takGroupControl = require("./takGroupControl.service");
 const dataSyncAccess = require("./dataSyncAccess.service");
 const store = require("./geofence.store");
 const { pointInGeometry } = require("./geofence.geometry");
+const { safeStr } = require("./common.util");
 
 const POLL_MS = 2500;
 const SUB_CACHE_MS = 8000;
@@ -34,10 +35,6 @@ let subCache = {
   byCallsign: new Map(),
   list: [],
 };
-
-function safeStr(v) {
-  return typeof v === "string" ? v : v == null ? "" : String(v);
-}
 
 function enqueueClient(clientUid, fn) {
   const uid = safeStr(clientUid).trim();

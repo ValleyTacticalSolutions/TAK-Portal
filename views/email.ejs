@@ -270,13 +270,6 @@
       IS_AGENCY_ADMIN && !IS_GLOBAL_ADMIN && !IS_MULTI_AGENCY_ADMIN;
     const USE_AGENCY_PICKER = IS_GLOBAL_ADMIN || IS_MULTI_AGENCY_ADMIN;
 
-    function emailEsc(s) {
-      return String(s || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/"/g, "&quot;");
-    }
-
     const emailAgencyPane = document.getElementById("emailAgencyPane");
     const emailGroupsPane = document.getElementById("emailGroupsPane");
     const emailUsersPane = document.getElementById("emailUsersPane");

@@ -11,21 +11,13 @@
  * Always CC / Always BCC are left out because the mail carries a sign-in token.
  */
 
+const { escapeHtml } = require("./common.util");
 const crypto = require("crypto");
 
 function httpError(status, message) {
   const err = new Error(message);
   err.status = status;
   return err;
-}
-
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 /**

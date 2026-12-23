@@ -84,16 +84,6 @@ function explicitMarkerColorFromProps(props) {
   return mapMeta.normalizeTakColor(props?.color);
 }
 
-function markerColorFromFeatureProps(props, affiliation) {
-  const explicit = explicitMarkerColorFromProps(props);
-  if (explicit) return explicit;
-  return mapMeta.resolveMarkerDisplayColor({
-    teamColor: null,
-    affiliation,
-    type: props?.type || props?.cotType || "",
-  });
-}
-
 async function augmentPointFeature(feature, missionName) {
   const props = feature.properties || {};
   const cotType = String(props.type || "");
@@ -190,15 +180,6 @@ function normalizeFeature(feature, missionName) {
       origin: "mission",
     },
   };
-}
-
-function isShapeVertexPoint(feature, vertexKeys) {
-  return shapeDecor.shouldDropShapeDecorPoint(feature, {
-    vertexKeys: vertexKeys || new Set(),
-    segments: [],
-    ringProfiles: [],
-    hasShapes: false,
-  });
 }
 
 function collectShapeVertexKeys(features) {
@@ -572,7 +553,6 @@ module.exports = {
   geometryType,
   normalizeLayerTree,
   normalizeFeatureCollection,
-  isShapeVertexPoint,
   collectShapeVertexKeys,
   filterShapeVertexPoints,
   getMissionGeoJson,

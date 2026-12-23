@@ -4,18 +4,7 @@
 
 const groupsService = require("./groups.service");
 const regionsSvc = require("./regions.service");
-
-function stripTakPrefix(name) {
-  const n = String(name || "").trim();
-  return n.toLowerCase().startsWith("tak_") ? n.slice(4) : n;
-}
-
-function withTakPrefix(name, hadTak) {
-  const n = String(name || "").trim();
-  if (!n) return "";
-  if (!hadTak) return n;
-  return n.toLowerCase().startsWith("tak_") ? n : `tak_${n}`;
-}
+const { stripTakPrefix, withTakPrefix } = require("./common.util");
 
 function computeRenamedRegionGroupName(groupName, oldRegion, newRegion) {
   const raw = String(groupName || "").trim();

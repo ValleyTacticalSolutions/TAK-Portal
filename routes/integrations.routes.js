@@ -1,16 +1,12 @@
 const router = require("express").Router();
 const fs = require("fs");
 const users = require("../services/users.service");
-const groupsSvc = require("../services/groups.service");
 const auditSvc = require("../services/auditLog.service");
 const takSshSvc = require("../services/takSsh.service");
 const takSvc = require("../services/tak.service");
-const { toSafeApiError } = require("../services/apiErrorPayload.service");
 const { createZipArchive } = require("../services/zipArchive");
-
-function toErrorPayload(err) {
-  return toSafeApiError(err);
-}
+const { sleep: sleepMs } = require("../services/common.util");
+const { toErrorPayload } = require("../services/apiErrorPayload.service");
 
 function stripTakPrefix(name) {
   const n = String(name || "").trim();
@@ -145,10 +141,6 @@ function parseStoredDataFeedPort(raw) {
 const DATAFEED_WRITE_TIMEOUT_MS = 30000;
 const DATAFEED_ROLLBACK_POLL_MS = 2000;
 const DATAFEED_ROLLBACK_MAX_ATTEMPTS = 6;
-
-function sleepMs(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 function isDataFeedNameAlreadyExistsError(err) {
   const parts = [];

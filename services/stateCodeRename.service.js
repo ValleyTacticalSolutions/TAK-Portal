@@ -5,6 +5,7 @@
 const agenciesStore = require("./agencies.service");
 const groupsService = require("./groups.service");
 const { normalizeCountyName } = require("./countyNameRename.service");
+const { stripTakPrefix, withTakPrefix } = require("./common.util");
 
 const ALLOWED_STATES = new Set([
   "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DC", "DE", "FL", "GA", "HI", "ID",
@@ -31,18 +32,6 @@ function agencyMatchesScope(ag, targetState, targetCounty, targetCountyAbbrev) {
     agencyScopeKey(ag?.state, ag?.county, ag?.countyAbbrev) ===
     agencyScopeKey(targetState, targetCounty, targetCountyAbbrev)
   );
-}
-
-function stripTakPrefix(name) {
-  const n = String(name || "").trim();
-  return n.toLowerCase().startsWith("tak_") ? n.slice(4) : n;
-}
-
-function withTakPrefix(name, hadTak) {
-  const n = String(name || "").trim();
-  if (!n) return "";
-  if (!hadTak) return n;
-  return n.toLowerCase().startsWith("tak_") ? n : `tak_${n}`;
 }
 
 function computeRenamedStateGroupName(groupName, oldState, newState) {

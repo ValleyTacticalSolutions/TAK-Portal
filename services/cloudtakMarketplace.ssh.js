@@ -8,67 +8,21 @@ const { getString, getInt, getBool } = require("./env");
 const takSshSvc = require("./takSsh.service");
 const settingsSvc = require("./settings.service");
 const cryptoSecrets = require("./cryptoSecrets");
+const {
+  isUsablePrivateKey,
+  toMpint,
+  packSshString,
+  b64UrlToBuffer,
+  resolvePathMaybe,
+  ensureDir,
+  quoteForSingleQuotedShell,
+} = require("./takSsh.service");
 
 const DATA_SSH_DIR = path.join(__dirname, "..", "data", "ssh");
 const DEFAULT_CLOUDTAK_KEY = path.join(DATA_SSH_DIR, "cloudtak_ssh_ed25519");
 const DEFAULT_CLOUDTAK_PUB = `${DEFAULT_CLOUDTAK_KEY}.pub`;
 
-function resolvePathMaybe(p) {
-  if (!p || !String(p).trim()) return null;
-  const raw = String(p).trim();
-  return path.isAbsolute(raw) ? raw : path.join(process.cwd(), raw);
-}
-
-const { shellQuote, escapeForSingleQuotes } = require("./shellQuote");
-
-function quoteForSingleQuotedShell(str) {
-  return escapeForSingleQuotes(str);
-}
-
-function ensureDir(dirPath) {
-  if (!fs.existsSync(dirPath)) {
-    fs.mkdirSync(dirPath, { recursive: true });
-  }
-}
-
-function isUsablePrivateKey(privateKeyText, passphrase) {
-  try {
-    const parsed = sshUtils.parseKey(String(privateKeyText || ""), passphrase);
-    if (parsed instanceof Error) return false;
-    if (Array.isArray(parsed)) {
-      return parsed.length > 0 && parsed.every((p) => !(p instanceof Error));
-    }
-    return !!parsed;
-  } catch (_) {
-    return false;
-  }
-}
-
-function b64UrlToBuffer(input) {
-  const s = String(input || "");
-  const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
-  const padLen = (4 - (b64.length % 4)) % 4;
-  return Buffer.from(b64 + "=".repeat(padLen), "base64");
-}
-
-function packSshString(buf) {
-  const b = Buffer.isBuffer(buf) ? buf : Buffer.from(buf);
-  const len = Buffer.alloc(4);
-  len.writeUInt32BE(b.length, 0);
-  return Buffer.concat([len, b]);
-}
-
-function toMpint(buf) {
-  let b = Buffer.isBuffer(buf) ? Buffer.from(buf) : Buffer.from(buf || []);
-  while (b.length > 0 && b[0] === 0x00) {
-    b = b.slice(1);
-  }
-  if (b.length === 0) return Buffer.alloc(0);
-  if (b[0] & 0x80) {
-    return Buffer.concat([Buffer.from([0x00]), b]);
-  }
-  return b;
-}
+const { shellQuote } = require("./shellQuote");
 
 function buildSshRsaPublicFromJwk(jwk, comment) {
   const e = toMpint(b64UrlToBuffer(jwk.e));

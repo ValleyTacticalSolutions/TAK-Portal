@@ -7,6 +7,7 @@ const dataPackagesSvc = require("../services/dataPackages.service");
 const dataSyncAccess = require("../services/dataSyncAccess.service");
 const auditSvc = require("../services/auditLog.service");
 const packageKind = require("../services/packageKind.service");
+const { takErrMessage } = require("../services/common.util");
 
 const router = express.Router();
 
@@ -14,16 +15,6 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 512 * 1024 * 1024 },
 });
-
-function takErrMessage(err) {
-  const d = err?.response?.data;
-  if (d == null) return err?.message || "TAK request failed";
-  if (typeof d === "string") return d.slice(0, 2000);
-  if (typeof d === "object") {
-    return d.error || d.message || d.detail || JSON.stringify(d).slice(0, 1500);
-  }
-  return String(d);
-}
 
 function sendTakError(res, err, fallbackStatus) {
   const code = err?.code;

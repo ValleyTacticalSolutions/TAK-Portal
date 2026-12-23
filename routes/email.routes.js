@@ -2,24 +2,12 @@ const router = require("express").Router();
 const agenciesStore = require("../services/agencies.service");
 const usersSvc = require("../services/users.service");
 const groupsSvc = require("../services/groups.service");
-const groupsRoutes = require("./groups.routes");
 const accessSvc = require("../services/access.service");
 const emailSvc = require("../services/email.service");
 const auditSvc = require("../services/auditLog.service");
 const { renderTemplate, htmlToText } = require("../services/emailTemplates.service");
-const { toSafeApiError } = require("../services/apiErrorPayload.service");
+const { toErrorPayload } = require("../services/apiErrorPayload.service");
 
-const AGENCY_ADMIN_GROUP_NAME_PK_CACHE_TTL_MS =
-  parseInt(process.env.AGENCY_ADMIN_GROUP_NAME_PK_CACHE_TTL_MS, 10) ||
-  5 * 60 * 1000;
-let _agencyAdminGroupsNameLowerToPkCache = {
-  loadedAt: 0,
-  map: new Map(),
-};
-
-function toErrorPayload(err) {
-  return toSafeApiError(err);
-}
 
 function normalizeLegacyAdminGroupList(raw) {
   if (!raw) return [];

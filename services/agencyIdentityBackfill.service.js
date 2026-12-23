@@ -63,19 +63,6 @@ function mergeAgencyAttributes(attributes, agency, overrides) {
   return changed ? { ...attrs, ...want } : null;
 }
 
-async function directoryInboundReady() {
-  try {
-    const r = await db.query(
-      `SELECT last_success_at, completed FROM directory_sync WHERE id = 1`
-    );
-    const row = r.rows[0];
-    if (!row) return false;
-    return !!(row.last_success_at || row.completed === true);
-  } catch (_) {
-    return false;
-  }
-}
-
 async function loadAgenciesFromDb() {
   const r = await db.query("SELECT * FROM agencies ORDER BY suffix");
   return r.rows.map(pgCache.rowToAgency);
@@ -163,7 +150,7 @@ async function runOnce() {
   if (_running || migrationDone()) return { skipped: true };
   _running = true;
   try {
-    if (!(await directoryInboundReady())) return { waiting: "directory_sync" };
+    if (!(await directoryRepo.directoryInboundReady())) return { waiting: "directory_sync" };
 
     const agencies = (await loadAgenciesFromDb()).filter((a) => a && a.suffix);
     let budget = USERS_PER_TICK;

@@ -18,7 +18,6 @@ Many "document" features store whole collections as rows but are read synchronou
 - **Trap: delete-all + insert replaces race.** Two overlapping replaces of the same table (same process, or web and worker) can both pass `DELETE` under READ COMMITTED and then insert the same primary key (`23505`). Replaces that are fired often take a per-table advisory xact lock, queue in-process writes on a snapshot, dedupe ids (later wins) and use `ON CONFLICT (id) DO UPDATE`: channel patches (`738202`, `enqueueChannelPatchWrite`) and mutual aid (`738203`, `enqueueMutualAidWrite`, #255). Lock ids `738201`–`738203` are taken.
 - **Trap: `persistCatch` returns a promise that rejects.** It logs, but a fire-and-forget caller (`mutualAid.store.save`) leaves the rejection unhandled and Node exits. `replaceMutualAid` and `replaceChannelPatches` never reject; do the same for any new replace whose callers don't await.
 - Backup restore keeps the current `id` of an agency that already exists here (matched by suffix) and uses the backup's id only for new agencies (`prepareAgencyRowsForRestore` in `backup/import.js`).
-- Services that used to read `data/*.json` still carry stub constants (`FILE = null`, no-op `ensureDirExists`); they are legacy shims, not live file paths.
 
 ## One-time JSON → Postgres import (`jsonImport.service.js`)
 

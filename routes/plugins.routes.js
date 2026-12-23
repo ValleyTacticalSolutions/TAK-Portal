@@ -13,6 +13,7 @@ const pluginVersionPlanSvc = require("../services/pluginVersionPlan.service");
 const auditSvc = require("../services/auditLog.service");
 const multer = require("multer");
 const { resolveInside } = require("../services/safePath");
+const { toErrorPayload } = require("../services/apiErrorPayload.service");
 
 const UPLOADS_DIR = path.join(__dirname, "..", "data", "uploads");
 
@@ -36,12 +37,6 @@ const upload = multer({
   }),
   limits: { fileSize: 500 * 1024 * 1024 }, // 500 MB
 });
-
-const { toSafeApiError } = require("../services/apiErrorPayload.service");
-
-function toErrorPayload(err) {
-  return toSafeApiError(err);
-}
 
 /**
  * GET /api/plugins/state

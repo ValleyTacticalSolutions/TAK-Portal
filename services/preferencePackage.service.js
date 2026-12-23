@@ -3,6 +3,7 @@
  */
 const crypto = require("crypto");
 const { createZipArchive } = require("./zipArchive");
+const { safeStr, escapeXml, sanitizeFilenamePart } = require("./common.util");
 
 const PREFERENCE_PACKAGE_LAYOUT = {
   manifestPaths: ["MANIFEST/manifest.xml"],
@@ -84,19 +85,6 @@ const JAVA_CLASS = {
   long: "class java.lang.Long",
 };
 
-function safeStr(v) {
-  return typeof v === "string" ? v : v == null ? "" : String(v);
-}
-
-function escapeXml(value) {
-  return safeStr(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
 function normalizeTeamLabel(raw) {
   const s = safeStr(raw).trim();
   if (!s) return "";
@@ -161,15 +149,6 @@ function buildRoleSelectOptions(settings = {}) {
     value: name,
     label: buildDeploymentOptionLabel(name, settings, ROLE_DEPLOYMENT_SETTING_KEYS),
   }));
-}
-
-function sanitizeFilenamePart(value) {
-  return safeStr(value)
-    .trim()
-    .replace(/[^\w.-]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 80);
 }
 
 function getPreferencePackageLayout() {

@@ -88,4 +88,5 @@ All server-side HTTP goes through `guardedAxios` in `services/outboundUrl.js` (S
 | In-memory cache over Postgres | `services/pgCache.js` |
 | Settings and env | `services/settings.service.js`, `services/env.js` |
 | Outbound guard | `services/outboundUrl.js` |
+| Shared pure helpers (`safeStr`, `escapeHtml`, `parseCsvLine`, `stripTakPrefix`, ...). Dependency-free; reuse these instead of adding a copy. `cloudtakMarketplace.align.js` and `.patch.js` are sent to hosts as standalone scripts, so they keep their own copies. | `services/common.util.js` |
 | Health | `services/stackHealth.service.js`, `stackHealthGate.middleware.js`, `migrationGate.middleware.js` |

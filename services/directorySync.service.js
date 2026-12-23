@@ -1,11 +1,10 @@
 const api = require("./authentik");
 const db = require("./db");
-const { getString, getInt } = require("./env");
+const { getInt } = require("./env");
 const outbox = require("./authentikOutbox.service");
 const repo = require("./directoryRepo.service");
 const { extractUserColumns, extractGroupColumns, membershipHash } = require("./userAttributes.util");
 const agenciesStore = require("./agencies.service");
-const accessSvc = require("./access.service");
 const { parseAuthentikLastLogin } = require("./userLoginStatus.service");
 const {
   usernameMatchesHiddenPrefix,
@@ -21,10 +20,6 @@ function pauseInboundSnapshot() {
 
 function resumeInboundSnapshot() {
   _backupPause = Math.max(0, _backupPause - 1);
-}
-
-function isInboundPaused() {
-  return _backupPause > 0;
 }
 
 function pageSize() {
@@ -807,5 +802,4 @@ module.exports = {
   handleOutboxRow,
   pauseInboundSnapshot,
   resumeInboundSnapshot,
-  isInboundPaused,
 };

@@ -9,7 +9,6 @@ const permsSvc = require("../services/permissions.service");
 const accessSvc = require("../services/access.service");
 const usersSvc = require("../services/users.service");
 const tokensSvc = require("../services/authentikTokens.service");
-const { getBool } = require("../services/env");
 const {
   USER_AGREEMENT_SESSION_COOKIE,
   buildAgreementSessionValue,

@@ -377,10 +377,6 @@ function isIconsetUidToken(uid) {
   return /^[0-9a-f]{32}$/i.test(s);
 }
 
-function looksLikeIconsetPath(iconsetpath) {
-  return parseIconsetPath(iconsetpath) != null;
-}
-
 function parseIconsetPath(iconsetpath) {
   const raw = String(iconsetpath || "").trim();
   if (!raw) return null;
@@ -417,10 +413,6 @@ function parseIconsetPath(iconsetpath) {
   const rel = raw.slice(slash + 1);
   if (!isIconsetUidToken(uid)) return null;
   return { mode: "path", iconsetUid: uid, relPath: rel };
-}
-
-function prefersMilSym2525C(iconsetpath) {
-  return prefersMilSymIconPath(iconsetpath);
 }
 
 function prefersMilSymIconPath(iconsetpath) {
@@ -627,8 +619,6 @@ module.exports = {
   parseUserIcon,
   parseIconsetPath,
   isIconsetUidToken,
-  looksLikeIconsetPath,
-  prefersMilSym2525C,
   prefersMilSymCotType,
   prefersMilSymIconPath,
   resolvePngIcon,

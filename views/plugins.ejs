@@ -55,13 +55,6 @@
       if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
       return (bytes / (1024 * 1024)).toFixed(2) + " MB";
     }
-    function formatDate(iso) {
-      if (!iso) return "—";
-      try {
-        const d = new Date(iso);
-        return isNaN(d.getTime()) ? iso : d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      } catch (_) { return iso; }
-    }
     function esc(s) {
       if (s == null || s === undefined) return "";
       return String(s)

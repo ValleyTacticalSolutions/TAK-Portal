@@ -78,6 +78,7 @@ assert.ok(/Object\.create\(null\)/.test(read("routes/mou.routes.js")));
 assert.ok(/RESERVED_OBJECT_KEYS/.test(read("routes/mou.routes.js")));
 assert.ok(/clientSafeErrorMessage/.test(read("routes/mou.routes.js")));
 assert.ok(/MAX_IMPORT_CSV_LINES/.test(read("routes/agencies.routes.js")));
-assert.ok(/slice\(0, 20000\)/.test(read("services/users.service.js")));
+assert.ok(/slice\(0, 20000\)/.test(read("services/common.util.js")));
+assert.ok(/parseCsvLine: parseCsvHeaderLine/.test(read("services/users.service.js")));
 
 console.log("securityWave1.test.js: ok");

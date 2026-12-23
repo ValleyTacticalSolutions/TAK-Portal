@@ -276,14 +276,6 @@ body.map-page .map-main {
   color: var(--accent);
 }
 
-.map-btn-check {
-  gap: 4px;
-}
-
-.map-btn-check input {
-  margin: 0;
-}
-
 .map-basemap-picker {
   display: inline-flex;
   align-items: center;
@@ -392,23 +384,10 @@ body.map-page .map-main {
   border-color: var(--line);
 }
 
-.map-panel-expand-left {
-  left: 0;
-  border-left: none;
-  border-radius: 0 10px 10px 0;
-}
-
 .map-panel-expand-right {
   right: 0;
   border-right: none;
   border-radius: 10px 0 0 10px;
-}
-
-.map-panel-right {
-  right: 12px;
-  width: min(340px, 38vw);
-  max-width: 50vw;
-  border-radius: 12px;
 }
 
 .map-detail-stack {
@@ -522,10 +501,6 @@ body.map-detail-resizing .map-detail-pane {
   border-color: rgba(239, 68, 68, 0.25);
 }
 
-.map-panel-right.is-resizing {
-  transition: none;
-}
-
 .map-panel-resize-handle {
   position: absolute;
   left: 0;
@@ -566,12 +541,6 @@ body.map-detail-resizing .map-detail-pane {
   pointer-events: none;
 }
 
-.map-panel-right.collapsed {
-  transform: translateX(calc(100% + 16px));
-  opacity: 0;
-  pointer-events: none;
-}
-
 body.map-detail-resizing {
   cursor: ew-resize;
   user-select: none;
@@ -604,14 +573,6 @@ body.map-detail-resizing .map-panel-resize-handle {
 .map-tab.active {
   color: var(--accent);
   border-bottom-color: var(--map-accent);
-}
-
-.map-panel-title {
-  color: var(--accent);
-  font-size: 0.88rem;
-  font-weight: 600;
-  padding: 10px 12px;
-  letter-spacing: 0.03em;
 }
 
 .map-panel-body {
@@ -652,17 +613,6 @@ body.map-detail-resizing .map-panel-resize-handle {
   color: #fca5a5;
   background: rgba(239, 68, 68, 0.12);
   border-color: rgba(239, 68, 68, 0.25);
-}
-
-.map-tab-panel {
-  display: none;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.map-tab-panel.active {
-  display: flex;
 }
 
 .map-panel-head {
@@ -1260,12 +1210,6 @@ body.map-detail-resizing .map-panel-resize-handle {
   white-space: nowrap;
 }
 
-.map-hint {
-  font-size: 0.73rem;
-  color: var(--map-muted);
-  opacity: 0.85;
-}
-
 .map-goto-overlay {
   position: fixed;
   inset: 0;
@@ -1723,9 +1667,7 @@ html.map-sidebar-collapsed .map-hud-sidebar-arrow {
   border: 1px solid rgba(245, 158, 11, 0.35);
 }
 
-.map-mission-refresh-btn,
-.map-mission-folder-btn,
-.map-mission-item-btn {
+.map-mission-refresh-btn {
   appearance: none;
   border: 1px solid var(--map-border);
   background: rgba(255, 255, 255, 0.03);
@@ -1765,14 +1707,12 @@ html.map-sidebar-collapsed .map-hud-sidebar-arrow {
   padding-left: 0;
 }
 
-.map-mission-hint,
 .map-mission-empty {
   padding: 0 6px 4px;
   font-size: 0.73rem;
   color: var(--map-muted);
 }
 
-.map-mission-status,
 .map-mission-status-error {
   padding: 0 6px 4px;
   font-size: 0.73rem;
@@ -1781,11 +1721,6 @@ html.map-sidebar-collapsed .map-hud-sidebar-arrow {
 
 .map-mission-status-error {
   color: #fca5a5;
-}
-
-.map-mission-tree {
-  padding: 2px 6px 4px 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .map-mission-items-drop {
@@ -1902,35 +1837,6 @@ a.map-mission-item-link {
   left: 2px;
 }
 
-.map-mission-folder,
-.map-mission-item {
-  margin-top: 1px;
-}
-
-.map-mission-folder-btn,
-.map-mission-item-btn {
-  width: 100%;
-  text-align: left;
-  font-size: 0.73rem;
-  padding: 1px 4px;
-}
-
-.map-mission-popup-title {
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.map-mission-popup-meta {
-  font-size: 0.83rem;
-  color: var(--map-muted);
-}
-
-.map-mission-popup-remarks {
-  margin-top: 6px;
-  font-size: 0.86rem;
-  white-space: pre-wrap;
-}
-
 @media (max-width: 990px) {
   .map-hud {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2028,14 +1934,9 @@ a.map-mission-item-link {
     display: none;
   }
 
-  .map-panel-expand-left,
   .map-panel-expand-right {
     top: auto;
     bottom: calc(44px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .map-panel-expand-left {
-    left: calc(60px + env(safe-area-inset-left, 0px));
   }
 
   .map-coords-bar {
@@ -2214,13 +2115,6 @@ a.map-mission-item-link {
   font-size: 0.9rem;
 }
 
-.map-geofence-field-inline {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  color: var(--map-text);
-}
-
 .map-geofence-control-row {
   display: flex;
   flex-wrap: wrap;
@@ -2278,14 +2172,6 @@ a.map-mission-item-link {
   min-height: 0;
   overflow: auto;
   padding-right: 2px;
-}
-
-.map-geofence-action-header {
-  display: none;
-}
-
-.map-geofence-action-col {
-  text-align: center;
 }
 
 .map-geofence-action-row {
@@ -2468,15 +2354,6 @@ a.map-mission-item-link {
   color: var(--map-text);
 }
 
-.map-geofence-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--map-muted);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
 .map-geofence-error {
   margin: 0;
   font-size: 0.78rem;
@@ -2582,7 +2459,6 @@ body.map-page {
 /* Panels: flat surfaces with a hairline, like portal cards. */
 .map-panel,
 .map-panel-left,
-.map-panel-right,
 .map-detail-pane {
   border-radius: var(--radius-lg);
   backdrop-filter: none;

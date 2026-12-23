@@ -16,20 +16,10 @@ const { isTakConfigured } = require("./tak.service");
 const { getBool } = require("./env");
 const { normalizeCountyName } = require("./countyNameRename.service");
 const { normalizeStateCode } = require("./stateCodeRename.service");
-
-function stripTakPrefix(name) {
-  const n = String(name || "").trim();
-  return n.toLowerCase().startsWith("tak_") ? n.slice(4) : n;
-}
+const { stripTakPrefix, packageHash, packageFilename, unwrapMissionList } = require("./common.util");
 
 function canonicalGroupKey(name) {
   return stripTakPrefix(name).toLowerCase().replace(/\s+/g, " ").trim();
-}
-
-function unwrapMissionList(payload) {
-  if (Array.isArray(payload)) return payload;
-  if (payload && Array.isArray(payload.data)) return payload.data;
-  return [];
 }
 
 /**
@@ -50,23 +40,6 @@ function collectDeletedGroupKeyScopes(plan) {
     }
   }
   return keyToScope;
-}
-
-function packageHash(record) {
-  return String(
-    record?.hash || record?.Hash || record?.sha256 || record?.uid || record?.id || ""
-  ).trim();
-}
-
-function packageFilename(record) {
-  return String(
-    record?.filename ||
-      record?.Filename ||
-      record?.name ||
-      record?.Name ||
-      record?.original_filename ||
-      ""
-  ).trim();
 }
 
 /**

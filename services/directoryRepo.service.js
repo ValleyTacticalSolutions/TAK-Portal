@@ -274,46 +274,6 @@ async function getUserByRadioCallsign(callsign) {
   return rowToUser(r.rows[0]);
 }
 
-async function getUsersByCallsignKeys(callsigns) {
-  const keys = [
-    ...new Set(
-      (Array.isArray(callsigns) ? callsigns : [])
-        .map((c) => String(c || "").trim().toLowerCase())
-        .filter(Boolean)
-    ),
-  ];
-  const byKey = new Map();
-  if (!keys.length || !db.isConfigured()) return byKey;
-  const r = await db.query(
-    `SELECT username, radio_callsign, attributes
-     FROM users
-     WHERE pending_delete = false
-       AND (
-         lower(radio_callsign) = ANY($1::text[])
-         OR lower(COALESCE(attributes->>'radio_callsign', '')) = ANY($1::text[])
-       )`,
-    [keys]
-  );
-  for (const row of r.rows || []) {
-    const username = String(row.username || "").trim();
-    if (!username) continue;
-    const radio = String(row.radio_callsign || "").trim().toLowerCase();
-    let attrs = row.attributes;
-    if (typeof attrs === "string") {
-      try {
-        attrs = JSON.parse(attrs);
-      } catch (_) {
-        attrs = {};
-      }
-    }
-    if (!attrs || typeof attrs !== "object") attrs = {};
-    const attrRadio = String(attrs.radio_callsign || "").trim().toLowerCase();
-    if (radio) byKey.set(radio, username);
-    if (attrRadio) byKey.set(attrRadio, username);
-  }
-  return byKey;
-}
-
 async function getUserById(id, client) {
   const raw = String(id || "").trim();
   if (!raw) return null;
@@ -719,15 +679,6 @@ async function listIntegrationUsers({ includeGroups = true } = {}) {
   const users = r.rows.map((row) => rowToUser(row));
   if (includeGroups) await attachGroups(users);
   return users;
-}
-
-async function countIntegrationUsers() {
-  const r = await db.query(
-    `SELECT COUNT(*)::int AS n FROM users
-     WHERE pending_delete = false
-       AND ${integrationUserMatchSql()}`
-  );
-  return r.rows[0]?.n || 0;
 }
 
 async function listIntegrationUsernamesLower() {
@@ -1420,7 +1371,21 @@ async function waitForAuthentikPk(username, timeoutMs = 15000) {
   throw err;
 }
 
+async function directoryInboundReady() {
+  try {
+    const r = await db.query(
+      `SELECT last_success_at, completed FROM directory_sync WHERE id = 1`
+    );
+    const row = r.rows[0];
+    if (!row) return false;
+    return !!(row.last_success_at || row.completed === true);
+  } catch (_) {
+    return false;
+  }
+}
+
 module.exports = {
+  directoryInboundReady,
   isUuid,
   isAuthentikPkToken,
   pkStr,
@@ -1428,7 +1393,6 @@ module.exports = {
   rowToGroup,
   getUserByUsername,
   getUserByRadioCallsign,
-  getUsersByCallsignKeys,
   getUserById,
   getUsersByIds,
   getUsersByUsernames,
@@ -1446,7 +1410,6 @@ module.exports = {
   listUsersByAgencySuffix,
   countUsersByAgencyName,
   listIntegrationUsers,
-  countIntegrationUsers,
   listIntegrationUsernamesLower,
   integrationUserMatchSql,
   listUsersByTemplate,

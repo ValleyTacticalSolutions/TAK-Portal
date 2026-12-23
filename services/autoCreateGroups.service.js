@@ -7,8 +7,6 @@ const pgCache = require("./pgCache");
 const LEDGER_PATH = null;
 const MAX_TITLES = 3;
 
-function ensureDirExists() {}
-
 function emptyLedger() {
   return { county: {}, state: {}, region: {} };
 }

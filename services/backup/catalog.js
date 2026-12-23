@@ -500,14 +500,6 @@ function getCategory(id) {
   return BY_ID.get(String(id || "")) || null;
 }
 
-function listCategories() {
-  return CATEGORIES.slice();
-}
-
-function listCategoryIds() {
-  return CATEGORIES.map((c) => c.id);
-}
-
 function publicCatalog() {
   const groups = [
     { id: "directory", label: "Directory & org" },
@@ -617,32 +609,6 @@ function pickSettingsKeys(allSettings, keys, includeSecrets) {
   return redactSettings(picked, includeSecrets);
 }
 
-function settingsKeysForCategories(categoryIds) {
-  const keys = new Set();
-  for (const id of expandSettingsParent(categoryIds)) {
-    const cat = BY_ID.get(id);
-    if (!cat) continue;
-    for (const k of cat.keys || []) keys.add(k);
-    for (const k of cat.settingsKeys || []) keys.add(k);
-  }
-  return [...keys];
-}
-
-function fileGlobsForCategories(categoryIds, includeSecrets) {
-  const dirs = [];
-  const files = [];
-  for (const id of expandSettingsParent(categoryIds)) {
-    const cat = BY_ID.get(id);
-    if (!cat) continue;
-    if (cat.requiresSecrets && !includeSecrets) continue;
-    for (const rel of cat.files || []) {
-      if (String(rel).includes(".")) files.push(rel);
-      else dirs.push(rel);
-    }
-  }
-  return { dirs, files };
-}
-
 function naturalKey(categoryId, row) {
   const id = String(categoryId || "");
   const r = row || {};
@@ -711,8 +677,6 @@ module.exports = {
   CATEGORIES,
   isSettingsCategory,
   getCategory,
-  listCategories,
-  listCategoryIds,
   publicCatalog,
   expandSettingsParent,
   unknownCategoryIds,
@@ -720,8 +684,6 @@ module.exports = {
   resolveDependencies,
   redactSettings,
   pickSettingsKeys,
-  settingsKeysForCategories,
-  fileGlobsForCategories,
   naturalKey,
   importOrder,
   orderedSelected,

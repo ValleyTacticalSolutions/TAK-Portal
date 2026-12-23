@@ -8,16 +8,9 @@
  */
 
 const pluginsSvc = require("./plugins.service");
+const { normalizeAtakVersion } = require("./common.util");
 
 const TAKGOV_PRODUCT = "ATAK-CIV";
-
-/** "5.8" → "5.8.0"; leaves non-numeric text alone. */
-function normalizeAtakVersion(version) {
-  const s = String(version || "").trim();
-  const m = s.match(/^(\d+)\.(\d+)(?:\.(\d+))?/);
-  if (!m) return s;
-  return `${m[1]}.${m[2]}.${m[3] != null ? m[3] : "0"}`;
-}
 
 /** Numeric ascending compare of dotted versions. */
 function compareVersions(a, b) {

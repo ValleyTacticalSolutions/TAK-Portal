@@ -88,11 +88,6 @@ async function getUsersForConfiguredGroup(groupName) {
   };
 }
 
-async function getUsersInGroup(groupName) {
-  const result = await getUsersForConfiguredGroup(groupName);
-  return result.users.filter((user) => String(user.email || "").trim());
-}
-
 async function getAgencyAdminUsers(agency) {
   const seen = new Set();
   const out = [];
@@ -187,11 +182,6 @@ async function getGlobalAdminRecipientLookup() {
     resolvedGroups,
     users,
   };
-}
-
-async function getGlobalAdminUsers() {
-  const lookup = await getGlobalAdminRecipientLookup();
-  return lookup.users;
 }
 
 async function sendAgencyAdminEmail({ agency, subject, html, text }) {

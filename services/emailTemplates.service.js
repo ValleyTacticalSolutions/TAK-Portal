@@ -17,6 +17,7 @@
  * You can introduce more placeholders in the HTML files without touching JS.
  */
 
+const { escapeHtml } = require("./common.util");
 const fs = require("fs");
 const path = require("path");
 const settingsSvc = require("./settings.service");
@@ -94,15 +95,6 @@ function loadTemplateFile(filename) {
   }
 
   return readBuiltinTemplateFile(filename);
-}
-
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 /**

@@ -17,6 +17,7 @@ const {
   isGroupHidden,
   markHiddenAttributes,
 } = require("./portalHidden.util");
+const { parseCsvLine: parseCsvHeaderLine, runWithConcurrencyLimit } = require("./common.util");
 
 // ---------------- Action-lock helpers ----------------
 // If a username starts with any prefix in USERS_ACTIONS_HIDDEN_PREFIXES,
@@ -114,42 +115,6 @@ function normalizeCsvHeaderName(h) {
 
 function csvHeaderKey(h) {
   return normalizeCsvHeaderName(h).replace(/[^a-z0-9]+/g, "");
-}
-
-/** Minimal CSV line parser (supports quotes / escaped quotes). Used for import headers. */
-function parseCsvHeaderLine(line) {
-  const raw = String(line ?? "").slice(0, 20000);
-  const out = [];
-  let cur = "";
-  let inQuotes = false;
-  for (let i = 0; i < raw.length; i++) {
-    const ch = raw[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (raw[i + 1] === '"') {
-          cur += '"';
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        cur += ch;
-      }
-      continue;
-    }
-    if (ch === '"') {
-      inQuotes = true;
-      continue;
-    }
-    if (ch === ",") {
-      out.push(cur);
-      cur = "";
-      continue;
-    }
-    cur += ch;
-  }
-  out.push(cur);
-  return out;
 }
 
 function findCsvBadgeColumnIndex(header) {
@@ -1275,15 +1240,6 @@ async function getAllGroupsRaw(options = {}) {
   return all;
 }
 
-/**
- * Filter out portal-hidden users unless includeHiddenPrefixes is true.
- * Used by list endpoints and dashboard stats (single fetch + split in memory).
- */
-function applyHiddenPrefixFilter(users, includeHiddenPrefixes) {
-  if (includeHiddenPrefixes) return users;
-  return (Array.isArray(users) ? users : []).filter((u) => !isUserHidden(u));
-}
-
 // Fetch all users, then:
 // - page using Authentik's `pagination` object (no hard cap on total)
 // - hide portal-hidden users (attribute/column + legacy prefix), unless includeHiddenPrefixes
@@ -1291,13 +1247,6 @@ function applyHiddenPrefixFilter(users, includeHiddenPrefixes) {
 async function getAllUsersRaw(options = {}) {
   const { includeHiddenPrefixes = false, includeGroups = true } = options;
   return directoryRepo.listAllLocalUsers({ includeHiddenPrefixes, includeGroups });
-}
-
-async function getAllUsersLightweightRaw(options = {}) {
-  return getAllUsersRaw({
-    includeHiddenPrefixes: !!options.includeHiddenPrefixes,
-    includeGroups: !!options.includeGroups,
-  });
 }
 
 async function userExists(username) {
@@ -2037,20 +1986,6 @@ async function deleteIntegrationUser(userOrId) {
   return { userId, username };
 }
 
-/**
- * One Authentik user-directory pass for dashboard stats (4000+ users: avoids doubling HTTP work).
- * Fetches with hidden-prefix accounts included, then derives visible totals + integration count in memory.
- */
-async function fetchUsersForDashboardStats() {
-  const all = await getAllUsersLightweightRaw({ includeHiddenPrefixes: true });
-  const visibleUsers = applyHiddenPrefixFilter(all, false);
-  let integrationCount = 0;
-  for (const u of all) {
-    if (isIntegrationUser(u)) integrationCount += 1;
-  }
-  return { visibleUsers, integrationCount };
-}
-
 // Bulk CSV import
 // This CSV format is intentionally minimal and strict:
 // REQUIRED columns (case-insensitive):
@@ -2456,34 +2391,6 @@ async function importUsersFromCsvBuffer(buffer, opts = {}) {
   return { count: created.length, created, skipped, failed };
 }
 
-// Search users
-// - If no q provided -> returns all users (already filtered by folder)
-async function findUsers({ q, forceRefresh = false } = {}) {
-  const r = await directoryRepo.searchUsersPaged({
-    q,
-    page: 1,
-    pageSize: 200,
-    includeGroups: true,
-    includeHiddenPrefixes: false,
-  });
-  return r.users;
-}
-
-function getAuthentikOrderingForUserSort({ sortKey, sortDir } = {}) {
-  const key = String(sortKey || "").toLowerCase();
-  const dir = String(sortDir || "asc").toLowerCase() === "desc" ? "desc" : "asc";
-
-  // These are expected to match Authentik's User model fields for ordering.
-  // If we can't map a sortKey safely, caller should avoid delegating.
-  let orderingField = "username";
-  if (key === "username") orderingField = "username";
-  else if (key === "name") orderingField = "name";
-  else if (key === "email") orderingField = "email";
-  else if (key === "status") orderingField = "is_active";
-
-  return dir === "desc" ? `-${orderingField}` : orderingField;
-}
-
 async function searchUsersPaged({
   q,
   page = 1,
@@ -2515,120 +2422,6 @@ async function searchUsersPaged({
   return out;
 }
 
-async function searchUsersByAgencyAbbreviationPaged({
-  agencyAbbreviation,
-  q,
-  page = 1,
-  pageSize = 50,
-  sortKey = "username",
-  sortDir = "asc",
-  groupsByPk,
-  includeRoles = false,
-  includeGroups = true,
-  currentTemplate,
-} = {}) {
-  const abbr = String(agencyAbbreviation || "").trim();
-  if (!abbr) {
-    return {
-      users: [],
-      total: 0,
-      page: 1,
-      pageSize,
-      hasNext: false,
-      hasPrev: false,
-    };
-  }
-
-  return directoryRepo.searchUsersPaged({
-    q,
-    page,
-    pageSize,
-    sortKey,
-    sortDir,
-    currentTemplate,
-    agencyAbbreviation: abbr,
-    includeGroups,
-  });
-}
-
-async function listAllUsersByAgencySuffix(agencySuffix) {
-  return directoryRepo.listUsersByAgencySuffix(agencySuffix);
-}
-
-async function searchUsersByAgencySuffixPaged({
-  agencySuffix,
-  q,
-  page = 1,
-  pageSize = 50,
-  sortKey = "username",
-  sortDir = "asc",
-  groupsByPk,
-  includeRoles = false,
-  includeGroups = true,
-  currentTemplate,
-} = {}) {
-  const sfx = String(agencySuffix || "").trim();
-  if (!sfx) {
-    return {
-      users: [],
-      total: 0,
-      page: 1,
-      pageSize,
-      hasNext: false,
-      hasPrev: false,
-    };
-  }
-
-  return directoryRepo.searchUsersPaged({
-    q,
-    page,
-    pageSize,
-    sortKey,
-    sortDir,
-    currentTemplate,
-    agencySuffix: sfx,
-    includeGroups,
-  });
-}
-
-async function searchUsersByAgencyNamePaged({
-  agencyName,
-  q,
-  page = 1,
-  pageSize = 50,
-  sortKey = "username",
-  sortDir = "asc",
-  groupsByPk,
-  includeRoles = false,
-  includeGroups = true,
-  currentTemplate,
-  activeOnly = false,
-} = {}) {
-  const name = String(agencyName || "").trim();
-  if (!name) {
-    return {
-      users: [],
-      total: 0,
-      page: 1,
-      pageSize,
-      hasNext: false,
-      hasPrev: false,
-    };
-  }
-
-  return directoryRepo.searchUsersPaged({
-    q,
-    page,
-    pageSize,
-    sortKey,
-    sortDir,
-    currentTemplate,
-    agencyName: name,
-    includeGroups,
-    activeOnly: activeOnly || undefined,
-  });
-}
-
 async function listAllUsersByAgencyName(agencyName, { activeOnly = false } = {}) {
   return directoryRepo.listUsersByAgencyName(agencyName, { activeOnly });
 }
@@ -2652,29 +2445,6 @@ function getTemplateSyncFetchConcurrency() {
   const defaultLimit = 6;
   const envVal = getInt("TEMPLATE_SYNC_FETCH_CONCURRENCY", defaultLimit);
   return Number.isFinite(envVal) && envVal > 0 && envVal <= 12 ? envVal : defaultLimit;
-}
-
-async function runWithConcurrencyLimit(items, limit, worker) {
-  const list = Array.isArray(items) ? items : [];
-  if (!list.length) return;
-
-  let index = 0;
-  const workers = [];
-  const maxWorkers = Math.max(1, Math.min(Number(limit) || 1, list.length));
-
-  for (let i = 0; i < maxWorkers; i++) {
-    workers.push(
-      (async () => {
-        while (true) {
-          const current = index++;
-          if (current >= list.length) break;
-          await worker(list[current], current);
-        }
-      })()
-    );
-  }
-
-  await Promise.all(workers);
 }
 
 /**
@@ -2857,18 +2627,6 @@ async function bulkDeleteUsersForAgency(users) {
   }
 
   return { deletedIds };
-}
-
-const AGENCY_DASHBOARD_USER_PAGE_SIZE = 300;
-
-function userPassesAgencySuffixSafety(user, expectedAgencySuffix) {
-  const expected = String(expectedAgencySuffix || "").trim().toLowerCase();
-  if (!expected) return true;
-  const attrs =
-    user && typeof user.attributes === "object" && user.attributes ? user.attributes : {};
-  const agency = String(attrs.agency || "").trim().toLowerCase();
-  if (!agency) return true;
-  return agency === expected;
 }
 
 async function countUsersByAgencyName(agencyName) {
@@ -3576,92 +3334,6 @@ async function enqueueLocalUserAttributePatch(user, attributes) {
   });
 }
 
-async function applyTemplateSyncWorkItems(workItems, { invalidateCache = true, onProgress } = {}) {
-  const items = Array.isArray(workItems) ? workItems : [];
-  if (!items.length) {
-    return { updated: 0, groupsUpdated: 0, templateAttrUpdated: 0 };
-  }
-
-  const stats = { updated: 0, groupsUpdated: 0, templateAttrUpdated: 0 };
-  const concurrency = getTemplateSyncConcurrency();
-  const emitProgress = (extra = {}) => {
-    if (typeof onProgress !== "function") return;
-    onProgress({
-      phase: "applying",
-      total: items.length,
-      processed: stats.updated,
-      updated: stats.updated,
-      groupsUpdated: stats.groupsUpdated,
-      ...extra,
-    });
-  };
-
-  emitProgress();
-
-  const groupsSvc = require("./groups.service");
-  const addByGroup = new Map();
-  const removeByGroup = new Map();
-  const attrItems = [];
-
-  for (const item of items) {
-    if (item.groupsChanged) {
-      const beforeSet = normalizeIdSet(item.beforeGroups);
-      const nextSet = normalizeIdSet(item.afterGroups);
-      for (const gid of nextSet) {
-        if (!beforeSet.has(gid)) {
-          if (!addByGroup.has(gid)) addByGroup.set(gid, new Set());
-          addByGroup.get(gid).add(item.userId);
-        }
-      }
-      for (const gid of beforeSet) {
-        if (!nextSet.has(gid)) {
-          if (!removeByGroup.has(gid)) removeByGroup.set(gid, new Set());
-          removeByGroup.get(gid).add(item.userId);
-        }
-      }
-    }
-    if (item.attrsChanged) attrItems.push(item);
-  }
-
-  const usersWithGroupChange = new Set();
-  const removeJobs = Array.from(removeByGroup.entries());
-  await runWithConcurrencyLimit(removeJobs, getTemplateSyncFetchConcurrency(), async ([groupId, pkSet]) => {
-    const out = await groupsSvc.applyBulkGroupMembership(groupId, "remove", [...pkSet]);
-    for (const pk of out?.affectedPks || []) usersWithGroupChange.add(String(pk));
-  });
-  const addJobs = Array.from(addByGroup.entries());
-  await runWithConcurrencyLimit(addJobs, getTemplateSyncFetchConcurrency(), async ([groupId, pkSet]) => {
-    const out = await groupsSvc.applyBulkGroupMembership(groupId, "add", [...pkSet]);
-    for (const pk of out?.affectedPks || []) usersWithGroupChange.add(String(pk));
-  });
-
-  await runWithConcurrencyLimit(attrItems, concurrency, async (item) => {
-    await enqueueLocalUserAttributePatch(item.user, item.payload.attributes);
-    stats.templateAttrUpdated += 1;
-    stats.updated += 1;
-    emitProgress();
-  });
-
-  for (const item of items) {
-    if (!item.groupsChanged) continue;
-    stats.groupsUpdated += 1;
-    stats.updated += 1;
-    try {
-      scheduleDebouncedGroupsEmail({
-        user: item.user,
-        beforeIds: item.beforeGroups,
-        afterIds: item.afterGroups,
-      });
-    } catch (e) {
-      // Never fail template sync because an email enqueue failed.
-    }
-  }
-  emitProgress();
-
-  if (invalidateCache && stats.updated > 0) invalidateUsersCache();
-  return stats;
-}
-
 /**
  * Sync users tied to a template after template save.
  * Efficient path:
@@ -3808,128 +3480,6 @@ async function syncUsersForTemplateSave({
     updated: updatedUsers.size,
     groupsUpdated: usersWithGroupChange.size,
     templateAttrUpdated,
-  };
-}
-
-/**
- * Batch-sync users after bulk template group add/remove.
- * Loads Authentik groups once, fetches matched users per template in parallel,
- * then applies concurrent user PATCHes.
- */
-async function syncUsersForBulkTemplateGroupUpdates(templates, { onProgress } = {}) {
-  const emitProgress = (p) => {
-    if (typeof onProgress === "function") onProgress(p);
-  };
-
-  const list = (Array.isArray(templates) ? templates : [])
-    .map((t) => ({
-      agencySuffix: String(t?.agencySuffix || "").trim().toLowerCase(),
-      templateName: String(t?.name || t?.templateName || "").trim(),
-      templateGroupNames: Array.isArray(t?.afterGroups) ? t.afterGroups : [],
-    }))
-    .filter((t) => t.agencySuffix && t.templateName);
-
-  if (!list.length) {
-    return {
-      matched: 0,
-      updated: 0,
-      groupsUpdated: 0,
-      templateAttrUpdated: 0,
-      templatesProcessed: 0,
-    };
-  }
-
-  emitProgress({
-    phase: "loading_groups",
-    total: list.length,
-    processed: 0,
-    matched: 0,
-    updated: 0,
-  });
-
-  const syncCtx = buildTemplateGroupSyncContext(
-    await directoryRepo.listGroupsMatching({ includeHidden: false, limit: 500 })
-  );
-  const fetchConcurrency = getTemplateSyncFetchConcurrency();
-  const fetchJobs = list.map((t, i) => ({ t, i }));
-  const usersByTemplate = new Array(list.length);
-
-  emitProgress({
-    phase: "fetching_users",
-    total: list.length,
-    processed: 0,
-    matched: 0,
-    updated: 0,
-  });
-
-  let fetchProcessed = 0;
-  let matchedWhileFetching = 0;
-  await runWithConcurrencyLimit(fetchJobs, fetchConcurrency, async (job) => {
-    usersByTemplate[job.i] = await fetchUsersByAgencyAndCurrentTemplate(
-      job.t.agencySuffix,
-      job.t.templateName
-    );
-    fetchProcessed += 1;
-    matchedWhileFetching += (usersByTemplate[job.i] || []).length;
-    emitProgress({
-      phase: "fetching_users",
-      total: list.length,
-      processed: fetchProcessed,
-      matched: matchedWhileFetching,
-      updated: 0,
-    });
-  });
-
-  let matched = 0;
-  const workItems = [];
-  for (let i = 0; i < list.length; i++) {
-    const t = list[i];
-    const users = usersByTemplate[i] || [];
-    matched += users.length;
-    const syncOpts = {
-      agencySuffix: t.agencySuffix,
-      fromTemplateName: t.templateName,
-      toTemplateName: t.templateName,
-      templateGroupNames: t.templateGroupNames,
-      applyGroupOverwrite: true,
-      syncCtx,
-    };
-    for (const u of users) {
-      const item = computeTemplateSyncWorkItem(u, syncOpts);
-      if (item) workItems.push(item);
-    }
-  }
-
-  emitProgress({
-    phase: "matching",
-    total: workItems.length,
-    processed: workItems.length,
-    matched,
-    updated: 0,
-  });
-
-  const patchStats = await applyTemplateSyncWorkItems(workItems, {
-    onProgress: (p) => {
-      emitProgress({
-        ...p,
-        matched,
-      });
-    },
-  });
-
-  emitProgress({
-    phase: "done",
-    total: workItems.length,
-    processed: patchStats.updated,
-    matched,
-    updated: patchStats.updated,
-    groupsUpdated: patchStats.groupsUpdated,
-  });
-
-  return {
-    matched,
-    ...patchStats,
-    templatesProcessed: list.length,
   };
 }
 
@@ -4212,30 +3762,6 @@ async function getAllUsers(options = {}) {
   return users;
 }
 
-async function getAllUsersLightweight(options = {}) {
-  const { forceRefresh = false } = options || {};
-
-  // If caching is disabled via env, always hit Authentik directly.
-  if (USERS_CACHE_TTL_MS <= 0) {
-    return await getAllUsersLightweightRaw({});
-  }
-
-  const now = Date.now();
-  const cacheValid =
-    USERS_LIGHTWEIGHT_CACHE &&
-    USERS_LIGHTWEIGHT_CACHE_TS &&
-    now - USERS_LIGHTWEIGHT_CACHE_TS < USERS_CACHE_TTL_MS;
-
-  if (!forceRefresh && cacheValid) {
-    return USERS_LIGHTWEIGHT_CACHE;
-  }
-
-  const users = await getAllUsersLightweightRaw({});
-  USERS_LIGHTWEIGHT_CACHE = users;
-  USERS_LIGHTWEIGHT_CACHE_TS = now;
-  return users;
-}
-
 async function getAllGroups(options = {}) {
   // ignore forceRefresh; always reload
   return await getAllGroupsRaw(options);
@@ -4250,10 +3776,6 @@ async function getUsersByGroups(groupIds, options = {}) {
   return directoryRepo.listUserEmailRowsByGroupPks(list, {
     includeHiddenPrefixes: !!options.includeHiddenPrefixes,
   });
-}
-
-async function fetchUsersByGroupId(groupId, options = {}) {
-  return getUsersByGroups([groupId], options);
 }
 
 /**
@@ -4404,22 +3926,6 @@ async function getMissingUserRolePreviewRows() {
   return rows;
 }
 
-function idSetFromArray(arr) {
-  return new Set(
-    (Array.isArray(arr) ? arr : [])
-      .map((x) => String(x || "").trim())
-      .filter(Boolean)
-  );
-}
-
-function idSetsMatchExact(a, b) {
-  if (a.size !== b.size) return false;
-  for (const v of a) {
-    if (!b.has(v)) return false;
-  }
-  return true;
-}
-
 function computeCurrentTemplateForUser({
   user,
   templatesByAgencySuffix,
@@ -4437,7 +3943,7 @@ function computeCurrentTemplateForUser({
 
   const ignore =
     ignoredGroupIds instanceof Set ? ignoredGroupIds : loadMutualAidCreatedGroupIdSet();
-  const userGroupIds = idSetFromArray(user?.groups || []);
+  const userGroupIds = normalizeIdSet(user?.groups || []);
   const userVisible = new Set(
     Array.from(userGroupIds).filter((id) => {
       const sid = String(id);
@@ -4457,7 +3963,7 @@ function computeCurrentTemplateForUser({
       tplVisibleIds.add(String(gid));
     }
     if (!tplVisibleIds.size) continue;
-    if (idSetsMatchExact(tplVisibleIds, userVisible)) {
+    if (idSetsEqual(tplVisibleIds, userVisible)) {
       return String(t?.name || "").trim() || "Manual Group Selection";
     }
   }
@@ -4889,6 +4395,7 @@ function buildUsersExportCsv(users, options = {}) {
 }
 
 module.exports = {
+  getTakPortalPublicUrl,
   // meta/template support
   getTemplatesForAgency,
   buildTakPortalBlock,
@@ -4898,8 +4405,6 @@ module.exports = {
   // shared data
   getAllGroups,
   getAllUsers,
-  getAllUsersLightweight,
-  fetchUsersForDashboardStats,
   invalidateUsersCache,
   invalidateGroupsCache,
 
@@ -4925,12 +4430,7 @@ module.exports = {
   buildUsersImportCsvInstructions,
   getUserById,
   getLocalUserForAuth,
-  findUsers,
   searchUsersPaged,
-  searchUsersByAgencyAbbreviationPaged,
-  searchUsersByAgencySuffixPaged,
-  listAllUsersByAgencySuffix,
-  searchUsersByAgencyNamePaged,
   listAllUsersByAgencyName,
   countUsersByAgencyName,
   buildUsersByTemplateForAgencyName,
@@ -4965,7 +4465,6 @@ module.exports = {
   bulkSetCurrentTemplateForAgencyUsers,
   withEffectiveAgencyColor,
   syncUsersForTemplateSave,
-  syncUsersForBulkTemplateGroupUpdates,
   syncUsersForBulkTemplateGroupDelta,
   reconcileCurrentTemplateForAgencySuffix,
 };

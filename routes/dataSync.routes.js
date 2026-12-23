@@ -12,6 +12,7 @@ const dataSyncAccess = require("../services/dataSyncAccess.service");
 const dataPackagesSvc = require("../services/dataPackages.service");
 const channelPatchDataSync = require("../services/channelPatchDataSync.service");
 const auditSvc = require("../services/auditLog.service");
+const { takErrMessage } = require("../services/common.util");
 
 const router = express.Router();
 
@@ -88,17 +89,6 @@ async function resolveArchivedFileLabel(hash, hint) {
   }
 }
 
-async function missionExists(missionName) {
-  try {
-    await dataSyncSvc.getMission(missionName);
-    return true;
-  } catch (err) {
-    const status = err?.response?.status;
-    if (status === 404) return false;
-    return false;
-  }
-}
-
 /** Fail-closed existence probe for write gates (non-404 errors propagate). */
 async function missionExistsStrict(missionName) {
   try {
@@ -123,16 +113,6 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 200 * 1024 * 1024 },
 });
-
-function takErrMessage(err) {
-  const d = err?.response?.data;
-  if (d == null) return err?.message || "TAK request failed";
-  if (typeof d === "string") return d.slice(0, 2000);
-  if (typeof d === "object") {
-    return d.error || d.message || d.detail || JSON.stringify(d).slice(0, 1500);
-  }
-  return String(d);
-}
 
 /**
  * TAK rejects fat mission objects from GET when used as PUT/POST bodies (e.g. ownerRole, token, guid).

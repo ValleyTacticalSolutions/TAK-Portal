@@ -5,38 +5,7 @@
 const agenciesStore = require("./agencies.service");
 const groupsService = require("./groups.service");
 const { isStateFederalAgency, countyPeerIndexes } = require("./agencyCountyScope.service");
-
-function toTitleCaseWords(s) {
-  return String(s || "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-
-function normalizeCountyName(raw) {
-  let v = String(raw || "").trim().replace(/\s+/g, " ");
-  if (!v) return "";
-  const lower = v.toLowerCase();
-  if (lower.endsWith(" county")) {
-    const base = v.slice(0, lower.lastIndexOf(" county"));
-    return toTitleCaseWords(base);
-  }
-  return toTitleCaseWords(v);
-}
-
-function stripTakPrefix(name) {
-  const n = String(name || "").trim();
-  return n.toLowerCase().startsWith("tak_") ? n.slice(4) : n;
-}
-
-function withTakPrefix(name, hadTak) {
-  const n = String(name || "").trim();
-  if (!n) return "";
-  if (!hadTak) return n;
-  return n.toLowerCase().startsWith("tak_") ? n : `tak_${n}`;
-}
+const { normalizeCountyName, stripTakPrefix, withTakPrefix } = require("./common.util");
 
 function computeRenamedCountyGroupName(groupName, oldCounty, newCounty) {
   const raw = String(groupName || "").trim();

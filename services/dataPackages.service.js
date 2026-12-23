@@ -1103,6 +1103,8 @@ async function updateDataPackageMetadata(hash, patch = {}) {
 }
 
 module.exports = {
+  getTakOriginBaseUrl,
+  buildTakOriginAxios,
   assertTakAvailable,
   listDataPackages,
   deleteDataPackage,

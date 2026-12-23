@@ -24,7 +24,7 @@ const https = require("https");
 const crypto = require("crypto");
 const axios = require("axios");
 const forge = require("node-forge");
-const { getBool, getInt, getString } = require("./env");
+const { getBool, getInt } = require("./env");
 const { guardAxios } = require("./outboundUrl");
 
 const INTEGRATION_P12_PASSWORD = "atakatak";

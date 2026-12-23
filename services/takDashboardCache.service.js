@@ -3,18 +3,13 @@
  * GET /dashboard must not wait on TAK HTTP.
  */
 
-const settingsSvc = require("./settings.service");
 const {
   getTakMetricsSnapshot,
   getSubscriptionsAll,
   applySubscriptionMetricsSplit,
 } = require("./takMetrics.service");
 
-const DEFAULT_REFRESH_SECONDS = 15;
-const MIN_REFRESH_SECONDS = 5;
-
 let _refreshInFlight = null;
-let _timer = null;
 let _pgHydrateInFlight = null;
 
 const _state = {
@@ -24,19 +19,6 @@ const _state = {
   refreshedAt: null,
   lastError: null,
 };
-
-function parseRefreshSeconds() {
-  const settings = settingsSvc.getSettings() || {};
-  const raw =
-    settings.DASHBOARD_TAK_STATS_REFRESH_SECONDS ??
-    process.env.DASHBOARD_TAK_STATS_REFRESH_SECONDS;
-
-  let seconds = Number(raw);
-  if (!Number.isFinite(seconds) || seconds <= 0) seconds = DEFAULT_REFRESH_SECONDS;
-  if (seconds < MIN_REFRESH_SECONDS) seconds = MIN_REFRESH_SECONDS;
-
-  return Math.floor(seconds);
-}
 
 function applyStateFromParts(metricsBase, subscriptions, updatedAt) {
   _state.metricsBase = metricsBase || null;
@@ -65,23 +47,6 @@ function ingestPayload(payload, updatedAt) {
     _state.takMetrics = payload;
     _state.refreshedAt = updatedAt ? new Date(updatedAt) : new Date();
   }
-}
-
-function metricsFromPayload(payload, options = {}) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-  const base =
-    payload.metricsBase && typeof payload.metricsBase === "object"
-      ? payload.metricsBase
-      : payload.metrics && typeof payload.metrics === "object"
-        ? payload.metrics
-        : "connectedClients" in payload || "uptimeSeconds" in payload
-          ? payload
-          : null;
-  if (!base) return null;
-  const subs = payload.subscriptions;
-  if (subs) return applySubscriptionMetricsSplit(base, subs, options) || base;
-  if (options.agencyOnly) return applySubscriptionMetricsSplit(base, subs, options) || base;
-  return base;
 }
 
 function persistPayload() {
@@ -205,29 +170,10 @@ async function getDashboardTakSnapshot(options = {}) {
   return snapshotFromState(options);
 }
 
-function startTakDashboardRefresher() {
-  if (_timer) return;
-  const seconds = parseRefreshSeconds();
-  void refreshNow().catch(() => null);
-  _timer = setInterval(() => {
-    refreshNow().catch(() => null);
-  }, seconds * 1000);
-}
-
-function stopTakDashboardRefresher() {
-  if (_timer) {
-    clearInterval(_timer);
-    _timer = null;
-  }
-}
-
 module.exports = {
   refreshNow,
   persistPayload,
   ingestPayload,
-  metricsFromPayload,
   viewFields,
   getDashboardTakSnapshot,
-  startTakDashboardRefresher,
-  stopTakDashboardRefresher,
 };

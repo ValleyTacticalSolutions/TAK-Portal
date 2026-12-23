@@ -1769,10 +1769,6 @@ function detectWebLayout(ctRoot) {
   };
 }
 
-function resolveWebDir(ctRoot) {
-  return detectWebLayout(ctRoot).webDir;
-}
-
 /** Marker for Portal-managed Dockerfile.dockerignore (native CloudTAK app/plugins ignore). */
 const PORTAL_DOCKERIGNORE_MARK =
   "# TAK Portal marketplace: generated from .dockerignore; re-includes installed CloudTAK plugins.";

@@ -1,7 +1,5 @@
 const settingsSvc = require("./settings.service");
 
-/** Any non-alphanumeric character counts as a symbol. */
-const SYMBOL_REGEX = /[^A-Za-z0-9]/
 const UPPER_REGEX = /[A-Z]/g;
 const LOWER_REGEX = /[a-z]/g;
 const NUMBER_REGEX = /[0-9]/g;
@@ -288,7 +286,6 @@ function getViewModel(settings) {
 
 module.exports = {
   DEFAULTS,
-  SYMBOL_REGEX,
   getPolicy,
   getViewModel,
   validatePassword,
