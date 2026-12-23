@@ -68,13 +68,20 @@
       />
     </label>
 
-    <label style="min-width: 220px;">Channel Behavior
-      <select id="behaviorSelect" style="min-width: 120px;">
-        <option value="both" selected>BOTH - Send and Receive (default)</option>
-        <option value="read">READ - Receive Only</option>
-        <option value="write">WRITE - Send Only</option>
-      </select>
-    </label>
+    <div class="createBehaviorField" role="group" aria-labelledby="createBehaviorLabel">
+      <span id="createBehaviorLabel">Channel Behavior</span>
+      <div class="ma-multiselect filter-multiselect" id="createBehaviors">
+        <button type="button" class="btn filter-toggle ma-multiselect-toggle" id="createBehaviorToggle"
+          aria-expanded="false" aria-describedby="createBehaviorLabel">BOTH - Send and Receive</button>
+        <div class="filter-menu">
+          <div class="filter-menu-inner">
+            <label class="filter-option"><input type="checkbox" value="both" checked /><span>BOTH - Send and Receive</span></label>
+            <label class="filter-option"><input type="checkbox" value="read" /><span>READ - Receive Only</span></label>
+            <label class="filter-option"><input type="checkbox" value="write" /><span>WRITE - Send Only</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <% if (isGlobalAdmin) { %>
     <label id="privateWrap" style="min-width: 220px;">Hide From Agency Admins
@@ -279,6 +286,23 @@
   </div>
 </div>
 
+<!-- Clone Group Modal -->
+<div class="modalOverlay" id="matchingGroupsOverlay" style="display:none;">
+  <div class="modal matchingGroupsModal" role="dialog" aria-modal="true" aria-labelledby="matchingGroupsTitle">
+    <div class="modalHeader">
+      <h2 id="matchingGroupsTitle">Clone To Other Group Type</h2>
+      <button class="btn" id="matchingGroupsCloseBtn" type="button">Close</button>
+    </div>
+    <div class="modalBody">
+      <div id="matchingGroupsList"></div>
+      <div class="modalStickyFooter matchingGroupsFooter row">
+        <span id="matchingGroupsMsg" class="msg" role="status"></span>
+        <button class="btn success" id="matchingGroupsCreateBtn" type="button" disabled>Create Selected</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Group Members Modal -->
 <div class="modalOverlay" id="membersOverlay" style="display:none;">
   <div class="modal membersModal" role="dialog" aria-modal="true" aria-labelledby="membersTitle">
@@ -469,7 +493,9 @@ const privateSelect = document.getElementById("privateSelect");
 const privateWrap = document.getElementById("privateWrap");
 
 // Behavior dropdown
-const behaviorSelect = document.getElementById("behaviorSelect");
+const createBehaviors = document.getElementById("createBehaviors");
+const createBehaviorToggle = document.getElementById("createBehaviorToggle");
+const createBehaviorInputs = Array.from(createBehaviors.querySelectorAll("input"));
 
 const createBtn = document.getElementById("createBtn");
 const createMsg = document.getElementById("createMsg");
@@ -1406,6 +1432,10 @@ function renderGroups(){
           ${editable ? `
             <button class="btn btn-edit" type="button"
               onclick="editGroupName('${esc(g.pk)}')">Edit</button>
+            ${matchingGroupOptions(g).length ? `
+            <button class="btn btn-clone" type="button" title="Clone to other group type"
+              onclick="openMatchingGroups('${esc(g.pk)}')">Clone</button>
+            ` : ``}
           ` : ``}
           <button class="btn btn-access btn-members" type="button"
             onclick="openGroupMembers('${esc(g.pk)}')">Members</button>
@@ -1659,120 +1689,121 @@ if (groupsLastBtn) {
   };
 }
 
+// ---- Channel Behavior dropdown (create form) ----
+/** Text on the closed dropdown: the full label for one pick, short names for several. */
+function behaviorSummary(labels) {
+  if (!labels.length) return "Select Behavior";
+  return labels.length === 1 ? labels[0] : labels.map((l) => l.split(" - ")[0]).join(", ");
+}
+
+function setCreateBehaviors(isChecked) {
+  createBehaviorInputs.forEach((el) => { el.checked = isChecked(el); });
+  updateCreateBehaviorToggle();
+}
+
+function updateCreateBehaviorToggle() {
+  createBehaviorToggle.textContent = behaviorSummary(
+    createBehaviorInputs.filter((el) => el.checked).map((el) => el.parentElement.textContent.trim())
+  );
+}
+
+function openCreateBehaviors(open) {
+  createBehaviors.classList.toggle("open", open);
+  createBehaviorToggle.setAttribute("aria-expanded", String(open));
+}
+
+createBehaviorToggle.onclick = () => openCreateBehaviors(!createBehaviors.classList.contains("open"));
+createBehaviors.addEventListener("change", updateCreateBehaviorToggle);
+document.addEventListener("click", (e) => {
+  if (!createBehaviors.contains(e.target)) openCreateBehaviors(false);
+});
+createBehaviors.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  openCreateBehaviors(false);
+  createBehaviorToggle.focus();
+});
+updateCreateBehaviorToggle();
+
+/** Create each group in turn, stopping at the first failure. Returns the names made and any error. */
+async function createGroups(names, body) {
+  const created = [];
+  try {
+    for (const name of names) {
+      const res = await fetch("/api/groups", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, ...body }),
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(`${stripTakPrefix(name)}: ${out.error || "Create failed"}`);
+      created.push(name);
+    }
+  } catch (err) {
+    return { created, error: err?.message || "Create failed" };
+  }
+  return { created, error: "" };
+}
+
+function createdGroupsText(created) {
+  return created.length ? `Created ${created.map(stripTakPrefix).join(", ")}.` : "";
+}
+
 createBtn.onclick = async () => {
   setMsg(createMsg, "");
 
-  let baseName = groupName.value.trim();
+  const baseName = groupName.value.trim();
   if (!baseName) return setMsg(createMsg, "Group name is required", false);
 
-  // Apply behavior suffix to the base name
-  const behavior = String(behaviorSelect.value || "both").toLowerCase();
-  let behaviorSuffix = "";
-  if (behavior === "read") behaviorSuffix = "_READ";
-  if (behavior === "write") behaviorSuffix = "_WRITE";
-
-  let name = baseName + behaviorSuffix;
-
   const type = createType.value;
+  const scope = {
+    prefix: String(agencyPrefixSelect.value || "").trim(),
+    county: String(countySelect.value || "").trim(),
+    region: String(regionSelect?.value || "").trim(),
+    state: String(stateSelect?.value || "").trim().toUpperCase(),
+  };
+  if (type === "agency" && !scope.prefix) return setMsg(createMsg, "Select an agency prefix.", false);
+  if (type === "county" && !scope.county) return setMsg(createMsg, "Select a county.", false);
+  if (type === "region" && !scope.region) return setMsg(createMsg, "Select a region.", false);
+  if (type === "state" && !scope.state) return setMsg(createMsg, "Select a state.", false);
 
-  if (type === "agency") {
-    const prefix = String(agencyPrefixSelect.value || "").trim();
-    if (!prefix) return setMsg(createMsg, "Select an agency prefix.", false);
-    name = `${prefix} ${name}`;
-  } else if (type === "county") {
-    const county = String(countySelect.value || "").trim();
-    if (!county) return setMsg(createMsg, "Select a county.", false);
-    name = `${county} Co ${name}`;
-  } else if (type === "region") {
-    const region = String(regionSelect?.value || "").trim();
-    if (!region) return setMsg(createMsg, "Select a region.", false);
-    name = `${region} ${name}`;
-  } else if (type === "state") {
-    const state = String(stateSelect?.value || "").trim().toUpperCase();
-    if (!state) return setMsg(createMsg, "Select a state.", false);
-    name = `${state} ${name}`;
-  }
-  // type === "generic" just uses the base name + behavior suffix
-
-  // Enforce tak_ prefix
-  name = ensureTakPrefix(name);
+  const picked = createBehaviorInputs.filter((el) => el.checked);
+  if (!picked.length) return setMsg(createMsg, "Select at least one channel behavior.", false);
+  const names = picked.map((el) => buildGroupNameFromParts({ type, baseName, behavior: el.value, ...scope }));
 
   // Global groups cannot use the mutual-aid reserved prefix
-  if (type === "generic") {
-    const withoutTak = stripTakPrefix(name).toLowerCase();
-    if (withoutTak.startsWith("ma -")) {
-      return setMsg(
-        createMsg,
-        'Global groups cannot start with "MA -". Create mutual aid groups from the Mutual Aid page.',
-        false
-      );
-    }
+  if (type === "generic" && stripTakPrefix(names[0]).toLowerCase().startsWith("ma -")) {
+    return setMsg(
+      createMsg,
+      'Global groups cannot start with "MA -". Create mutual aid groups from the Mutual Aid page.',
+      false
+    );
   }
 
-  if (!confirm(`Create group "${name}"?`)) return;
+  const quoted = names.map((n) => `"${n}"`);
+  if (!confirm(names.length === 1 ? `Create group ${quoted[0]}?` : `Create ${names.length} groups?\n${quoted.join("\n")}`)) return;
 
-  // Derive group type metadata for auditing
-  let groupType = "Global";
-  let groupTypeDetail = null;
-
-  if (type === "agency") {
-    groupType = "Agency";
-    const prefix = String(agencyPrefixSelect.value || "").trim();
-    const agencyObj = (agenciesCache || []).find(a => {
-      const p = String(a.groupPrefix || "").trim();
-      return p.toLowerCase() === prefix.toLowerCase();
-    });
-    if (agencyObj && agencyObj.name) {
-      groupTypeDetail = String(agencyObj.name);
-    } else if (prefix) {
-      groupTypeDetail = prefix;
-    }
-  } else if (type === "county") {
-    groupType = "County";
-    const county = String(countySelect.value || "").trim();
-    if (county) {
-      groupTypeDetail = county;
-    }
-  } else if (type === "region") {
-    groupType = "Region";
-    const region = String(regionSelect?.value || "").trim();
-    if (region) {
-      groupTypeDetail = region;
-    }
-  } else if (type === "state") {
-    groupType = "State";
-    const state = String(stateSelect?.value || "").trim().toUpperCase();
-    if (state) {
-      groupTypeDetail = state;
-    }
-  }
-
-  const res = await fetch("/api/groups", {
-    method: "POST",
-    headers: {"Content-Type":"application/json"},
-    body: JSON.stringify({
-      name,
-      description: String(groupDescription.value || "").trim() || null,
-      private: (IS_GLOBAL_ADMIN && privateSelect && type === "agency")
-        ? String(privateSelect.value || "no").trim().toLowerCase()
-        : undefined,
-      groupType,
-      groupTypeDetail,
-    })
+  createBtn.disabled = true;
+  setMsg(createMsg, "Creating...", "progress");
+  const { created, error } = await createGroups(names, {
+    description: String(groupDescription.value || "").trim() || null,
+    private: (IS_GLOBAL_ADMIN && privateSelect && type === "agency")
+      ? String(privateSelect.value || "no").trim().toLowerCase()
+      : undefined,
+    ...deriveGroupTypePayload(type, scope),
   });
+  createBtn.disabled = false;
+  setMsg(createMsg, `${createdGroupsText(created)} ${error}`.trim(), !error);
 
-  const out = await res.json();
-  if(!res.ok){
-    setMsg(createMsg, out.error || "Create failed", false);
-    return;
+  if (error) {
+    // Leave only what still needs creating ticked, so a retry doesn't repeat the rest.
+    setCreateBehaviors((el) => picked.indexOf(el) >= created.length);
+  } else {
+    groupName.value = "";
+    groupDescription.value = "";
+    setCreateBehaviors((el) => el.value === "both");
+    if (privateSelect) privateSelect.value = "no";
   }
-
-  setMsg(createMsg, `Created "${name}"`, true);
-  groupName.value = "";
-  groupDescription.value = "";
-  behaviorSelect.value = "both";
-  if (privateSelect) privateSelect.value = "no";
-  await loadGroups();
+  if (created.length) await loadGroups();
 };
 
 // ---- Edit Group modal ----
@@ -1827,6 +1858,109 @@ function deriveGroupTypePayload(type, { prefix, county, region, state }) {
 
   return { groupType, groupTypeDetail };
 }
+
+// ---- Clone modal ----
+const matchingGroupsOverlay = document.getElementById("matchingGroupsOverlay");
+const matchingGroupsList = document.getElementById("matchingGroupsList");
+const matchingGroupsMsg = document.getElementById("matchingGroupsMsg");
+const matchingGroupsCreateBtn = document.getElementById("matchingGroupsCreateBtn");
+let matchingSource = null;
+
+const MATCHING_BEHAVIORS = [
+  { suffix: "", label: "BOTH - Send and Receive" },
+  { suffix: "_READ", label: "READ - Receive Only" },
+  { suffix: "_WRITE", label: "WRITE - Send Only" },
+];
+
+/** The both/read/write names a group doesn't have yet (matchingNames comes from the server). */
+function matchingGroupOptions(g) {
+  const base = String(g.name || "").trim().replace(/_(READ|WRITE)$/, "");
+  const taken = new Set([g.name, ...(g.matchingNames || [])].map((n) => String(n || "").trim().toLowerCase()));
+  return MATCHING_BEHAVIORS
+    .map(({ suffix, label }) => ({ name: base + suffix, label }))
+    .filter((o) => !taken.has(o.name.toLowerCase()));
+}
+
+function showMatchingGroupsModal(show) {
+  matchingGroupsOverlay.style.display = show ? "flex" : "none";
+  document.body.classList.toggle("noScroll", !!show);
+  if (!show) matchingSource = null;
+}
+
+function selectedMatchingNames() {
+  return Array.from(matchingGroupsList.querySelectorAll("input:checked:not(:disabled)")).map((el) => el.value);
+}
+
+function updateMatchingCreateBtn() {
+  matchingGroupsCreateBtn.disabled = !selectedMatchingNames().length;
+}
+
+function renderMatchingGroupOptions(g) {
+  matchingGroupsList.innerHTML = matchingGroupOptions(g).map((o) => `
+    <label class="groupItem matchingGroupItem">
+      <input type="checkbox" value="${esc(o.name)}" />
+      <span>${esc(o.label)}
+        <span class="muted matchingGroupName">${esc(stripTakPrefix(o.name))}</span>
+      </span>
+    </label>
+  `).join("");
+  updateMatchingCreateBtn();
+}
+
+window.openMatchingGroups = (groupId) => {
+  const g = (groupsCache || []).find((x) => String(x.pk) === String(groupId));
+  if (!g) return;
+  matchingSource = g;
+  setMsg(matchingGroupsMsg, "");
+  renderMatchingGroupOptions(g);
+  showMatchingGroupsModal(true);
+};
+
+matchingGroupsList.addEventListener("change", updateMatchingCreateBtn);
+
+matchingGroupsCreateBtn.onclick = async () => {
+  const g = matchingSource;
+  const names = selectedMatchingNames();
+  if (!g || !names.length) return;
+
+  const type = IS_GLOBAL_ADMIN ? resolveEditUiType(g, parseGroupName(g.name)) : "agency";
+  const body = {
+    description: groupDescriptionText(g) || null,
+    private: IS_GLOBAL_ADMIN && type === "agency" ? (groupIsPrivate(g) ? "yes" : "no") : undefined,
+    ...deriveGroupTypePayload(type, {
+      prefix: getPortalGroupAgencyPrefixDetail(g),
+      county: getPortalGroupCountyDetail(g),
+      region: getPortalGroupRegionDetail(g),
+      state: getPortalGroupStateDetail(g),
+    }),
+  };
+
+  matchingGroupsCreateBtn.disabled = true;
+  matchingGroupsList.querySelectorAll("input").forEach((el) => { el.disabled = true; });
+  setMsg(matchingGroupsMsg, "Creating...", "progress");
+
+  const { created, error } = await createGroups(names, body);
+  g.matchingNames = [...(g.matchingNames || []), ...created];
+
+  if (created.length) await loadGroups().catch(() => {});
+  const createdText = createdGroupsText(created);
+  if (!error) {
+    if (matchingSource === g) showMatchingGroupsModal(false);
+    setMsg(listMsg, createdText, true);
+    return;
+  }
+  if (matchingSource !== g) {
+    setMsg(listMsg, `${createdText} ${error}`.trim(), false);
+    return;
+  }
+  renderMatchingGroupOptions(g);
+  setMsg(matchingGroupsMsg, `${createdText} ${error}`.trim(), false);
+};
+
+document.getElementById("matchingGroupsCloseBtn").onclick = () => showMatchingGroupsModal(false);
+matchingGroupsOverlay.addEventListener("click", (e) => {
+  if (e.target === matchingGroupsOverlay) showMatchingGroupsModal(false);
+});
 
 // Rename (Edit Name)
 window.editGroupName = async (groupId) => {
@@ -2602,6 +2736,10 @@ if (editGroupOverlay) {
 
 window.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
+  if (matchingGroupsOverlay.style.display !== "none") {
+    showMatchingGroupsModal(false);
+    return;
+  }
   if (membersOverlay && membersOverlay.style.display !== "none") {
     showMembersModal(false);
     return;
@@ -3647,6 +3785,83 @@ th.sortable:hover{
   .listCardTable .cardActionsRow {
     grid-template-columns: 1fr;
   }
+}
+
+/* Four buttons do not fit one phone row; wrap instead of clipping. */
+body .groupsListTable .groupActionsRow {
+  flex-wrap: wrap;
+}
+
+.createBehaviorField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 250px;
+}
+
+#createBehaviorLabel {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Match the selects beside it. */
+body .createBehaviorField .ma-multiselect-toggle {
+  display: block;
+  padding: 10px 34px 10px 12px;
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+/* .filter-toggle already draws a chevron. */
+.createBehaviorField .ma-multiselect-toggle::after {
+  content: none;
+}
+
+.createBehaviorField .filter-option {
+  min-height: 40px;
+}
+
+@media (max-width: 990px) {
+  #createBehaviorLabel {
+    font-size: 13px;
+  }
+  body .createBehaviorField .ma-multiselect-toggle {
+    padding: 9px 30px 9px 10px;
+    font-size: 16px;
+  }
+  /* Share a row with Group Name; take the full row when nothing follows it. */
+  body .createForm > .row > .createBehaviorField {
+    grid-column: auto;
+    min-width: 0;
+  }
+  body .createForm > .row > .createBehaviorField:has(+ #privateWrap[style*="none"]) {
+    grid-column: 1 / -1;
+  }
+}
+
+#matchingGroupsOverlay .matchingGroupsModal {
+  width: min(560px, 100%);
+}
+
+.matchingGroupItem {
+  min-height: 44px;
+}
+
+.matchingGroupItem .matchingGroupName {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.matchingGroupsFooter {
+  margin-top: 12px;
+}
+
+.matchingGroupsFooter .btn {
+  margin-left: auto;
+  min-height: 44px;
 }
 
 .groupsExportCard {

@@ -62,6 +62,15 @@ Nothing in the modal saves on its own except the password panel (Reset Password,
 - **Template name.** A template save sends `currentTemplate` with the groups (`POST /api/users/:id/groups` → `setUserGroups`, which writes `current_template` locally and in the `set_groups` outbox patch). A switch to Manual with unchanged groups still saves (`applyGroupsSelection()` with `currentTemplate: "Manual Group Selection"`). After a save, `setSelectedUserTemplateName()` updates the user so the table's Template column and the next open show it.
 - **Closing** (Close, backdrop, Escape) goes through `requestCloseEditModal()`. With pending changes it shows `#editUnsavedOverlay` (Keep Editing / Discard Changes) instead. Escape on that prompt means keep editing.
 
+## Clone a group to another type (`views/groups.ejs`)
+
+A channel's behavior is only a name suffix: `X` (both), `X_READ`, `X_WRITE`. **Clone** on a group row opens a modal listing only the behaviors that don't exist yet. The button is hidden when all three exist.
+
+- `matchingGroupOptions()` builds the three names from the group's **actual stored name** (suffix removed), never from the parsed parts, so legacy names (`ABC - Fire`) keep matching.
+- `/api/groups/search` adds `matchingNames` to each group (`annotateMatchingNames()` in `groups.service.js`, one extra query per page), because `groupsCache` holds one page only and siblings may be on another. It counts siblings the user can't see (private), since those names can't be created either.
+- The create form has the same three behaviors in a multi-select dropdown (`#createBehaviors`, shared `.ma-multiselect` styles, only BOTH ticked by default). Both paths use `createGroups()`: one POST per group, in order, stopping at the first failure; the create form then leaves only the groups still to create ticked.
+- Each pick is a normal `POST /api/groups` with the source's description, type/detail and private flag. Members and admin access are not copied.
+
 ## Renames
 
 Agency/group/county/state-code renames cascade and are separate services (all keep the agency `id`; admin group lookup goes through `findAgencyAdminGroup`): `agencyAbbrevRename`, `agencyNameRename`, `agencyUsernameTokenRename`, `countyNameRename`, `stateCodeRename`, `groupRenamePropagate` (+ `groupRenameAlias.store`, keeps old names resolvable), `agencyDelete`. They rewrite usernames/groups through the outbox. Touching naming rules means checking these.

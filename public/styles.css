@@ -1325,6 +1325,7 @@ body {
     --icon-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
     --icon-pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z'/%3E%3Cpath d='M14.5 5.5l3 3'/%3E%3C/svg%3E");
     --icon-members: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0'/%3E%3Cpath d='M16 4.6a3.5 3.5 0 0 1 0 6.8'/%3E%3Cpath d='M18 14.2a6.5 6.5 0 0 1 3.5 5.8'/%3E%3C/svg%3E");
+    --icon-clone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2'/%3E%3Cpath d='M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1'/%3E%3C/svg%3E");
     --icon-chevron-right-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e96' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
     --icon-chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
     --icon-eye-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6'/%3E%3Cpath d='M9.9 9.9a3 3 0 0 0 4.2 4.2'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E");
@@ -5502,7 +5503,9 @@ body .userActionsRow .btn.userEditBtn::before {
 }
 
 /* Every Edit button on the site carries the Users pencil, and every Members
-   button a two-person mark (.btn-edit / .btn-members on the button). */
+   button a two-person mark (.btn-edit / .btn-members on the button). The Groups
+   Clone button (.btn-clone) carries a copy mark. */
+body .btn.btn-clone,
 body .btn.btn-edit,
 body .btn.btn-members {
     display: inline-flex;
@@ -5511,6 +5514,7 @@ body .btn.btn-members {
     gap: 6px;
 }
 
+body .btn.btn-clone::before,
 body .btn.btn-edit::before,
 body .btn.btn-members::before {
     content: "";
@@ -5526,6 +5530,11 @@ body .btn.btn-members::before {
     width: 14px;
     -webkit-mask-image: var(--icon-members);
     mask-image: var(--icon-members);
+}
+
+body .btn.btn-clone::before {
+    -webkit-mask-image: var(--icon-clone);
+    mask-image: var(--icon-clone);
 }
 
 body .userActionsRow .btn.userEnrollQrBtn::before,
@@ -6390,11 +6399,13 @@ body .iosStepOptional > .btn.tile {
         white-space: nowrap;
     }
 
+    body .listCardTable .cardActionsRow .btn.btn-clone,
     body .listCardTable .cardActionsRow .btn.btn-edit,
     body .listCardTable .cardActionsRow .btn.btn-members {
         gap: 4px;
     }
 
+    body .listCardTable .cardActionsRow .btn.btn-clone::before,
     body .listCardTable .cardActionsRow .btn.btn-edit::before,
     body .listCardTable .cardActionsRow .btn.btn-members::before {
         width: 11px;
@@ -6579,12 +6590,6 @@ body .iosStepOptional > .btn.tile {
     body #createForm.createForm.grid2 > .createEmailPwdRow,
     body #createForm.createForm.grid2 > .createFinalRow {
         display: contents;
-    }
-
-    /* Groups: when "Hide From Agency Admins" is hidden (global groups),
-       Channel Behavior takes the full row instead of leaving a gap. */
-    body .createForm label:has(+ #privateWrap[style*="none"]) {
-        grid-column: 1 / -1;
     }
 
     /* Audit Log toolbar: date range on one row, search full width, the three

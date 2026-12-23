@@ -47,6 +47,7 @@ assert.deepStrictEqual(
 const footers = [
   ["views/groups.ejs", "editGroupFooter"],
   ["views/groups.ejs", "membersMassFooter"],
+  ["views/groups.ejs", "matchingGroupsFooter"],
   ["views/templates.ejs", "editTemplateFooter"],
   ["views/agencies.ejs", "editAgencyFooter"],
   ["views/mutual-aid.ejs", "membersMassFooter"],

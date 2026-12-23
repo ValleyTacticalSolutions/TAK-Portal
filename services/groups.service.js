@@ -1477,7 +1477,25 @@ async function searchGroupsForAuthUser(
     }
   }
 
-  return directoryRepo.searchGroupsPaged(opts);
+  const out = await directoryRepo.searchGroupsPaged(opts);
+  return { ...out, groups: await annotateMatchingNames(out.groups) };
+}
+
+/** A channel's both/read/write group names (behavior is only a name suffix). */
+function matchingGroupNames(name) {
+  const base = String(name || "").trim().replace(/_(READ|WRITE)$/, "");
+  return [base, `${base}_READ`, `${base}_WRITE`];
+}
+
+/** Add matchingNames (which of the both/read/write names exist) to each group. */
+async function annotateMatchingNames(list) {
+  const rows = Array.isArray(list) ? list : [];
+  const found = await directoryRepo.getGroupsByNames(rows.flatMap((g) => matchingGroupNames(g.name)));
+  const existing = new Set(found.map((g) => String(g.name).trim().toLowerCase()));
+  return rows.map((g) => ({
+    ...g,
+    matchingNames: matchingGroupNames(g.name).filter((n) => existing.has(n.toLowerCase())),
+  }));
 }
 
 /**
