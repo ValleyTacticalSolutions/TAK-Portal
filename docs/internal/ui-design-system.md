@@ -105,6 +105,7 @@ Desktop renders at `zoom: 0.8`; phones get no zoom, so a `PHONE DENSITY` block (
 - Steps are numbered circles on a rail: `.iosStepNum` wraps "Step N:" in the markup (kept for screen readers, visually hidden) and a CSS counter (`setupstep`, incremented on `.iosStep`) draws the number. A rail joins each numbered step to the next.
 - A step with two options (`.iosStep > .grid2`) is a choice, not two tasks: its heading gets a "Choose one" chip, the recommended tile (the one with `.tileBadge`) carries the accent while the other stays quiet, and the grid's own `::after` draws an "or" between them: a small "or" circle between side-by-side tiles, or centered between them when they stack.
 - App cards are containers (`setupapp`); the two options stack below 620px of card width.
+- App cards sit in `.iosSetupGrid`; `setupGridClass()` in the view picks one, two or three columns from the visible card count, the same on iOS, Android and Web. Never cap a platform at two columns: a third card wraps under the long first card (ATAK) and looks missing (#289, TAK Lite on Android). One column at ≤990px.
 
 ## CloudTAK Marketplace
 
