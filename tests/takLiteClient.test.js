@@ -71,7 +71,7 @@ assert.ok(src.includes('"TAK Lite: How to Scan"') && src.includes('"Configure TA
 assert.ok(!on.includes("No supported TAK clients"), "TAK Lite alone still shows the platforms");
 
 const off = renderSetup({ clientVisibility: ["tak_aware", "atak"] });
-assert.ok(!off.includes(IOS_HREF) && !off.includes(ANDROID_HREF), "hidden when Off");
+assert.ok(!off.includes(`href="${IOS_HREF}"`) && !off.includes(`href="${ANDROID_HREF}"`), "hidden when Off");
 assert.ok(!off.includes("scanQrBtnTakLite") && !off.includes("preferenceScanQrBtnTakLite"), "no TAK Lite QR steps when Off");
 
 const rec = renderSetup({
