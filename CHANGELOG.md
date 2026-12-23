@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.13 - IN PROGRESS
+✨ `Enhancement` - Show TAK Lite next to ATAK and TAK Beacon on Setup My Device<br>
 ✨ `Enhancement` - Remove dead code and merge duplicate helpers; add nano-coding skill<br>
 ✨ `Enhancement` - TAK Lite app setup for iOS and Android (#289)<br>
 ✨ `Enhancement` - Groups: Clone button creates the missing read, write or both groups<br>
