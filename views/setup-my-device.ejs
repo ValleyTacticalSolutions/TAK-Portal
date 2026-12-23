@@ -43,6 +43,8 @@
     const showITakLinks = clientVisible("itak");
     const showAtak = clientVisible("atak");
     const showTakBeacon = clientVisible("tak_beacon");
+    const showTakLiteIos = clientVisible("tak_lite_ios");
+    const showTakLiteAndroid = clientVisible("tak_lite_android");
     const liveMapGloballyEnabled = settingOn("LIVE_MAP_ENABLED", true);
     const showLiveMap = liveMapGloballyEnabled && clientVisible("live_map");
     const showCloudTak = clientVisible("cloudtak") && !!cloudtakUrlTrimmed;
@@ -55,8 +57,8 @@
     const customAndroid = customAll.filter((c) => c.platform === "android");
     const customWeb = customAll.filter((c) => c.platform === "web");
     const customPc = customAll.filter((c) => c.platform === "pc");
-    const showIosPlatform = showTakAware || showTakTracker || showITakLinks || customIos.length > 0;
-    const showAndroidPlatform = showAtak || showTakBeacon || customAndroid.length > 0;
+    const showIosPlatform = showTakAware || showTakTracker || showITakLinks || showTakLiteIos || customIos.length > 0;
+    const showAndroidPlatform = showAtak || showTakBeacon || showTakLiteAndroid || customAndroid.length > 0;
     const showWebPlatform = showLiveMap || showCloudTak || customWeb.length > 0;
     const showPcPlatform = showDataPackage || customPc.length > 0;
     const platformCount =
@@ -73,6 +75,7 @@
       (showTakAware ? 1 : 0) +
       (showTakTracker ? 1 : 0) +
       (showITakLinks ? 1 : 0) +
+      (showTakLiteIos ? 1 : 0) +
       customIos.length;
     const iosGridClass =
       iosAppCount >= 3 ? "iosSetupGrid--three" :
@@ -81,6 +84,7 @@
     const androidAppCount =
       (showAtak ? 1 : 0) +
       (showTakBeacon ? 1 : 0) +
+      (showTakLiteAndroid ? 1 : 0) +
       customAndroid.length;
     const androidGridClass =
       androidAppCount >= 2 ? "iosSetupGrid--two" :
@@ -108,6 +112,8 @@
     const recommendITak = recommendedIos === "itak";
     const recommendAtak = recommendedAndroid === "atak";
     const recommendTakBeacon = recommendedAndroid === "tak_beacon";
+    const recommendTakLiteIos = recommendedIos === "tak_lite_ios";
+    const recommendTakLiteAndroid = recommendedAndroid === "tak_lite_android";
     const recommendLiveMap = recommendedWeb === "live_map";
     const recommendCloudTak = recommendedWeb === "cloudtak";
     const recommendDataPackage = recommendedPc === "data_package";
@@ -139,23 +145,25 @@
     }
     const iosOrder = parseClientOrder(
       "ALLOWED_CLIENT_ORDER_IOS",
-      ["tak_aware", "tak_tracker", "itak"],
+      ["tak_aware", "tak_tracker", "itak", "tak_lite_ios"],
       false,
       customIdsFor(customIos)
     ).filter((id) =>
       (id === "tak_aware" && showTakAware) ||
       (id === "tak_tracker" && showTakTracker) ||
       (id === "itak" && showITakLinks) ||
+      (id === "tak_lite_ios" && showTakLiteIos) ||
       !!customByAppId[id]
     );
     const androidOrder = parseClientOrder(
       "ALLOWED_CLIENT_ORDER_ANDROID",
-      ["atak", "tak_beacon"],
+      ["atak", "tak_beacon", "tak_lite_android"],
       false,
       customIdsFor(customAndroid)
     ).filter((id) =>
       (id === "atak" && showAtak) ||
       (id === "tak_beacon" && showTakBeacon) ||
+      (id === "tak_lite_android" && showTakLiteAndroid) ||
       !!customByAppId[id]
     );
     const webOrder = parseClientOrder(
@@ -339,6 +347,39 @@
             </div>
           </section>
         </div>
+        <% } else if (appId === "tak_lite_ios") { %>
+        <div class="card iosAppGroup">
+          <h2 class="iosAppGroupTitle">TAK Lite</h2>
+
+          <section class="iosStep">
+            <h3 class="iosStepHeading"><span class="iosStepNum">Step 1:</span> Download TAK Lite</h3>
+            <a
+              href="https://apps.apple.com/us/app/taklite/id6765927883"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn tile<%= recommendTakLiteIos ? ' success' : '' %>"
+            >
+              <span class="title">iOS - TAK Lite<%- recommendTakLiteIos ? ' <span class="tileBadge">Recommended</span>' : '' %></span>
+              <span class="desc">Download TAK Lite for iPhone or iPad.</span>
+            </a>
+          </section>
+
+          <section class="iosStep">
+            <h3 class="iosStepHeading"><span class="iosStepNum">Step 2:</span> Enroll your device</h3>
+            <button type="button" class="btn tile" id="scanQrBtnTakLiteIos" data-taklite-enroll>
+              <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
+              <span class="desc">Scan an enrollment QR code to automatically connect TAK Lite.</span>
+            </button>
+          </section>
+
+          <section class="iosStep">
+            <h3 class="iosStepHeading"><span class="iosStepNum">Step 3:</span> Configure device preferences</h3>
+            <button type="button" class="btn tile" id="preferenceScanQrBtnTakLiteIos" data-taklite-pref>
+              <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
+              <span class="desc">Scan a QR code to automatically configure TAK Lite preferences.</span>
+            </button>
+          </section>
+        </div>
         <% } else if (customByAppId[appId]) { %>
         <%- include("partials/custom_client_card", { c: customCardData(customByAppId[appId]) }) %>
         <% } %>
@@ -452,6 +493,39 @@
         <button type="button" class="btn tile" id="scanQrBtnTakBeacon">
           <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
           <span class="desc">Scan an enrollment QR code to automatically connect TAK Beacon.</span>
+        </button>
+      </section>
+    </div>
+      <% } else if (appId === "tak_lite_android") { %>
+    <div class="card iosAppGroup">
+      <h2 class="iosAppGroupTitle">TAK Lite</h2>
+
+      <section class="iosStep">
+        <h3 class="iosStepHeading"><span class="iosStepNum">Step 1:</span> Download TAK Lite</h3>
+        <a
+          href="https://play.google.com/store/apps/details?id=com.taklite.client"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn tile<%= recommendTakLiteAndroid ? ' success' : '' %>"
+        >
+          <span class="title">Android - TAK Lite<%- recommendTakLiteAndroid ? ' <span class="tileBadge">Recommended</span>' : '' %></span>
+          <span class="desc">Download TAK Lite for Android devices.</span>
+        </a>
+      </section>
+
+      <section class="iosStep">
+        <h3 class="iosStepHeading"><span class="iosStepNum">Step 2:</span> Enroll your device</h3>
+        <button type="button" class="btn tile" id="scanQrBtnTakLiteAndroid" data-taklite-enroll>
+          <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
+          <span class="desc">Scan an enrollment QR code to automatically connect TAK Lite.</span>
+        </button>
+      </section>
+
+      <section class="iosStep">
+        <h3 class="iosStepHeading"><span class="iosStepNum">Step 3:</span> Configure device preferences</h3>
+        <button type="button" class="btn tile" id="preferenceScanQrBtnTakLiteAndroid" data-taklite-pref>
+          <span class="title">Open In App or Scan QR <span class="tileBadge">Recommended</span></span>
+          <span class="desc">Scan a QR code to automatically configure TAK Lite preferences.</span>
         </button>
       </section>
     </div>
@@ -760,6 +834,15 @@
     const isTakAware = mode === "takaware";
     const isTakTracker = mode === "taktracker";
     const isITak = mode === "itak";
+    if (mode === "taklite") {
+      instructionsTitle.textContent = "TAK Lite: How to Scan";
+      instructionsList.innerHTML = [
+        "Open the camera on your device.",
+        "Point your camera at the QR code and select the notification to open the link.",
+        "Select Yes to perform quick enrollment inside TAK Lite."
+      ].map(s => `<li>${s}</li>`).join("");
+      return;
+    }
     instructionsTitle.textContent = isTakAware
       ? "TAK Aware (iOS): How to Scan"
       : isTakTracker
@@ -1242,7 +1325,7 @@
   }
 
   // --- Step 3: Configure Device Preferences (ATAK + TAK Aware) ---
-  let preferenceConfigMode = "atak"; // "atak" | "takaware"
+  let preferenceConfigMode = "atak"; // "atak" | "takaware" | "taklite" | "custom"
   const preferenceScanQrBtn = document.getElementById("preferenceScanQrBtn");
   const preferenceManualBtn = document.getElementById("preferenceManualBtn");
   const preferenceScanQrBtnTakAware = document.getElementById("preferenceScanQrBtnTakAware");
@@ -1312,7 +1395,18 @@
   }
 
   function setPreferenceConfigMode(mode) {
-    preferenceConfigMode = mode === "takaware" ? "takaware" : mode === "custom" ? "custom" : "atak";
+    preferenceConfigMode = mode === "takaware" || mode === "taklite" || mode === "custom" ? mode : "atak";
+    if (preferenceConfigMode === "taklite") {
+      if (preferenceQrTitle) preferenceQrTitle.textContent = "Configure TAK Lite Preferences";
+      if (preferenceQrInstructions) {
+        preferenceQrInstructions.innerHTML = [
+          "Open the camera on your device.",
+          "Point your camera at the QR code and select the notification to open the link.",
+          "Select Yes to apply the configuration inside TAK Lite."
+        ].map(function (s) { return "<li>" + s + "</li>"; }).join("");
+      }
+      return;
+    }
     if (preferenceConfigMode === "custom" && activeCustom) {
       if (preferenceQrTitle) preferenceQrTitle.textContent = "Configure " + activeCustom.name + " Preferences";
       if (preferenceQrInstructions) {
@@ -1453,6 +1547,13 @@
   if (showTakAware && manualLoginBtnTakAware) manualLoginBtnTakAware.addEventListener("click", () => handleManualLoginClick("takaware"));
   if (showTakTracker && manualLoginBtnTakTracker) manualLoginBtnTakTracker.addEventListener("click", () => handleManualLoginClick("taktracker"));
   if (showAtak && manualLoginBtnAtak) manualLoginBtnAtak.addEventListener("click", () => handleManualLoginClick("atak"));
+  // TAK Lite (iOS and Android) takes the standard ATAK enrollment and preference QR codes.
+  document.querySelectorAll("[data-taklite-enroll]").forEach((b) => {
+    b.addEventListener("click", () => handleScanClick("taklite"));
+  });
+  document.querySelectorAll("[data-taklite-pref]").forEach((b) => {
+    b.addEventListener("click", () => handlePreferenceScanClick("taklite"));
+  });
   if (showITakLinks && scanQrBtnITak) {
     scanQrBtnITak.addEventListener("click", () => handleScanClick("itak"));
   }

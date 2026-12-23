@@ -31,7 +31,7 @@ assert.ok(
   "setup-my-device must default TAK Beacon off"
 );
 assert.ok(
-  /ALLOWED_CLIENT_ORDER_ANDROID[\s\S]{0,80}\["atak",\s*"tak_beacon"\]/.test(
+  /ALLOWED_CLIENT_ORDER_ANDROID[\s\S]{0,80}\["atak",\s*"tak_beacon"[,\]]/.test(
     settingsSrc
   ),
   "settings Android client order defaults must include tak_beacon after atak"
