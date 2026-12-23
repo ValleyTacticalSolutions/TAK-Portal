@@ -6,7 +6,8 @@ const ejs = require("ejs");
 
 const ROOT = path.join(__dirname, "..");
 const VIEWS = path.join(ROOT, "views");
-const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), "utf8");
+// Windows checkouts have CRLF line endings.
+const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), "utf8").replace(/\r\n/g, "\n");
 const vis = require("../services/clientVisibility.service");
 
 const IOS_HREF = "https://apps.apple.com/us/app/taklite/id6765927883";
