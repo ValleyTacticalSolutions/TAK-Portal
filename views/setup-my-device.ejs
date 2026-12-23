@@ -77,25 +77,23 @@
       (showITakLinks ? 1 : 0) +
       (showTakLiteIos ? 1 : 0) +
       customIos.length;
-    const iosGridClass =
-      iosAppCount >= 3 ? "iosSetupGrid--three" :
-      iosAppCount === 2 ? "iosSetupGrid--two" :
-      "iosSetupGrid--one";
+    // Same column rule on every platform: a third card gets its own column instead of
+    // wrapping under the first one (#289: TAK Lite hid below ATAK on Android).
+    function setupGridClass(n) {
+      return n >= 3 ? "iosSetupGrid--three" : n === 2 ? "iosSetupGrid--two" : "iosSetupGrid--one";
+    }
+    const iosGridClass = setupGridClass(iosAppCount);
     const androidAppCount =
       (showAtak ? 1 : 0) +
       (showTakBeacon ? 1 : 0) +
       (showTakLiteAndroid ? 1 : 0) +
       customAndroid.length;
-    const androidGridClass =
-      androidAppCount >= 2 ? "iosSetupGrid--two" :
-      "iosSetupGrid--one";
+    const androidGridClass = setupGridClass(androidAppCount);
     const webAppCount =
       (showLiveMap ? 1 : 0) +
       (showCloudTak ? 1 : 0) +
       customWeb.length;
-    const webGridClass =
-      webAppCount >= 2 ? "iosSetupGrid--two" :
-      "iosSetupGrid--one";
+    const webGridClass = setupGridClass(webAppCount);
 
     function recommendedApp(key, defaultApp) {
       if (settings && Object.prototype.hasOwnProperty.call(settings, key)) {

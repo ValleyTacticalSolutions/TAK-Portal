@@ -81,4 +81,16 @@ const rec = renderSetup({
 });
 assert.ok(/Android - TAK Lite <span class="tileBadge">Recommended<\/span>/.test(rec), "Recommended star applies");
 
+// Justin (Dec 23): ATAK + TAK Beacon + TAK Lite on Android hid TAK Lite. A two-column grid
+// wrapped it under the long ATAK card; three clients get three columns, like iOS.
+const gridOf = (html, flowId) => (new RegExp(`id="${flowId}"[^>]*>\\s*<div class="iosSetupGrid (iosSetupGrid--\\w+)"`).exec(html) || [])[1];
+const three = renderSetup({
+  clientVisibility: ["atak", "tak_beacon", "tak_lite_android"],
+  settings: { ALLOWED_CLIENT_ORDER_ANDROID: "atak,tak_beacon" },
+});
+assert.ok(three.includes(`href="${ANDROID_HREF}"`), "TAK Lite card renders next to ATAK and TAK Beacon (old saved order)");
+assert.strictEqual(gridOf(three, "androidFlow"), "iosSetupGrid--three", "three Android clients sit in three columns");
+assert.strictEqual(gridOf(renderSetup({ clientVisibility: ["atak", "tak_lite_android"] }), "androidFlow"), "iosSetupGrid--two");
+assert.strictEqual(gridOf(renderSetup({ clientVisibility: ["tak_aware", "tak_tracker", "tak_lite_ios"] }), "iosFlow"), "iosSetupGrid--three");
+
 console.log("takLiteClient tests passed");
