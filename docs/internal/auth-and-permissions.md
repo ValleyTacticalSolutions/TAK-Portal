@@ -45,7 +45,7 @@ Effective set (`permissions.service.js getEffectivePermissionSet`):
 4. + per-user `allow` overrides
 5. − per-user `deny` overrides (deny wins; saving removes any id present in both from allow)
 
-Overrides live in Postgres `permission_overrides`, read via `pgCache.caches.permissionOverrides` keyed by lower-cased username. Edit them only through `saveOverridesForUser`.
+Overrides live in Postgres `permission_overrides`, read via `pgCache.caches.permissionOverrides` keyed by lower-cased username. Edit them only through `saveOverridesForUser`. `PUT /api/access-control/overrides/:username` refuses your own username (403 "You cannot change your own permissions."), and for a non-global admin only accepts a directory user in their agencies (`isUserInAllowedAgencies`; 404 if not found). `page.access_control` can itself be granted by override, so the page permission alone must never allow self-grants.
 
 Route use: `requirePermission("page.x")` in `server.js` returns 403 JSON for `/api/*` and renders `access-denied` otherwise. In views use `perm('page.x')` (set in `res.locals`).
 
@@ -89,6 +89,7 @@ After auth, non-global-admins who have not accepted the current user agreement a
 | Admin suddenly treated as standard user; log shows `[portal-auth] <user>: a group name contains …` | Some group name has a semicolon, pipe or comma, so groups come from the directory, and this user isn't in it | Rename the group(s) with those characters; or make sure the directory sync has the user |
 | Edit User: "Managed agencies can only be updated for agency admins." when picking Multi-Agency Admin, or fast clicks un-tick an agency | (Old) ticking agencies auto-saved before Apply Changes, and each save's answer reset the picker | Fixed: Edit User saves on Apply only; Access Control keeps ticks made during a save |
 | User set to Agency Admin ends up (or shows) as Multi-Agency Admin | (Old) Apply sent an agency left ticked in the picker, and the server added the home agency back; the dropdown after Apply also counted agencies without the home | Fixed: Agency Admin sends the home agency only; the dropdown counts the home agency. If a single-agency admin still shows as Multi, two agencies probably share a group prefix (legacy `authentik-<ABBR>-AgencyAdmin` group matches both) |
+| Access Control: 403 "You cannot change your own permissions." / "You do not have access to that user." saving overrides | Actor is the target, or a non-global admin targeting a user outside their agencies | Expected (ops #249). Another admin, or a Global Admin, makes the change |
 | Agency admin gets 403 "This admin manages agencies outside yours…" editing a colleague | Target is a Multi-Agency Admin with an agency the caller doesn't manage (`checkCanManageUser`) | Expected. A Global Admin, or an admin who manages all of the target's agencies, makes the change |
 | 403 "Only a Global Admin can add or remove admin groups…" on a group save | A scoped admin's save changed an admin-role group (before, any agency admin could add themselves to the Global Admin group this way) | Change roles with Permissions (`portal-role`). If a normal save trips it, the UI dropped a hidden admin group from the list it sent |
 | New public page demands login | not in both public lists | add to `isPublicPortalBypass` and `portalAuth` |
