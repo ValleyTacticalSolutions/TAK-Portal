@@ -611,7 +611,7 @@ router.put("/missions/:missionName/contents", async (req, res) => {
 router.get("/sync/search", async (req, res) => {
   try {
     const data = await dataSyncSvc.getSyncSearch(req.query);
-    return res.json(data);
+    return res.json(await dataSyncAccess.filterSyncSearchPayloadForUser(req.authentikUser || null, data));
   } catch (err) {
     return handleRouteError(res, err);
   }
@@ -620,9 +620,15 @@ router.get("/sync/search", async (req, res) => {
 router.get("/sync/content", async (req, res) => {
   try {
     dataSyncSvc.assertTakAvailable();
+    await dataSyncAccess.assertSyncContentAllowed(
+      req.authentikUser || null,
+      req.query && req.query.hash,
+      req.query && req.query.mission
+    );
+    const { mission: _mission, ...contentParams } = req.query || {};
     const client = buildTakAxios({ timeout: 120000 });
     const r = await client.get("/sync/content", {
-      params: req.query,
+      params: contentParams,
       responseType: "stream",
       validateStatus: () => true,
     });
@@ -781,6 +787,7 @@ router.delete("/file-sync/packages/:hash", async (req, res) => {
 router.post("/sync/upload", upload.any(), async (req, res) => {
   try {
     dataSyncSvc.assertTakAvailable();
+    await dataSyncAccess.assertSyncUploadAllowed(req.authentikUser || null, req.body);
     const form = new FormData();
     const files = Array.isArray(req.files) ? req.files : [];
     if (!files.length) {

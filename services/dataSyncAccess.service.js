@@ -685,6 +685,85 @@ async function assertDataPackageAllowed(authUser, hash, options = {}) {
   return record;
 }
 
+function forbidden() {
+  const err = new Error("Forbidden");
+  err.code = "FORBIDDEN";
+  return err;
+}
+
+function recordHash(item) {
+  if (!item || typeof item !== "object") return "";
+  const v = item.hash || item.Hash || item.contentHash || item.data?.hash || item.data?.Hash;
+  return String(v || "").trim().toLowerCase();
+}
+
+/**
+ * GET /sync/search is TAK's unfiltered result. Global admins see all of it; everyone else
+ * only rows whose groups they may use, or whose hash is one of their file-sync packages.
+ * Unknown payload shapes return nothing (fail closed).
+ */
+async function filterSyncSearchPayloadForUser(authUser, payload) {
+  const allowedKeySet = await getAllowedCanonicalKeySet(authUser);
+  if (allowedKeySet === null) return payload;
+  const pkgs = await listFileSyncPackagesForUser(authUser);
+  const okHashes = new Set((pkgs.items || []).map(recordHash).filter(Boolean));
+  const keep = (row) => packageAllowedForAccess(row, allowedKeySet) || okHashes.has(recordHash(row));
+  if (Array.isArray(payload)) return payload.filter(keep);
+  if (payload && typeof payload === "object") {
+    const out = { ...payload };
+    let found = false;
+    for (const k of ["data", "results", "items"]) {
+      if (Array.isArray(payload[k])) {
+        out[k] = payload[k].filter(keep);
+        found = true;
+      }
+    }
+    if (found) {
+      if (typeof out.resultCount === "number") {
+        out.resultCount = (out.results || out.data || out.items || []).length;
+      }
+      return out;
+    }
+  }
+  return { data: [] };
+}
+
+/**
+ * GET /sync/content: the hash must be one of the user's file-sync packages, or an item in
+ * a mission they can read (the mission is named in `missionName`).
+ */
+async function assertSyncContentAllowed(authUser, hash, missionName) {
+  const allowedKeySet = await getAllowedCanonicalKeySet(authUser);
+  if (allowedKeySet === null) return;
+  const h = String(hash || "").trim().toLowerCase();
+  if (!h) throw forbidden();
+  const pkgs = await listFileSyncPackagesForUser(authUser);
+  if ((pkgs.items || []).some((x) => recordHash(x) === h)) return;
+  const name = String(missionName || "").trim();
+  if (!name) throw forbidden();
+  const raw = await assertMissionReadable(authUser, name);
+  const mission = unwrapMission(raw);
+  const contents = mission && Array.isArray(mission.contents) ? mission.contents : [];
+  if (!contents.some((c) => recordHash(c) === h)) throw forbidden();
+}
+
+/** POST /sync/upload: non-global users must name groups, and every one must be allowed. */
+async function assertSyncUploadAllowed(authUser, body) {
+  const allowedKeySet = await getAllowedCanonicalKeySet(authUser);
+  if (allowedKeySet === null) return;
+  let names = [];
+  for (const k of Object.keys(body && typeof body === "object" ? body : {})) {
+    if (!/^groups?$/i.test(k)) continue;
+    const v = body[k];
+    const list = Array.isArray(v) ? v : [v];
+    for (const x of list) names = names.concat(parsePackageGroupsField(x));
+  }
+  if (!names.length) throw forbidden();
+  for (const n of names) {
+    if (!takGroupNameAllowed(n, allowedKeySet)) throw forbidden();
+  }
+}
+
 function normalizeArchiveName(name) {
   return String(name || "")
     .trim()
@@ -956,6 +1035,9 @@ async function buildAccessDebug(authUser) {
 }
 
 module.exports = {
+  filterSyncSearchPayloadForUser,
+  assertSyncContentAllowed,
+  assertSyncUploadAllowed,
   canonicalGroupKey,
   takDisplayName,
   entryToGroupName,

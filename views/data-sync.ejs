@@ -1900,7 +1900,8 @@
             (item && (item.hash || item.Hash || item.contentHash || item.uid || item.UUID)) || "";
           var linkHtml = "";
           if (hash) {
-            var u = API + "/sync/content?hash=" + encodeURIComponent(String(hash));
+            var u = API + "/sync/content?hash=" + encodeURIComponent(String(hash)) +
+              "&mission=" + encodeURIComponent(String((missionDetail && missionDetail.name) || ""));
             linkHtml =
               "<a href=\"" +
               u.replace(/&/g, "&amp;").replace(/"/g, "&quot;") +
