@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
-### v2.1.14 - IN PROGRESS
+### v2.1.14 - 12/24/26
 ✨ `Enhancement` - Escape ui-preview page list output (CodeQL XSS)<br>
 🐛 `Bug Fix` - Fix CodeQL alerts in ui-preview, CSV parser and test<br>
 🐛 `Bug Fix` - Fix bulk add/remove group on templates failing<br>
