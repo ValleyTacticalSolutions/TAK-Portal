@@ -150,9 +150,9 @@ async function renderView(req, res, viewName) {
 }
 
 app.get("/__pages", (req, res) => {
-  const q = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+  const q = req.url.includes("?") ? escapeHtml(req.url.slice(req.url.indexOf("?"))) : "";
   const links = listViews()
-    .map((v) => `<li><a href="/view/${v}${q}">${v}</a></li>`)
+    .map((v) => `<li><a href="/view/${escapeHtml(v)}${q}">${escapeHtml(v)}</a></li>`)
     .join("");
   res.type("html").send(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>UI preview</title>

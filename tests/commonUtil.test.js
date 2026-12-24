@@ -21,6 +21,7 @@ assert.deepStrictEqual(u.parseCsvLine('a,"b,""c""",'), ["a", 'b,"c"', ""]);
 assert.strictEqual(u.parseCsvLine("a,".repeat(30000)).length, 10001, "CSV line is capped at 20000 chars");
 const previewSrc = require("fs").readFileSync(require("path").join(__dirname, "..", "scripts", "ui-preview", "server.js"), "utf8");
 assert.ok(previewSrc.includes("escapeHtml(String(err.stack || err))") && previewSrc.includes("String(req.query.theme || \"\")"), "ui-preview escapes errors and coerces query params");
+assert.ok(previewSrc.includes("escapeHtml(req.url.slice(req.url.indexOf(\"?\")))") && previewSrc.includes("/view/${escapeHtml(v)}${q}\">${escapeHtml(v)}"), "ui-preview page list escapes the query string and view names");
 assert.deepStrictEqual(u.unwrapMissionList({ data: [1] }), [1]);
 assert.deepStrictEqual(u.unwrapMissionList([2]), [2]);
 assert.deepStrictEqual(u.unwrapMissionList(null), []);
