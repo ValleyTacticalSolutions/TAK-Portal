@@ -127,6 +127,7 @@ Setup My Device → ATAK card → **Step 5: Video Streaming (ICU)** and TAK Awar
 |---|---|---|
 | "Username is invalid. Username requirements…" | token + badge shorter than 4 or bad charset | validators in `access.service.js` |
 | Created user has no groups in TAK | username failed TAK rules, or template group names don't exist in Authentik | check template groups and `resolveSyncedAuthentikGroupPks` |
+| 403 Forbidden on an agency route for an agency admin | `router.param("index")` in `agencies.routes.js` requires `isSuffixAllowed` for the agency; POST `/` and PUT `/:index` also check the new suffix | grant the agency in Access Control |
 | Request approval hangs | outbox row for `create_user` stuck | [directory-sync.md](directory-sync.md) |
 | Agency admin can't edit a user | user's agency inferred wrong | `resolveAgencySuffixFromUser`, enable shadow compare |
 | Client card missing on Setup My Device for a user | Client is Selected Agencies and the user's home agency is not listed, the list is empty (behaves as Off), or the user has no agency | Settings → Supported TAK Clients: add the agency. Global admins see every Selected client, so an admin seeing it proves nothing for a user |
