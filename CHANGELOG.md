@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🐛 `Bug Fix` - Fix bulk add/remove group on templates failing<br>
 🔒 `Security` - Agency admins can only change agencies they manage<br>
 🔒 `Security` - Fix script injection through user names in audit log<br>
+🔒 `Security` - Access Control blocks editing your own permission overrides<br>
 
 ### v2.1.13 - 12/23/26
 ✨ `Enhancement` - Remove dead code and merge duplicate helpers; add nano-coding skill<br>

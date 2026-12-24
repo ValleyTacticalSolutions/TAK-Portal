@@ -347,7 +347,7 @@ router.get("/overrides/:username", (req, res) => {
   });
 });
 
-router.put("/overrides/:username", express.json({ limit: "2mb" }), (req, res) => {
+router.put("/overrides/:username", express.json({ limit: "2mb" }), async (req, res) => {
   let raw;
   try {
     raw = decodeURIComponent(String(req.params.username || ""));
@@ -357,6 +357,28 @@ router.put("/overrides/:username", express.json({ limit: "2mb" }), (req, res) =>
   const target = raw.trim().toLowerCase();
   if (!target) {
     return res.status(400).json({ error: "Username required" });
+  }
+  // page.access_control can be delegated by override, so the page permission alone
+  // must not let someone grant themselves (or users outside their agencies) anything.
+  const actor = req.authentikUser || null;
+  if (!actor) return res.status(403).json({ error: "Forbidden." });
+  if (accessSvc.isSamePortalUser(actor, { username: target })) {
+    return res.status(403).json({ error: "You cannot change your own permissions." });
+  }
+  if (!actor.isGlobalAdmin) {
+    let targetUser = null;
+    try {
+      targetUser = await usersSvc.getUserById(target);
+    } catch (_) {
+      targetUser = null;
+    }
+    if (!targetUser) return res.status(404).json({ error: "User not found." });
+    if (
+      accessSvc.isSamePortalUser(actor, targetUser) ||
+      !accessSvc.isUserInAllowedAgencies(actor, targetUser)
+    ) {
+      return res.status(403).json({ error: "You do not have access to that user." });
+    }
   }
   const deny = Array.isArray(req.body && req.body.deny) ? req.body.deny : [];
   const allow = Array.isArray(req.body && req.body.allow) ? req.body.allow : [];
