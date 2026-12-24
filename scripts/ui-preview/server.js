@@ -64,6 +64,9 @@ app.all(/^\/(api|dashboard)\/.*/, (req, res) => {
 });
 
 // ---- locals -------------------------------------------------------------
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
 function textOn(hex) {
   const n = parseInt(hex.slice(1), 16);
   const lin = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
@@ -71,8 +74,10 @@ function textOn(hex) {
   return L > 0.179 ? "#14171a" : "#ffffff";
 }
 function baseLocals(req, viewName) {
-  const theme = ["light", "dark", "dark-blue"].includes(req.query.theme) ? req.query.theme : "dark";
-  const accent = /^#[0-9a-fA-F]{6}$/.test(String(req.query.accent || "")) ? req.query.accent : "";
+  const themeRaw = String(req.query.theme || "");
+  const theme = ["light", "dark", "dark-blue"].includes(themeRaw) ? themeRaw : "dark";
+  const accentRaw = String(req.query.accent || "");
+  const accent = /^#[0-9a-fA-F]{6}$/.test(accentRaw) ? accentRaw : "";
   const font = String(req.query.font || "");
   const settings = fixtures.settings({ theme });
   const currentPath = fixtures.pathForView(viewName);
@@ -140,7 +145,7 @@ async function renderView(req, res, viewName) {
     res
       .status(500)
       .type("html")
-      .send(`<pre style="white-space:pre-wrap;font:13px monospace;padding:16px">${String(err.stack || err).replace(/</g, "&lt;")}</pre>${RELOAD_SNIPPET}`);
+      .send(`<pre style="white-space:pre-wrap;font:13px monospace;padding:16px">${escapeHtml(String(err.stack || err))}</pre>${RELOAD_SNIPPET}`);
   }
 }
 
