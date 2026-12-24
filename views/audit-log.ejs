@@ -1,6 +1,9 @@
 <%- include("partials/header") %>
 <%- include("partials/sidebar") %>
 <%
+  function safeJson(v) {
+    return JSON.stringify(v === undefined ? {} : v).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  }
   function formatAuditAction(raw) {
     const s = String(raw || "").trim();
     if (!s) return "—";
@@ -185,7 +188,7 @@
         <% } %>
 
         <% (result?.items || []).forEach((log) => { %>
-          <tr data-details='<%- JSON.stringify(log.details || {}) %>'
+          <tr data-details="<%= JSON.stringify(log.details || {}) %>"
               data-action="<%= log.action || '' %>"
               data-target-type="<%= log.targetType || '' %>"
               data-target-id="<%= log.targetId || '' %>">
@@ -357,13 +360,13 @@
 
 </main>
 
-<script type="application/json" id="auditUserMapJson"><%- JSON.stringify(typeof userMap !== 'undefined' ? userMap : {}) %></script>
-<script type="application/json" id="auditGroupMapJson"><%- JSON.stringify(typeof groupMap !== 'undefined' ? groupMap : {}) %></script>
-<script type="application/json" id="auditAgencyMapJson"><%- JSON.stringify(typeof agencyMap !== 'undefined' ? agencyMap : {}) %></script>
+<script type="application/json" id="auditUserMapJson"><%- safeJson(typeof userMap !== 'undefined' ? userMap : {}) %></script>
+<script type="application/json" id="auditGroupMapJson"><%- safeJson(typeof groupMap !== 'undefined' ? groupMap : {}) %></script>
+<script type="application/json" id="auditAgencyMapJson"><%- safeJson(typeof agencyMap !== 'undefined' ? agencyMap : {}) %></script>
 <script>
-  window.AUDIT_USER_MAP = <%- JSON.stringify(typeof userMap !== 'undefined' ? userMap : {}) %>;
-  window.AUDIT_GROUP_MAP = <%- JSON.stringify(typeof groupMap !== 'undefined' ? groupMap : {}) %>;
-  window.AUDIT_AGENCY_MAP = <%- JSON.stringify(typeof agencyMap !== 'undefined' ? agencyMap : {}) %>;
+  window.AUDIT_USER_MAP = <%- safeJson(typeof userMap !== 'undefined' ? userMap : {}) %>;
+  window.AUDIT_GROUP_MAP = <%- safeJson(typeof groupMap !== 'undefined' ? groupMap : {}) %>;
+  window.AUDIT_AGENCY_MAP = <%- safeJson(typeof agencyMap !== 'undefined' ? agencyMap : {}) %>;
 </script>
 
 <style>
