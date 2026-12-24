@@ -6,6 +6,7 @@ const express = require("express");
 const dataSyncSvc = require("../services/dataSync.service");
 
 dataSyncSvc.assertTakAvailable = () => {};
+require("../services/access.service").getAgencyAccess = () => ({ isGlobalAdmin: true });
 const router = require("../routes/dataSync.routes");
 
 function post(port, headers) {
