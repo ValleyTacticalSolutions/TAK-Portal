@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Escape ui-preview page list output (CodeQL XSS)<br>
 🐛 `Bug Fix` - Fix CodeQL alerts in ui-preview, CSV parser and test<br>
 🔒 `Security` - Agency admins can only change agencies they manage<br>
+🔒 `Security` - Fix script injection through user names in audit log<br>
 
 ### v2.1.13 - 12/23/26
 ✨ `Enhancement` - Remove dead code and merge duplicate helpers; add nano-coding skill<br>
