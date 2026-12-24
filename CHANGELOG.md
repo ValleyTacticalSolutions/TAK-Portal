@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🔒 `Security` - Fix script injection through user names in audit log<br>
 🔒 `Security` - Access Control blocks editing your own permission overrides<br>
 🔒 `Security` - Data Sync search, download and upload respect agency groups<br>
+🔒 `Security` - Account lookup requires approved email domains<br>
 
 ### v2.1.13 - 12/23/26
 ✨ `Enhancement` - Remove dead code and merge duplicate helpers; add nano-coding skill<br>
