@@ -135,7 +135,7 @@ async function runBulkTemplateGroupUpdate({
     touched.push({
       index: idx,
       name: String(tpl.name || "").trim(),
-      agencySuffix: sfx,
+      agencySuffix: String(tpl.agencySuffix || "").trim().toLowerCase(),
       beforeGroups: groups,
       afterGroups: nextGroups,
     });
@@ -751,4 +751,5 @@ router.get("/bulk-jobs/:jobId", (req, res) => {
   });
 });
 
+router.runBulkTemplateGroupUpdate = runBulkTemplateGroupUpdate;
 module.exports = router;
