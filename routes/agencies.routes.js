@@ -1801,7 +1801,7 @@ router.delete("/:index", async (req, res) => {
 });
 
 
-// Save approved email domains only (same JSON field lookupDomain; comma-separated). Does not change lookupEnabled.
+// Save approved email domains only (same JSON field lookupDomain; comma-separated). Turns lookupEnabled off when the list is emptied.
 router.post("/:index/lookup/domain", (req, res) => {
   const idx = Number(req.params.index);
   if (!Number.isInteger(idx)) {
@@ -1824,6 +1824,7 @@ router.post("/:index/lookup/domain", (req, res) => {
   const beforeDomain = String(agency.lookupDomain || "");
   agencies[idx].lookupDomain = normalized;
   const autoApproveCleared = store.syncAutoApproveForMissingDomains(agencies[idx]);
+  if (!normalized && agencies[idx].lookupEnabled === true) agencies[idx].lookupEnabled = false;
 
   store.save(agencies);
 

@@ -1590,11 +1590,7 @@ app.post("/lookup", async (req, res) => {
       (a) => a && a.lookupEnabled === true && agenciesStore.isAgencyPublicEnrollmentEligible(a)
     ).length;
 
-    const domainMatch = agencies.find((a) => {
-      if (!a) return false;
-      if (a.lookupEnabled !== true) return false;
-      return agenciesStore.emailDomainInAgencyList(form.email, a.lookupDomain);
-    });
+    const domainMatch = agenciesStore.findLookupAgencyByEmail(agencies, form.email);
 
     if (domainMatch && !agenciesStore.isAgencyPublicEnrollmentEligible(domainMatch)) {
       logLookupFailure("agency_disabled", {
