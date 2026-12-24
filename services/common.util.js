@@ -60,10 +60,11 @@ function withTakPrefix(name, hadTak) {
 
 function parseCsvLine(line) {
   const raw = String(line ?? "").slice(0, 20000);
+  const len = Math.min(raw.length, 20000);
   const out = [];
   let cur = "";
   let inQuotes = false;
-  for (let i = 0; i < raw.length; i++) {
+  for (let i = 0; i < len; i++) {
     const ch = raw[i];
     if (inQuotes) {
       if (ch === '"') {
