@@ -23,6 +23,17 @@ const agencyColorPropagateSvc = require("../services/agencyColorPropagate.servic
 const { normalizeCountyName, parseCsvLine } = require("../services/common.util");
 const upload = multer({ storage: multer.memoryStorage() });
 
+// Every /:index route acts on one agency: the signed-in user must manage it.
+// Out-of-range indexes fall through so each handler keeps its own 404.
+router.param("index", (req, res, next, value) => {
+  const idx = Number(value);
+  const agency = Number.isInteger(idx) ? store.load()[idx] : null;
+  if (agency && !accessSvc.isSuffixAllowed(req.authentikUser, agency.suffix)) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
+  return next();
+});
+
 function getAgencyAdminGroupName(agency) {
   return agencyAdminGroupSvc.getAgencyAdminGroupName(agency);
 }
@@ -542,6 +553,9 @@ async function createAgencyFromPayload(body, opts = {}) {
 
 router.post("/", async (req, res) => {
   try {
+    if (!accessSvc.isSuffixAllowed(req.authentikUser, normalizeAgency(req.body || {}).suffix)) {
+      return res.status(403).json({ error: "Forbidden" });
+    }
     const result = await createAgencyFromPayload(req.body || {}, {
       actor: req.authentikUser || null,
       request: {
@@ -1328,6 +1342,9 @@ router.put("/:index", async (req, res) => {
 
   const existing = agencies[idx];
   const a = normalizeAgency(req.body || {});
+  if (!accessSvc.isSuffixAllowed(req.authentikUser, a.suffix)) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
   // normalizeAgency builds a fresh object; the permanent id never comes from the body.
   if (existing.id) a.id = existing.id;
   // Preserve allowedAdminGroupIds if not sent in body (main edit form does not send them)

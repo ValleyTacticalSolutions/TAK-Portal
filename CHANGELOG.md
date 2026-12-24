@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.14 - IN PROGRESS
 🐛 `Bug Fix` - Fix CodeQL alerts in ui-preview, CSV parser and test<br>
+🔒 `Security` - Agency admins can only change agencies they manage<br>
 
 ### v2.1.13 - 12/23/26
 ✨ `Enhancement` - Remove dead code and merge duplicate helpers; add nano-coding skill<br>
