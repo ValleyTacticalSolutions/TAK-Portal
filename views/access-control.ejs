@@ -309,6 +309,9 @@
 
 <script src="/managed-agencies-picker.js"></script>
 <script>
+function escHtml(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
 (function () {
   const SECTION_ORDER = ["core", "usersGroups", "operations", "incidentResponse"];
   const SECTION_LABELS = {
@@ -644,7 +647,7 @@
         row.className = "ac-perm-row " + classifyRowState(id);
         row.setAttribute("data-row-id", id);
         row.innerHTML =
-          "<div style=\"display:flex; align-items:center; min-height:38px;\"><strong>" + (m.label || id) + "</strong></div>" +
+          "<div style=\"display:flex; align-items:center; min-height:38px;\"><strong>" + escHtml(m.label || id) + "</strong></div>" +
           "<div>" + buildToggle(id) + "</div>";
         wrap.appendChild(row);
       }
@@ -764,10 +767,10 @@
       const email = String(u?.email || "");
       const agency = String(u?.agency_abbreviation || u?.attributes?.agency_abbreviation || "").toUpperCase();
       tr.innerHTML =
-        "<td class=\"cardTitleCell\"><div class=\"cardTitleText\">" + username + "</div></td>" +
-        "<td class=\"acNameCell\" data-label=\"Name\">" + (name || "-") + "</td>" +
-        "<td class=\"acEmailCell\" data-label=\"Email\">" + (email || "-") + "</td>" +
-        "<td class=\"acAgencyCell\" data-label=\"Agency\">" + (agency || "-") + "</td>" +
+        "<td class=\"cardTitleCell\"><div class=\"cardTitleText\">" + escHtml(username) + "</div></td>" +
+        "<td class=\"acNameCell\" data-label=\"Name\">" + escHtml(name || "-") + "</td>" +
+        "<td class=\"acEmailCell\" data-label=\"Email\">" + escHtml(email || "-") + "</td>" +
+        "<td class=\"acAgencyCell\" data-label=\"Agency\">" + escHtml(agency || "-") + "</td>" +
         "<td class=\"cardActionsCell\"><div class=\"cardActionsRow\"><button type=\"button\" class=\"btn success btn-edit ac-edit-btn\">Edit Permissions</button></div></td>";
       body.appendChild(tr);
       tr.querySelector(".ac-edit-btn").addEventListener("click", function () {
