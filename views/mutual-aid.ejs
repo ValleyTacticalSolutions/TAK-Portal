@@ -2432,7 +2432,7 @@ if (emailPacketSendBtn) emailPacketSendBtn.onclick = emailDeploymentPacket;
 // Expected settings keys (see settings.example.json):
 //   DP_COLOR_BLUE, DP_COLOR_DARK_BLUE, ... DP_COLOR_YELLOW
 //   DP_ROLE_TEAM_MEMBER, DP_ROLE_TEAM_LEAD, ... DP_ROLE_K9
-const SETTINGS = <%- JSON.stringify(settings || {}) %>;
+const SETTINGS = <%- JSON.stringify(pageSettings || {}).replace(/</g, "\\u003c") %>;
 const ATAK_APK = <%- JSON.stringify(typeof atakApk !== "undefined" && atakApk ? atakApk : {}) %>;
 
 function getSetting(key) {
