@@ -324,9 +324,7 @@ const PER_USER_ROUTES = [
         body: { userId, username: userId, ...extra },
       });
       assert.notStrictEqual(res.statusCode, 200, `POST ${routePath} on ${userId} must not succeed`);
-      if (routePath === "/enroll-qr" || routePath === "/email-links" || routePath === "/preference-qr") {
-        assert.strictEqual(res.statusCode, 403, `POST ${routePath} on ${userId}: ${JSON.stringify(res.body)}`);
-      }
+      assert.strictEqual(res.statusCode, 403, `POST ${routePath} on ${userId}: ${JSON.stringify(res.body)}`);
       assert.ok(!res.body || !res.body.token, `POST ${routePath} on ${userId} leaks no token`);
     }
   }
