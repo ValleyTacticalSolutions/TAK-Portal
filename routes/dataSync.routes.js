@@ -625,10 +625,13 @@ router.get("/sync/content", async (req, res) => {
       req.query && req.query.hash,
       req.query && req.query.mission
     );
-    const { mission: _mission, ...contentParams } = req.query || {};
+    const hash = String((req.query && req.query.hash) || "").trim();
+    if (!/^[A-Za-z0-9._-]{1,200}$/.test(hash)) {
+      return res.status(400).json({ error: "Invalid content hash." });
+    }
     const client = buildTakAxios({ timeout: 120000 });
     const r = await client.get("/sync/content", {
-      params: contentParams,
+      params: { hash },
       responseType: "stream",
       validateStatus: () => true,
     });
