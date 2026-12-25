@@ -1194,8 +1194,7 @@ async function listUserPksByGroupIds(groupIds) {
   if (!ids.length) return [];
   const uuids = ids.filter(isUuid);
   const params = [uuids, ids];
-  let extra = hiddenUserClause(params, false);
-  extra = extra.replace(/\busername\b/g, "u.username").replace(/\bpath\b/g, "u.path");
+  let extra = hiddenUserClause(params, false, "u");
   extra += userPathClause(params).replace(/\bpath\b/g, "u.path");
   const r = await db.query(
     `SELECT DISTINCT COALESCE(u.authentik_pk, u.id::text) AS pk
