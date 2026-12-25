@@ -43,6 +43,7 @@ Temporary deployments that create a short-lived user + group so an outside team 
 | Users stuck on setup-my-device / 423 | unaccepted current user agreement | accept it; check `getCurrentUserAgreement` and `isEnabled` |
 | External MOU link says not found | invite revoked/used or token under wrong prefix | `getSignInviteByToken`, `getActiveSignInviteForAgency` |
 | Mutual-aid item shows no users active | cert listing failed (unknown) | `mutualAid.status.js` handling |
+| Secrets visible in Mutual Aid page source | view got full `settings` | `/mutual-aid` route passes whitelisted `pageSettings` only (`tests/mutualAid.settingsLeak.test.js`) |
 | Mutual-aid expiry did not fire | worker restarted and item not rescheduled | `initExpirationScheduler` on start |
 | Locator page asks for login | route not in public bypass | `isPublicPortalBypass` |
 

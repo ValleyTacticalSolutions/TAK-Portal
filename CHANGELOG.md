@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
+### v2.1.15 - IN PROGRESS
+🔒 `Security` - Mutual Aid page no longer exposes portal secrets<br>
+
 ### v2.1.14 - 12/24/26
 ✨ `Enhancement` - Escape ui-preview page list output (CodeQL XSS)<br>
 🐛 `Bug Fix` - Fix CodeQL alerts in ui-preview, CSV parser and test<br>
