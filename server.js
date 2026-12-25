@@ -1135,7 +1135,17 @@ app.get("/mutual-aid", requirePermission("page.mutual_aid"), (req, res) => {
       err?.message || err
     );
   }
+  // Only the keys the page script reads: never hand it the full settings file (secrets).
+  const allSettings = settingsSvc.getSettings() || {};
+  const pageSettings = {};
+  for (const k of [
+    "TAK_PORTAL_PUBLIC_URL", "BRAND_LOGO_URL", "SERVER_NAME", "CALLSIGN_FORMAT_EXPRESSION",
+    ...Object.keys(allSettings).filter((k) => /^DP_(COLOR|ROLE)_/.test(k)),
+  ]) {
+    if (allSettings[k] !== undefined) pageSettings[k] = allSettings[k];
+  }
   res.render("mutual-aid", {
+    pageSettings,
     enrollmentFlyerHtml,
     flyerUserAgreement,
     atakApk: atakApkSvc.getApkInfo(),

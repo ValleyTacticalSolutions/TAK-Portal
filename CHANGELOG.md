@@ -23,6 +23,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🔒 `Security` - Group members mutual aid list hides unviewable deployments and logins<br>
 🔒 `Security` - TAK.gov plugin download only accepts tak.gov URLs<br>
 🔒 `Security` - Agency admins can no longer make device links for Global Admins<br>
+🔒 `Security` - Mutual Aid page no longer exposes portal secrets<br>
 
 ### v2.1.14 - 12/24/26
 ✨ `Enhancement` - Escape ui-preview page list output (CodeQL XSS)<br>
