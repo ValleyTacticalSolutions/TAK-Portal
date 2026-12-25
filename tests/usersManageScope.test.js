@@ -316,6 +316,19 @@ const PER_USER_ROUTES = [
   assert.strictEqual(res.statusCode, 200, JSON.stringify(res.body));
   assert.deepStrictEqual(calls, ['createUser:["afd"]'], "review link scopes managed agencies to the link");
 
+  // 3. Device-link routes (enrollment token, preference QR, email, data package) use the same scope rule.
+  for (const [routePath, extra] of [["/enroll-qr", {}], ["/preference-qr", {}], ["/email-links", {}], ["/data-package", {}]]) {
+    for (const userId of ["chief-afd", "multi-afd", "jones-bpd"]) {
+      const res = await call(usersRouter, "post", routePath, {
+        user: afdAdmin,
+        body: { userId, username: userId, ...extra },
+      });
+      assert.notStrictEqual(res.statusCode, 200, `POST ${routePath} on ${userId} must not succeed`);
+      assert.strictEqual(res.statusCode, 403, `POST ${routePath} on ${userId}: ${JSON.stringify(res.body)}`);
+      assert.ok(!res.body || !res.body.token, `POST ${routePath} on ${userId} leaks no token`);
+    }
+  }
+
   console.log("usersManageScope.test.js OK");
 })().catch((err) => {
   console.error(err);
