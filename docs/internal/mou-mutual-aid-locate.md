@@ -44,6 +44,7 @@ Temporary deployments that create a short-lived user + group so an outside team 
 | External MOU link says not found | invite revoked/used or token under wrong prefix | `getSignInviteByToken`, `getActiveSignInviteForAgency` |
 | Mutual-aid item shows no users active | cert listing failed (unknown) | `mutualAid.status.js` handling |
 | Mutual-aid expiry did not fire | worker restarted and item not rescheduled | `initExpirationScheduler` on start |
+| Mutual-aid deployment vanished after another was edited/deleted | `store.save` replaces the whole table; a stale list saved after slow awaits | `update`/`remove`/`promoteActiveStandbys` reload via `saveChangedItems`/`store.load()` right before saving (#266) |
 | Locator page asks for login | route not in public bypass | `isPublicPortalBypass` |
 
 ## Where the code lives
