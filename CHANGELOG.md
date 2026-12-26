@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.15 - IN PROGRESS
+✨ `Enhancement` - Stop database save errors from crashing the portal<br>
 ✨ `Enhancement` - Forward only validated hash in sync/content (CodeQL 240)<br>
 🔒 `Security` - Escape user and group names in Access Control and Email pages<br>
 🔒 `Security` - Group delete preview respects agency admin scope<br>
