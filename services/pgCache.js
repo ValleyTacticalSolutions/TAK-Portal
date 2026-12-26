@@ -238,8 +238,9 @@ async function hydrate() {
 function persistCatch(label, fn) {
   if (!db.isConfigured()) return Promise.resolve();
   const p = Promise.resolve().then(fn);
-  p.catch((e) => console.error(`[pg-cache] ${label} persist failed:`, e?.message || e));
-  return p;
+  // Callers fire and forget. The returned promise never rejects, or a dropped
+  // connection during a save would be an unhandled rejection and exit Node.
+  return p.catch((e) => console.error(`[pg-cache] ${label} persist failed:`, e?.message || e));
 }
 
 async function persistAgenciesSql(list) {
