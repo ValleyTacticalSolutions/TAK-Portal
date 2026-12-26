@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.15 - IN PROGRESS
+✨ `Enhancement` - Retry mutual aid expiry delete after failure<br>
 ✨ `Enhancement` - Stop database save errors from crashing the portal<br>
 ✨ `Enhancement` - Forward only validated hash in sync/content (CodeQL 240)<br>
 🐛 `Bug Fix` - Editing or deleting mutual aid no longer erases new deployments (#266)<br>
