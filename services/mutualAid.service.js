@@ -30,7 +30,10 @@ function clearExpirationTimer(id) {
   expirationTimers.delete(key);
 }
 
+const EXPIRE_RETRY_MS = 60_000;
+
 async function handleExpirationFire(id) {
+  let retry = false;
   try {
     const item = getById(id);
     if (!item) return;
@@ -49,9 +52,16 @@ async function handleExpirationFire(id) {
     // Treat as if the delete button was clicked.
     await remove({ id: item.id });
   } catch (e) {
-    console.error("[MUTUAL AID] expiration delete failed:", e?.message || e);
+    console.error("[MUTUAL AID] expiration delete failed, retrying:", e?.message || e);
+    retry = true;
   } finally {
     clearExpirationTimer(id);
+  }
+  if (retry) {
+    // The item is still stored and expired; keep trying until the delete works.
+    const t = setTimeout(() => void handleExpirationFire(id), EXPIRE_RETRY_MS);
+    if (typeof t.unref === "function") t.unref();
+    expirationTimers.set(String(id), t);
   }
 }
 
@@ -1657,6 +1667,8 @@ function startCertStatusScheduler() {
 }
 
 module.exports = {
+  _handleExpirationFire: handleExpirationFire,
+  _expirationTimers: expirationTimers,
   initExpirationScheduler,
   startCertStatusScheduler,
   list,
