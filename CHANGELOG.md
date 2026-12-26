@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ### v2.1.15 - IN PROGRESS
 ✨ `Enhancement` - Forward only validated hash in sync/content (CodeQL 240)<br>
 🔒 `Security` - Escape user and group names in Access Control and Email pages<br>
+🔒 `Security` - Group delete preview respects agency admin scope<br>
 
 ### v2.1.14 - 12/24/26
 ✨ `Enhancement` - Escape ui-preview page list output (CodeQL XSS)<br>
