@@ -75,6 +75,10 @@ groupsSvc.massUnassignUsersFromGroup = async ({ groupId }) => {
   calls.push(`massUnassign:${groupId}`);
   return { matched: 0, updated: 0 };
 };
+groupsSvc.getDeleteImpact = async (gid) => {
+  calls.push(`impact:${gid}`);
+  return { groupName: gid, usersAffected: 1, templates: [] };
+};
 groupsSvc.deleteGroupWithCleanup = async (gid) => {
   calls.push(`deleteGroup:${gid}`);
   return { success: true };
@@ -256,6 +260,15 @@ const PER_USER_ROUTES = [
   calls.length = 0;
   res = await call(groupsRouter, "post", "/mass-assign", { user: afdAdmin, body: { groupId: "g-afd-ops", userIds: ["smith-afd"] } });
   assert.deepStrictEqual(calls, ["massAssign:g-afd-ops"]);
+  for (const gid of ["g-global", "g-bpd-ops"]) {
+    calls.length = 0;
+    res = await call(groupsRouter, "get", "/:groupId/impact", { user: afdAdmin, params: { groupId: gid } });
+    assert.strictEqual(res.statusCode, 403, `impact ${gid}`);
+    assert.deepStrictEqual(calls, []);
+  }
+  calls.length = 0;
+  res = await call(groupsRouter, "get", "/:groupId/impact", { user: afdAdmin, params: { groupId: "g-afd-ops" } });
+  assert.deepStrictEqual(calls, ["impact:g-afd-ops"]);
   for (const gid of ["g-global", "g-bpd-ops"]) {
     calls.length = 0;
     res = await call(groupsRouter, "delete", "/:groupId", { user: afdAdmin, params: { groupId: gid } });

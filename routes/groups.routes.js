@@ -660,6 +660,7 @@ router.patch("/:groupId", async (req, res) => {
 // Impact preview before delete
 router.get("/:groupId/impact", async (req, res) => {
   try {
+    if (await refuseGroupMemberChange(req, res, req.params.groupId)) return;
     const out = await groups.getDeleteImpact(req.params.groupId);
     res.json(out);
   } catch (err) {
