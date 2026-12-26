@@ -45,6 +45,7 @@ Temporary deployments that create a short-lived user + group so an outside team 
 | Mutual-aid item shows no users active | cert listing failed (unknown) | `mutualAid.status.js` handling |
 | Expired deployment still active after IdP/TAK outage | first delete failed (older builds dropped the timer) | `handleExpirationFire` retry |
 | Mutual-aid expiry did not fire | worker restarted and item not rescheduled | `initExpirationScheduler` on start |
+| Mutual-aid deployment vanished after another was edited/deleted | `store.save` replaces the whole table; a stale list saved after slow awaits | `update`/`remove`/`promoteActiveStandbys` reload via `saveChangedItems`/`store.load()` right before saving (#266) |
 | Locator page asks for login | route not in public bypass | `isPublicPortalBypass` |
 
 ## Where the code lives

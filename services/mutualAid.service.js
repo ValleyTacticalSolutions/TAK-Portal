@@ -942,6 +942,14 @@ function saveAll(items) {
   store.save(items);
 }
 
+// update/remove/promote make slow identity-provider calls before saving. Save
+// against a fresh load so deployments created or edited meanwhile aren't lost.
+function saveChangedItems(changed) {
+  const byId = new Map(changed.map((x) => [String(x.id), x]));
+  const fresh = store.load().map((x) => byId.get(String(x.id)) || x);
+  saveAll(fresh);
+}
+
 async function sendMutualAidCreatedEmail({
   type,
   title,
@@ -1349,7 +1357,7 @@ async function createLinkedUsers({
 }
 
 async function update({ id, type, title, expireEnabled, expireAt, logoFile, removeLogo }) {
-  const items = store.load();
+  const items = store.load().slice();
   const idx = items.findIndex((x) => String(x.id) === String(id));
   if (idx < 0) throw new Error("Mutual aid item not found");
 
@@ -1411,6 +1419,7 @@ async function update({ id, type, title, expireEnabled, expireAt, logoFile, remo
     updatedAt: nowIso(),
   };
   items[idx] = updated;
+  const before = items.slice();
 
   if (!isSub) {
     const prevBase = baseMutualAidType(current.type);
@@ -1420,7 +1429,7 @@ async function update({ id, type, title, expireEnabled, expireAt, logoFile, remo
     }
   }
 
-  saveAll(items);
+  saveChangedItems(items.filter((x, i) => x === updated || x !== before[i]));
 
   // Update expiration schedule
   scheduleExpiration(updated);
@@ -1489,7 +1498,7 @@ async function remove({ id }) {
   }
 
   const removeIds = new Set(cascade.map((x) => String(x.id)));
-  const next = items.filter((x) => !removeIds.has(String(x.id)));
+  const next = store.load().filter((x) => !removeIds.has(String(x.id)));
   saveAll(next);
 
   return {
@@ -1572,6 +1581,7 @@ async function promoteActiveStandbys(counts) {
 
   const targetIds = new Set(targets.map((item) => String(item.id)));
   const items = store.load().map((item) => ({ ...item }));
+  const original = items.slice();
   const promoted = [];
 
   for (let i = 0; i < items.length; i++) {
@@ -1585,7 +1595,7 @@ async function promoteActiveStandbys(counts) {
   }
 
   if (promoted.length) {
-    saveAll(items);
+    saveChangedItems(items.filter((x, i) => x !== original[i]));
     console.log(
       `[MUTUAL AID] promoted ${promoted.length} standby deployment(s) to incident`
     );
