@@ -46,7 +46,7 @@ Stable attributes a downstream Authentik reader can rely on:
 
 validate badge → validate password (`passwordPolicy.service`) → resolve agency, check active → build + validate username → existence check (skippable for CSV/approval paths) → name is `Last, First` → resolve groups (template groups or manual) → add admin groups for `agency_admin`/`global_admin` (`managedAgencySuffixes`, limited by the acting admin's allowed suffixes) → `createDirectoryUser` writes the local row + outbox `create_user` (+ `set_groups`) in one transaction → audit log → optional email (`emailUserCreated`, templates in `email_templates/`). The Authentik side happens later in the worker ([directory-sync.md](directory-sync.md)).
 
-Variants share the validators: `importUsersFromCsvBuffer` (CSV; sample files `sample-users.csv`, `csv-instructions-readme.txt`), `createIntegrationUser`, access-request approval, mutual-aid creation. If you change a validator, check all of them.
+Variants share the validators: `importUsersFromCsvBuffer` (CSV; sample files `sample-users.csv`, `csv-instructions-readme.txt`), `createIntegrationUser`, access-request approval, mutual-aid creation. If you change a validator, check all of them. CSV rows are parsed per line with `parseCsvLine` (`common.util`, quote-aware). Never `split(",")` a data row: a quoted comma such as `"Smith, Jr."` shifts every later column (#270).
 
 Destructive paths: `deleteUser` (also revokes TAK certs via `tak.service` and mirrors removal to CloudTAK via `cloudtakUserSync.service` when a CloudTAK token is set and `CLOUDTAK_USER_SYNC` is not off; **disable** deliberately does not touch CloudTAK), `resetPassword`, `setUserGroups`.
 
