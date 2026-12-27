@@ -37,6 +37,7 @@ Version dropdowns on the page default to the newest version (`fillVersionSelect(
 - TAK.gov: re-lists the build's own ATAK version and compares with `isNewerVersion()` (leading semver, then `revision_code`).
 - TAKwerx: compares the build's `version` with the repo's latest release tag, only if that release still has an asset for the build's ATAK version.
 - `updateInstalledPlugin(id)` re-downloads from the build's own source and ATAK version. `updatePluginFromTakGov()` pins `atakVersion` to the version it looked up so the update never replaces a sibling build.
+- `downloadTakGovPlugin()` sends the linked TAK.gov bearer token, so it rejects any `apk_url` that isn't https on `tak.gov` or a subdomain (`isTakGovUrl()`) before the token is fetched. `guardedFetch` also drops credentials on a cross-origin redirect. Test: `tests/takGovPluginUrl.test.js`.
 - The page's "Update all" calls `POST /api/plugins/:id/update` one build at a time.
 
 ## Moving to a new ATAK version (e.g. 5.7 → 5.8)
