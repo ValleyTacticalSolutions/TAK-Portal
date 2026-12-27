@@ -2109,7 +2109,7 @@ async function importUsersFromCsvBuffer(buffer, opts = {}) {
   });
 
   for (let i = 1; i < lines.length; i++) {
-    const parts = lines[i].split(",");
+    const parts = parseCsvHeaderLine(lines[i]);
     const lineNum = i + 1;
 
     // Normalize badge so spaces/NBSP/weird chars from CSV (e.g. Excel) are stripped before validation and storage
