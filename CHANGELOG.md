@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🐛 `Bug Fix` - Editing or deleting mutual aid no longer erases new deployments (#266)<br>
 🔒 `Security` - Escape user and group names in Access Control and Email pages<br>
 🔒 `Security` - Group delete preview respects agency admin scope<br>
+🔒 `Security` - Group members mutual aid list hides unviewable deployments and logins<br>
 
 ### v2.1.14 - 12/24/26
 ✨ `Enhancement` - Escape ui-preview page list output (CodeQL XSS)<br>
