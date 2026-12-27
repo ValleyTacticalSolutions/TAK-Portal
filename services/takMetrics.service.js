@@ -169,7 +169,7 @@ function fileStamp(p) {
 
 // Key over everything buildTakAxios() reads, so a new CA, rotated cert or changed passphrase rebuilds the client.
 function metricsAxiosKey() {
-  const crypto = require("crypto");
+  // Compared in memory only, never stored or logged, so no hash (CodeQL flags hashing passwords).
   const pass = [getString("TAK_API_P12_PASSPHRASE", ""), getString("TAK_API_KEY_PASSPHRASE", "")].join("\u0000");
   return [
     getString("TAK_URL", ""),
@@ -177,7 +177,7 @@ function metricsAxiosKey() {
     fileStamp(resolvePathMaybe(getString("TAK_API_CERT_PATH", ""))),
     fileStamp(resolvePathMaybe(getString("TAK_API_KEY_PATH", ""))),
     fileStamp(resolvePathMaybe(getString("TAK_CA_PATH", ""))),
-    crypto.createHash("sha256").update(pass).digest("hex"),
+    pass,
   ].join("|");
 }
 
