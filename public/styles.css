@@ -5965,6 +5965,16 @@ body .iosStepOptional > .btn.tile {
     min-width: 0;
 }
 
+/* Mutual Aid QR modal: Save Image shares the row equally with Copy URL and
+   Show Details. Without this the accent rule (flex-grow 0) plus the row's
+   flex-basis 0 collapses it to a sliver. */
+#qrOverlay .userQrPairActions .btn#qrSaveBtn {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0;
+    margin-left: 0 !important;
+}
+
 /* Keep the pair on one row (the preference modal uses a wrapping .row). */
 #preferenceQrOverlay .row:has(> .btnOpenInApp) {
     flex-wrap: nowrap;
