@@ -22,6 +22,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🔒 `Security` - Group delete preview respects agency admin scope<br>
 🔒 `Security` - Group members mutual aid list hides unviewable deployments and logins<br>
 🔒 `Security` - TAK.gov plugin download only accepts tak.gov URLs<br>
+🔒 `Security` - Agency admins can no longer make device links for Global Admins<br>
 
 ### v2.1.14 - 12/24/26
 ✨ `Enhancement` - Escape ui-preview page list output (CodeQL XSS)<br>

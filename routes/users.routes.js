@@ -1733,8 +1733,9 @@ router.post("/enroll-qr", async (req, res) => {
     }
 
     // Enforce agency-scoped admins can only generate for their allowed agencies
-    if (!access.isGlobalAdmin && !accessSvc.isUserInAllowedAgencies(authUser, targetUser)) {
-      return res.status(403).json({ ok: false, error: "You do not have access to that user." });
+    const scope = await manageScope.checkCanManageUser(authUser, userId);
+    if (!scope.ok) {
+      return res.status(scope.status).json({ ok: false, error: scope.error });
     }
 
     const takUrl = qrSvc.getTakUrl();
@@ -1860,8 +1861,9 @@ router.post("/preference-qr", async (req, res) => {
       return res.status(404).json({ ok: false, error: "User not found" });
     }
 
-    if (!access.isGlobalAdmin && !accessSvc.isUserInAllowedAgencies(authUser, targetUser)) {
-      return res.status(403).json({ ok: false, error: "You do not have access to that user." });
+    const scope = await manageScope.checkCanManageUser(authUser, userId);
+    if (!scope.ok) {
+      return res.status(scope.status).json({ ok: false, error: scope.error });
     }
 
     const prefQr = await users.buildPreferenceQrForUser(targetUser);
@@ -1917,8 +1919,9 @@ router.post("/email-links", async (req, res) => {
     if (!targetUser || targetUser.pk == null) {
       return res.status(404).json({ ok: false, error: "User not found" });
     }
-    if (!access.isGlobalAdmin && !accessSvc.isUserInAllowedAgencies(authUser, targetUser)) {
-      return res.status(403).json({ ok: false, error: "You do not have access to that user." });
+    const scope = await manageScope.checkCanManageUser(authUser, userId);
+    if (!scope.ok) {
+      return res.status(scope.status).json({ ok: false, error: scope.error });
     }
 
     const sent = await require("../services/deviceLinksEmail.service").sendDeviceLinksEmail({
@@ -1994,8 +1997,9 @@ router.post("/data-package", async (req, res) => {
       return res.status(404).json({ ok: false, error: "User not found" });
     }
 
-    if (!access.isGlobalAdmin && !accessSvc.isUserInAllowedAgencies(authUser, targetUser)) {
-      return res.status(403).json({ ok: false, error: "You do not have access to that user." });
+    const scope = await manageScope.checkCanManageUser(authUser, userId);
+    if (!scope.ok) {
+      return res.status(scope.status).json({ ok: false, error: scope.error });
     }
 
     const prefs = users.getPreferenceDataForUser(targetUser);
