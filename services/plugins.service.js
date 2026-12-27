@@ -740,10 +740,25 @@ async function takGovFetchStreamToFile(url, accessToken, destFilePath, options =
  * @param {{ apk_url: string, display_name?: string, version?: string, package_name?: string, atak_version?: string, apk_size_bytes?: number }} pluginItem - from TAK.gov plugins list
  * @returns {Promise<{ success: boolean, plugin?: object, error?: string }>}
  */
+/** True only for https URLs on tak.gov or a subdomain (the bearer token is sent to this URL). */
+function isTakGovUrl(value) {
+  try {
+    const u = new URL(value);
+    if (u.protocol !== "https:" || u.username || u.password) return false;
+    const h = u.hostname.toLowerCase().replace(/\.$/, "");
+    return h === "tak.gov" || h.endsWith(".tak.gov");
+  } catch (_) {
+    return false;
+  }
+}
+
 async function downloadTakGovPlugin(pluginItem) {
   const apkUrl = pluginItem?.apk_url;
   if (!apkUrl || typeof apkUrl !== "string") {
     return { success: false, error: "Plugin apk_url is required." };
+  }
+  if (!isTakGovUrl(apkUrl)) {
+    return { success: false, error: "Plugin apk_url must be an https tak.gov URL." };
   }
   const token = await getTakGovAccessToken();
   if (!token.success) {
@@ -1407,6 +1422,7 @@ module.exports = {
   fetchTakGovPlugins,
   listTakGovAvailableVersions,
   downloadTakGovPlugin,
+  isTakGovUrl,
   listPlugins,
   addPluginFromFile,
   addPluginFromUrl,
