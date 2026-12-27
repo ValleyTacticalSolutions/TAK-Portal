@@ -155,10 +155,44 @@ function buildTakAxios() {
 }
 
 let _metricsAxios = null;
+let _metricsAxiosKey = "";
+
+function fileStamp(p) {
+  if (!p) return "";
+  try {
+    const st = fs.statSync(p);
+    return `${p}@${st.mtimeMs}:${st.size}`;
+  } catch {
+    return `${p}@missing`;
+  }
+}
+
+// Key over everything buildTakAxios() reads, so a new CA, rotated cert or changed passphrase rebuilds the client.
+function metricsAxiosKey() {
+  const crypto = require("crypto");
+  const pass = [getString("TAK_API_P12_PASSPHRASE", ""), getString("TAK_API_KEY_PASSPHRASE", "")].join("\u0000");
+  return [
+    getString("TAK_URL", ""),
+    fileStamp(resolvePathMaybe(getString("TAK_API_P12_PATH", ""))),
+    fileStamp(resolvePathMaybe(getString("TAK_API_CERT_PATH", ""))),
+    fileStamp(resolvePathMaybe(getString("TAK_API_KEY_PATH", ""))),
+    fileStamp(resolvePathMaybe(getString("TAK_CA_PATH", ""))),
+    crypto.createHash("sha256").update(pass).digest("hex"),
+  ].join("|");
+}
 
 function getMetricsAxios() {
-  if (!_metricsAxios) _metricsAxios = buildTakAxios();
+  const key = metricsAxiosKey();
+  if (!_metricsAxios || key !== _metricsAxiosKey) {
+    _metricsAxios = buildTakAxios();
+    _metricsAxiosKey = key;
+  }
   return _metricsAxios;
+}
+
+function clearMetricsAxiosCache() {
+  _metricsAxios = null;
+  _metricsAxiosKey = "";
 }
 
 function pickNumber(obj, keys) {
@@ -304,12 +338,13 @@ function takeWindowSamples() {
   return recent.slice(Math.max(0, recent.length - WINDOW_SAMPLES));
 }
 
-function startSamplerIfNeeded({ client, actuatorBase }) {
+function startSamplerIfNeeded({ actuatorBase }) {
   if (_samplerStarted) return;
   _samplerStarted = true;
 
   const tick = async () => {
     try {
+      const client = getMetricsAxios();
       const [disk, net, uptimeSeconds] = await Promise.all([
         getDiskFromCustomEndpoint(client, actuatorBase).catch(() => null),
         getNetworkFromCustomEndpoint(client, actuatorBase).catch(() => null),
@@ -350,7 +385,7 @@ async function buildTakMetricsSnapshot() {
   const client = getMetricsAxios();
 
   // Start background sampler (collects samples even if snapshot isn't called often)
-  startSamplerIfNeeded({ client, actuatorBase });
+  startSamplerIfNeeded({ actuatorBase });
 
   // If we have no fresh sample, do a one-off immediate fetch to avoid returning nulls
   if (!isFreshEnough()) {
@@ -859,6 +894,8 @@ function slimSubscriptionsForClientList(list) {
 }
 
 module.exports = {
+  getMetricsAxios,
+  clearMetricsAxiosCache,
   getTakMetricsSnapshot,
   getSubscriptionsAll,
   getSubscriptionsAllFull,
