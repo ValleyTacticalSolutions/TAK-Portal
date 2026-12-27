@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Stop database save errors from crashing the portal<br>
 ✨ `Enhancement` - Forward only validated hash in sync/content (CodeQL 240)<br>
 🐛 `Bug Fix` - Editing or deleting mutual aid no longer erases new deployments (#266)<br>
+🐛 `Bug Fix` - Connected clients recover after TAK certificate or CA changes (#269)<br>
 🔒 `Security` - Escape user and group names in Access Control and Email pages<br>
 🔒 `Security` - Group delete preview respects agency admin scope<br>
 🔒 `Security` - Group members mutual aid list hides unviewable deployments and logins<br>
