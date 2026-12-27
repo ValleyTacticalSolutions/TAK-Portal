@@ -44,8 +44,10 @@ Temporary deployments that create a short-lived user + group so an outside team 
 | External MOU link says not found | invite revoked/used or token under wrong prefix | `getSignInviteByToken`, `getActiveSignInviteForAgency` |
 | Mutual-aid item shows no users active | cert listing failed (unknown) | `mutualAid.status.js` handling |
 | Expired deployment still active after IdP/TAK outage | first delete failed (older builds dropped the timer) | `handleExpirationFire` retry |
+| Secrets visible in Mutual Aid page source | view got full `settings` | `/mutual-aid` route passes whitelisted `pageSettings` only (`tests/mutualAid.settingsLeak.test.js`) |
 | Mutual-aid expiry did not fire | worker restarted and item not rescheduled | `initExpirationScheduler` on start |
 | Mutual-aid deployment vanished after another was edited/deleted | `store.save` replaces the whole table; a stale list saved after slow awaits | `update`/`remove`/`promoteActiveStandbys` reload via `saveChangedItems`/`store.load()` right before saving (#266) |
+| Save Image button a sliver in the Mutual Aid QR modal | site-wide accent rule `body .btn.success` (flex-grow 0) beat the row's `flex: 1 1 0` | `#qrOverlay ... #qrSaveBtn` override in `public/styles.css` |
 | Locator page asks for login | route not in public bypass | `isPublicPortalBypass` |
 
 ## Where the code lives

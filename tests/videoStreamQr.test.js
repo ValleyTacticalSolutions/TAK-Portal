@@ -413,6 +413,13 @@ async function call(method, p, req) {
     assert.ok(copyRule, "Copy URL rule");
     assert.match(copyRule[1], /flex: 1 1 0 !important;/, "Copy URL gets 1 share");
     assert.match(qrCss, /#preferenceQrOverlay \.row:has\(> \.btnOpenInApp\) \{\s*flex-wrap: nowrap;/, "preference pair stays on one row");
+    // Mutual Aid QR (Justin, Dec 27): Save Image was squished to a sliver by the accent rule.
+    const maSave = qrCss.match(/#qrOverlay \.userQrPairActions \.btn#qrSaveBtn \{([^}]*)\}/);
+    assert.ok(maSave, "Mutual Aid Save Image rule");
+    assert.match(maSave[1], /flex: 1 1 0 !important;/, "Save Image grows like Copy URL / Show Details");
+    assert.match(maSave[1], /width: auto !important;/, "not fit-content");
+    const ma = fs.readFileSync(path.join(root, "views", "mutual-aid.ejs"), "utf8");
+    assert.match(ma, /<div class="row userQrPairActions">\s*<button class="btn success" type="button" id="qrSaveBtn"/, "Save Image sits in the Mutual Aid QR button row");
     const sm = fs.readFileSync(path.join(root, "views", "setup-my-device.ejs"), "utf8");
     assert.strictEqual((sm.match(/class="btn success btnOpenInApp"/g) || []).length, 2, "both Open In App buttons use the accent and the shared class");
     const uv = fs.readFileSync(path.join(root, "views", "users.ejs"), "utf8");

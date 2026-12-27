@@ -18,11 +18,13 @@ All notable changes to this project will be documented in this file.  Minor qual
 🐛 `Bug Fix` - Editing or deleting mutual aid no longer erases new deployments (#266)<br>
 🐛 `Bug Fix` - Connected clients recover after TAK certificate or CA changes (#269)<br>
 🐛 `Bug Fix` - CSV user import handles quoted fields containing commas<br>
+🐛 `Bug Fix` - Mutual Aid QR Save Image button no longer squished<br>
 🔒 `Security` - Escape user and group names in Access Control and Email pages<br>
 🔒 `Security` - Group delete preview respects agency admin scope<br>
 🔒 `Security` - Group members mutual aid list hides unviewable deployments and logins<br>
 🔒 `Security` - TAK.gov plugin download only accepts tak.gov URLs<br>
 🔒 `Security` - Agency admins can no longer make device links for Global Admins<br>
+🔒 `Security` - Mutual Aid page no longer exposes portal secrets<br>
 
 ### v2.1.14 - 12/24/26
 ✨ `Enhancement` - Escape ui-preview page list output (CodeQL XSS)<br>
