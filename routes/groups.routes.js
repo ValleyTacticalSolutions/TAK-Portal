@@ -1212,7 +1212,13 @@ router.get("/:groupId/members", async (req, res) => {
 
     let mutual = [];
     try {
-      const items = mutualAid.list() || [];
+      // Scope to deployments this user may view, and never return the
+      // enrollment login (password/username) in a members response.
+      const items = (mutualAid.listForUser(authUser) || []).map((it) => {
+        const { password: _pw, username: _un, enrollmentQr: _qr, ...safe } =
+          it || {};
+        return safe;
+      });
       const groupName = String(group?.name || "").trim();
       mutual = items.filter((it) => {
         const idMatch = String(it.groupId || "") === String(groupId);

@@ -184,3 +184,17 @@ assert.ok(
   console.error(err);
   process.exit(1);
 });
+
+const routesSrc = fs.readFileSync(
+  path.join(__dirname, "..", "routes", "groups.routes.js"),
+  "utf8"
+);
+const membersStart = routesSrc.indexOf("mutualAid.listForUser(authUser)");
+assert.ok(
+  membersStart >= 0 && !/mutualAid\.list\(\)/.test(routesSrc),
+  "group members endpoint must scope mutual aid with listForUser, not list()"
+);
+assert.ok(
+  /password: _pw[\s\S]{0,80}username: _un/.test(routesSrc.slice(membersStart, membersStart + 400)),
+  "group members endpoint must strip mutual aid password/username"
+);
