@@ -3982,7 +3982,7 @@
               var hidden = document.getElementById("customClientsJson");
               var editor = document.getElementById("customClientsEditor");
               var addBtn = document.getElementById("customClientsAdd");
-              var addRow = document.getElementById("customClientsAddRow");
+              var addRowWrap = document.getElementById("customClientsAddRow");
               var tpl = document.getElementById("ccItemTemplate");
               if (!modal || !hidden || !editor || !addBtn || !tpl) return;
               var clients = [];
@@ -4093,12 +4093,12 @@
                 $("ccError").style.display = "none";
                 syncPlatformFields();
                 editor.style.display = "block";
-                addRow.style.display = "none";
+                addRowWrap.style.display = "none";
                 $("ccName").focus();
               }
               function closeEditor() {
                 editor.style.display = "none";
-                addRow.style.display = "";
+                addRowWrap.style.display = "";
                 editingId = "";
               }
               function fail(msg) {
