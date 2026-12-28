@@ -152,7 +152,7 @@ assert.ok(
 // Issue #147: no nested "?" button inside the Add button, Title Case labels
 assert.ok(!/<button[^>]*id="customClientsAdd"[^>]*>[^<]*<span class="settings-help-tip|<button[^>]*id="customClientsAdd">[^]*?ccTip[^]*?<\/button>/.test(settings.replace(/\r/g, "")) || /id="customClientsAdd">Add Custom Client<\/button>/.test(settings), "Add button holds no help tip");
 assert.ok(/id="customClientsAdd">Add Custom Client<\/button>/.test(settings), "Add Custom Client is Title Case");
-assert.ok(/id="customClientsAddRow"/.test(settings) && /addRow\.style\.display = "none"/.test(settings), "help tip hides with the Add button while editing");
+assert.ok(/id="customClientsAddRow"/.test(settings) && /addRowWrap\.style\.display = "none"/.test(settings), "help tip hides with the Add button while editing");
 assert.ok(settings.includes('id="ccSave">Save Client<') && settings.includes('id="ccUpload">Upload File<') && settings.includes('Remove File</button>'), "editor buttons are Title Case");
 
 // CodeQL: file paths are confined with resolveInside; template ids are validated before innerHTML
@@ -165,5 +165,15 @@ assert.ok(settings.includes("(ios|android|web|pc)$/.test(String(c.platform))"), 
 // CodeQL "DOM text reinterpreted as HTML": addRow clones the <template> content, never re-parses it via innerHTML
 assert.ok(settings.includes("tpl.content.cloneNode(true)"), "addRow clones template content");
 assert.ok(!/tpl\.innerHTML/.test(settings), "addRow must not re-parse template text as HTML");
+
+// #324: a `var addRow` DOM lookup shadowed `function addRow(c)`, so Save Client threw "addRow is not a function"
+{
+  const start = settings.indexOf('var hidden = document.getElementById("customClientsJson")');
+  const block = settings.slice(start, settings.indexOf("})();", start));
+  const fns = new Set([...block.matchAll(/function\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1]));
+  const clash = [...block.matchAll(/\b(?:var|let|const)\s+([A-Za-z_$][\w$]*)\s*=/g)].map((m) => m[1]).filter((n) => fns.has(n));
+  assert.deepStrictEqual(clash, [], "custom client script variables must not shadow its functions");
+  assert.ok(block.includes("addRow(next)"), "new client is added through addRow()");
+}
 
 console.log("customTakClients tests passed");
