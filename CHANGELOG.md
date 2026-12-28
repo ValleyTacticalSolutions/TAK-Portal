@@ -23,6 +23,9 @@ All notable changes to this project will be documented in this file.  Minor qual
 🐛 `Bug Fix` - Mutual Aid QR Save Image button no longer squished<br>
 🐛 `Bug Fix` - Fix bulk add by source group failing with ambiguous column error<br>
 🐛 `Bug Fix` - CloudTAK rebuild stops on a bad compose file list<br>
+⬆️ `Dependency Update` - Build(deps): Bump sanitize-html from 2.18.2 to 2.19.0<br>
+⬆️ `Dependency Update` - Build(deps): Bump @tak-ps/node-tak from 12.43.0 to 12.48.0<br>
+⬆️ `Dependency Update` - Build(deps): Bump geotiff-geokeys-to-proj4 from 2026.11.15 to 2026.12.12<br>
 🔒 `Security` - Escape user and group names in Access Control and Email pages<br>
 🔒 `Security` - Group delete preview respects agency admin scope<br>
 🔒 `Security` - Group members mutual aid list hides unviewable deployments and logins<br>
