@@ -20,8 +20,8 @@ function run(envBody, withOverlay) {
   fs.writeFileSync(path.join(tmp, ".env"), envBody.split("{S}").join(stack));
   const override = `${stack}/docker-compose.marketplace.yml`;
   if (withOverlay) fs.writeFileSync(path.join(tmp, "docker-compose.marketplace.yml"), "services: {}\n");
-  // Values go in through the environment, never into the command text.
-  const r = spawnSync("bash", ["-c", `CF=docker-compose.yml\n${fn}\npin_csp_compose_file`], { encoding: "utf8", env: { ...process.env, STACK: stack, OVERRIDE: override } });
+  // Script goes in on stdin and values through the environment, never into the command line.
+  const r = spawnSync("bash", ["-s"], { input: `CF=docker-compose.yml\n${fn}\npin_csp_compose_file\n`, cwd: tmp, encoding: "utf8", env: { ...process.env, STACK: stack, OVERRIDE: override } });
   const env = fs.readFileSync(path.join(tmp, ".env"), "utf8");
   fs.rmSync(tmp, { recursive: true, force: true });
   return { r, env, stack };
