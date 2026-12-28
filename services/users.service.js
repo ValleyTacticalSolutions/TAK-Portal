@@ -106,6 +106,8 @@ function normalizePhone(phone) {
   return String(phone ?? "").trim().slice(0, 40);
 }
 
+const MAX_BULK_CSV_LINES = 20000;
+
 function normalizeCsvHeaderName(h) {
   return String(h || "")
     .trim()
@@ -2041,6 +2043,8 @@ async function importUsersFromCsvBuffer(buffer, opts = {}) {
 
   if (lines.length < 2)
     throw new Error("CSV must include header + at least one data row");
+  if (lines.length > MAX_BULK_CSV_LINES + 1)
+    throw new Error(`CSV has too many rows (max ${MAX_BULK_CSV_LINES})`);
 
   reportProgress({ phase: "parsing", total: Math.max(0, lines.length - 1), processed: 0, created: 0, skipped: 0, force: true });
 
