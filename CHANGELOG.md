@@ -23,6 +23,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🐛 `Bug Fix` - Mutual Aid QR Save Image button no longer squished<br>
 🐛 `Bug Fix` - Fix bulk add by source group failing with ambiguous column error<br>
 🐛 `Bug Fix` - CloudTAK rebuild stops on a bad compose file list<br>
+🐛 `Bug Fix` - Marketplace jobs keep CloudTAK's absolute COMPOSE_FILE paths (#335)<br>
 ⬆️ `Dependency Update` - Build(deps): Bump marked from 18.4.0 to 18.4.4<br>
 ⬆️ `Dependency Update` - Build(deps): Bump maplibre-gl from 6.22.0 to 6.23.1<br>
 ⬆️ `Dependency Update` - Build(deps): Bump sanitize-html from 2.18.2 to 2.19.0<br>
