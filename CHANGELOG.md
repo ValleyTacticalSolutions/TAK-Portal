@@ -20,6 +20,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🐛 `Bug Fix` - CSV user import handles quoted fields containing commas<br>
 🐛 `Bug Fix` - Mutual Aid QR Save Image button no longer squished<br>
 🐛 `Bug Fix` - Fix bulk add by source group failing with ambiguous column error<br>
+🐛 `Bug Fix` - CloudTAK rebuild stops on a bad compose file list<br>
 🔒 `Security` - Escape user and group names in Access Control and Email pages<br>
 🔒 `Security` - Group delete preview respects agency admin scope<br>
 🔒 `Security` - Group members mutual aid list hides unviewable deployments and logins<br>
