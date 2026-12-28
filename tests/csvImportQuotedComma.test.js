@@ -20,3 +20,10 @@ const { importUsersFromCsvBuffer } = require("../services/users.service");
   );
   console.log("ok csvImportQuotedComma");
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// Row cap: an oversized CSV is rejected before any per-row work (CodeQL 243).
+(async () => {
+  const csv = "badge,agency,firstname,lastname,password,template\n" + "1,a,b,c,,t\n".repeat(20001);
+  await assert.rejects(() => importUsersFromCsvBuffer(Buffer.from(csv)), /too many rows/);
+  console.log("ok csvImportRowCap");
+})().catch((e) => { console.error(e); process.exit(1); });
