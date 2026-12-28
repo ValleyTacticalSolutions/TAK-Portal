@@ -4,7 +4,7 @@
 # Do not add shell/eval; validate every argument.
 set -euo pipefail
 
-HELPER_VERSION=12
+HELPER_VERSION=13
 CADDY_SITES_D="${TAK_PORTAL_CADDY_SITES_D:-/etc/caddy/sites.d}"
 
 die() {
@@ -413,10 +413,14 @@ cmd_rebuild() {
   command -v docker >/dev/null 2>&1 || die "docker not found"
 
   cd "$ct"
-  local args=()
+  # Capture first: a failure inside a process substitution would be ignored and docker
+  # would run with a partial -f list.
+  local args=() files_out line
+  files_out=$(compose_file_args "$ct") || die "could not build the compose file list"
   while IFS= read -r line; do
-    args+=("$line")
-  done < <(compose_file_args "$ct")
+    [ -n "$line" ] && args+=("$line")
+  done <<<"$files_out"
+  [ "${#args[@]}" -gt 0 ] || die "no compose files found in $ct"
 
   export BUILDKIT_PROGRESS=plain
   export COMPOSE_ANSI=never
