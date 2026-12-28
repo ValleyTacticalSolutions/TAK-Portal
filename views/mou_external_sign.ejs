@@ -151,9 +151,16 @@
       return { x: (source.clientX - rect.left) * scaleX, y: (source.clientY - rect.top) * scaleY };
     }
     if (canvas && ctx) {
-      canvas.addEventListener("mousedown", function (evt) { evt.preventDefault(); drawing = true; var p = pointFromEvent(evt); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
-      canvas.addEventListener("mousemove", function (evt) { if (!drawing) return; evt.preventDefault(); var p = pointFromEvent(evt); ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.strokeStyle = "#111827"; ctx.lineTo(p.x, p.y); ctx.stroke(); hasInk = true; });
-      window.addEventListener("mouseup", function () { drawing = false; });
+      var begin = function (evt) { evt.preventDefault(); drawing = true; var p = pointFromEvent(evt); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+      var draw = function (evt) { if (!drawing) return; evt.preventDefault(); var p = pointFromEvent(evt); ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.strokeStyle = "#111827"; ctx.lineTo(p.x, p.y); ctx.stroke(); hasInk = true; };
+      var end = function (evt) { if (evt && evt.cancelable) evt.preventDefault(); drawing = false; };
+      canvas.addEventListener("mousedown", begin);
+      canvas.addEventListener("mousemove", draw);
+      window.addEventListener("mouseup", end);
+      canvas.addEventListener("touchstart", begin, { passive: false });
+      canvas.addEventListener("touchmove", draw, { passive: false });
+      canvas.addEventListener("touchend", end, { passive: false });
+      canvas.addEventListener("touchcancel", end, { passive: false });
     }
     if (clearBtn && canvas && hidden) {
       clearBtn.addEventListener("click", function () { ctx.clearRect(0, 0, canvas.width, canvas.height); hasInk = false; hidden.value = ""; });
