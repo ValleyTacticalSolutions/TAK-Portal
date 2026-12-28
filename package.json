@@ -54,7 +54,7 @@
     "geotiff-geokeys-to-proj4": "^2026.12.12",
     "jimp": "2.3.0",
     "maplibre-gl": "6.22.0",
-    "marked": "^18.4.0",
+    "marked": "^18.4.4",
     "milsymbol": "^3.0.6",
     "multer": "^2.5.0",
     "node-forge": "^1.4.5",
