@@ -1561,8 +1561,8 @@ function updateGroupScopeDetailOptions() {
     groupScopeDetailSelect.value = "";
 
     // Single-agency admin: default sub-filter to their only managed agency.
-    if (!IS_GLOBAL_ADMIN && prefixList.length === 1) {
-      groupScopeDetailSelect.value = prefixList[0];
+    if (!IS_GLOBAL_ADMIN && scopedAgencies.length === 1) {
+      groupScopeDetailSelect.value = String(scopedAgencies[0].name || "").trim();
     }
   }
 }

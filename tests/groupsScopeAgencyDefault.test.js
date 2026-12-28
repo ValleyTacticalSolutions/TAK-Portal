@@ -1,0 +1,11 @@
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const src = fs.readFileSync(path.join(__dirname, "..", "views", "groups.ejs"), "utf8");
+const start = src.indexOf("function updateGroupScopeDetailOptions");
+assert(start > 0, "function found");
+const end = src.indexOf("async function loadGroups", start);
+const body = src.slice(start, end);
+assert(!/prefixList/.test(body), "updateGroupScopeDetailOptions must not use out-of-scope prefixList");
+assert(/scopedAgencies\.length === 1/.test(body), "single-agency default uses scopedAgencies");
+console.log("ok");
