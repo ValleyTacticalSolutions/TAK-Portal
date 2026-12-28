@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🐛 `Bug Fix` - Editing or deleting mutual aid no longer erases new deployments (#266)<br>
 🐛 `Bug Fix` - Connected clients recover after TAK certificate or CA changes (#269)<br>
 🐛 `Bug Fix` - CSV user import handles quoted fields containing commas<br>
+🐛 `Bug Fix` - Directory sync recovers after a database error<br>
 🐛 `Bug Fix` - Mutual Aid QR Save Image button no longer squished<br>
 🐛 `Bug Fix` - Fix bulk add by source group failing with ambiguous column error<br>
 🔒 `Security` - Escape user and group names in Access Control and Email pages<br>

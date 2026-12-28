@@ -689,8 +689,8 @@ async function inboundSnapshot() {
   if (_backupPause > 0) return;
   if (_snapshotRunning) return;
   _snapshotRunning = true;
-  await db.query(`UPDATE directory_sync SET last_started_at = now() WHERE id = 1`);
   try {
+    await db.query(`UPDATE directory_sync SET last_started_at = now() WHERE id = 1`);
     // DB clock before anything is read: rows touched at/after this were made or linked while
     // the snapshot ran, so the cleanups below must not delete them (#137).
     const startedRow = await db.query(`SELECT now() AS t`);
