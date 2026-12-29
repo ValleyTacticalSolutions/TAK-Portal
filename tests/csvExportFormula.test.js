@@ -18,4 +18,19 @@ for (const f of ["services/users.service.js", "services/groups.service.js", "rou
   const src = fs.readFileSync(path.join(__dirname, "..", f), "utf8");
   assert(/\^\[=\+\\-@\\t\\r\]/.test(src), f + " csvEscapeCell must neutralise formulas");
 }
+
+// Real output for the helper and the MOU export.
+const { neutralizeFormula } = require("../services/csvSafe.service");
+for (const c of ["=1+1", "+1", "-1", "@SUM(A1)", "\tx", "\rx"]) {
+  assert.strictEqual(neutralizeFormula(c), "'" + c);
+}
+assert.strictEqual(neutralizeFormula("Jane"), "Jane");
+assert.strictEqual(neutralizeFormula(null), "");
+
+const mou = require("../routes/mou.routes");
+const mouCsv = mou.rowsToCsv(["signer_name", "agency_name", "mou_title"], [["=1+1", "@evil", "+cmd"]]);
+assert.strictEqual(mouCsv.split("\n")[1], "'=1+1,'@evil,'+cmd");
+
+const usersSrc = fs.readFileSync(path.join(__dirname, "..", "routes/users.routes.js"), "utf8");
+assert.strictEqual((usersSrc.match(/const s = neutralizeFormula\(v\);/g) || []).length, 2, "both backfill preview csvEscape must neutralise formulas");
 console.log("csvExportFormula ok");

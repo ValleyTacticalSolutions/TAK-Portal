@@ -1,4 +1,5 @@
 const randomIdSvc = require("../services/randomId");
+const { neutralizeFormula } = require("../services/csvSafe.service");
 const express = require("express");
 const { toErrorPayload } = require("../services/apiErrorPayload.service");
 const router = express.Router();
@@ -850,7 +851,7 @@ router.get("/roles/backfill-preview.csv", async (req, res) => {
 
     const rows = await users.getMissingUserRolePreviewRows();
     const csvEscape = (v) => {
-      const s = String(v == null ? "" : v);
+      const s = neutralizeFormula(v);
       return `"${s.replace(/"/g, '""')}"`;
     };
     const header = [
@@ -1429,7 +1430,7 @@ router.get("/current-template/backfill-preview.csv", async (req, res) => {
 
     const rows = await users.getCurrentTemplateBackfillPreviewRows();
     const csvEscape = (v) => {
-      const s = String(v == null ? "" : v);
+      const s = neutralizeFormula(v);
       return `"${s.replace(/"/g, '""')}"`;
     };
     const header = [
