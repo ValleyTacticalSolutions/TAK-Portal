@@ -69,6 +69,7 @@ Version dropdowns on the page default to the newest version (`fillVersionSelect(
 | A plugin shows under "Unknown version" | Upload whose APK has no `plugin-api` meta-data, or added before uploads were parsed | The next successful OTA sync fills it from the APK; otherwise re-upload |
 | Move dialog says "Link TAK.gov to fetch this plugin" | TAK.gov-sourced build while unlinked | Link under Add plugins → TAK.gov, reopen the dialog |
 | "TAK.gov session has expired" | Refresh token died (`isTakGovSessionExpiredError()`) | Unlink and link again; the page re-syncs via `resyncTakGovLinkUi()` |
+| TAK.gov stuck on "Not linked to TAK.gov" after linking, until restart | `getTakGovAccessToken()` cleared `takGovRefreshInFlight` inside the async body; an early return (no refresh token) ran before the assignment, leaving a stale resolved promise | Fixed: the flag is cleared via `.then()` after the promise is stored. Test: `tests/takGovTokenInFlight.test.js` |
 
 ## Where the code lives
 
