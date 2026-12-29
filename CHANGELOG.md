@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ### v2.1.16 - IN PROGRESS
 ⬆️ `Dependency Update` - Build(deps): Bump node-forge from 1.4.5 to 1.5.0<br>
 🔒 `Security` - Agency admins can no longer move groups to other agencies<br>
+🔒 `Security` - CSV exports neutralise spreadsheet formulas in cells<br>
 
 ### v2.1.15 - 12/28/26
 ✨ `Enhancement` - Cap CSV user import rows (CodeQL 243)<br>

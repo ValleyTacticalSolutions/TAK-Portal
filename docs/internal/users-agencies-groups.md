@@ -158,3 +158,5 @@ Setup My Device → ATAK card → **Step 5: Video Streaming (ICU)** and TAK Awar
 Note: the agency State dropdown has separate `USA` and `FED` stored values (#237); before that both options posted `FED`. Existing agencies keep their stored value. The state lists live in `routes/agencies.routes.js`, `views/agencies.ejs`, `services/stateCodeRename.service.js` and `services/userRequests.service.js`.
 
 **Public Account Lookup (`/lookup`, `server.js`)**: the agency is picked by `agenciesStore.findLookupAgencyByEmail` — lookup enabled **and a non-empty** approved-domain list containing the email's domain. `emailDomainInAgencyList` alone returns true for an empty list (no restriction), which would let anyone get a QR mailed to their own address; never use it by itself for a public path. Saving an empty list at `POST /:index/lookup/domain` also turns `lookupEnabled` off.
+
+CSV exports (users, groups, agencies, templates) prefix any cell starting with `=`, `+`, `-`, `@`, tab or CR with a single quote in `csvEscapeCell` so spreadsheets never run it as a formula (#290). Keep all four copies in step.

@@ -1360,7 +1360,9 @@ function parseChannelBehaviorFromGroupName(fullName) {
 }
 
 function csvEscapeCell(value) {
-  const s = String(value == null ? "" : value);
+  const raw = String(value == null ? "" : value);
+  // Spreadsheet formula injection: prefix cells Excel/Sheets would evaluate.
+  const s = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return `"${s.replace(/"/g, '""')}"`;
 }
 
