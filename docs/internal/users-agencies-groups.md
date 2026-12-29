@@ -71,6 +71,9 @@ A channel's behavior is only a name suffix: `X` (both), `X_READ`, `X_WRITE`. **C
 - The create form has the same three behaviors in a multi-select dropdown (`#createBehaviors`, shared `.ma-multiselect` styles, only BOTH ticked by default). Both paths use `createGroups()`: one POST per group, in order, stopping at the first failure; the create form then leaves only the groups still to create ticked.
 - Each pick is a normal `POST /api/groups` with the source's description, type/detail and private flag. Members and admin access are not copied.
 
+## Group edit: agency scope (ops #288)
+PATCH `/api/groups/:groupId` checks "own agency only" for non-global admins on both paths: with `groupType`, and detail-only (`groupTypeDetail` without `groupType`). Detail-only must be unchanged or one of the admin's managed agency names, else 403.
+
 ## Renames
 
 Agency/group/county/state-code renames cascade and are separate services (all keep the agency `id`; admin group lookup goes through `findAgencyAdminGroup`): `agencyAbbrevRename`, `agencyNameRename`, `agencyUsernameTokenRename`, `countyNameRename`, `stateCodeRename`, `groupRenamePropagate` (+ `groupRenameAlias.store`, keeps old names resolvable), `agencyDelete`. They rewrite usernames/groups through the outbox. Touching naming rules means checking these.

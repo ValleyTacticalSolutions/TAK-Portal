@@ -626,6 +626,26 @@ router.patch("/:groupId", async (req, res) => {
         renameOpts.private = privateStatus;
       }
       if (hasGroupTypeDetail) {
+        if (!access.isGlobalAdmin) {
+          // Detail-only edits must not move a group to another agency.
+          const beforeDetail = String(
+            before?.created_type_detail || before?.attributes?.created_type_detail || ""
+          ).trim().toLowerCase();
+          const sameDetail = String(groupTypeDetail || "").toLowerCase() === beforeDetail;
+          const allowedSuffixes = access.allowedAgencySuffixes || [];
+          const managedOk =
+            groupTypeDetail &&
+            allAgencies.some(
+              (a) =>
+                allowedSuffixes.includes(String(a.suffix || "").trim().toLowerCase()) &&
+                String(a.name || "").trim().toLowerCase() === String(groupTypeDetail).toLowerCase()
+            );
+          if (!sameDetail && !managedOk) {
+            return res.status(403).json({
+              error: "You may only assign groups to your own agency.",
+            });
+          }
+        }
         renameOpts.groupTypeDetail = groupTypeDetail;
       }
     }
