@@ -3,6 +3,7 @@ const express = require("express");
 const multer = require("multer");
 const { createZipArchive } = require("../services/zipArchive");
 const mouService = require("../services/mouService");
+const { neutralizeFormula } = require("../services/csvSafe.service");
 const mouScheduler = require("../services/mouScheduler");
 const auditSvc = require("../services/auditLog.service");
 const permsSvc = require("../services/permissions.service");
@@ -181,7 +182,7 @@ function buildContentDisposition(disposition, fileName) {
 }
 
 function csvEscape(value) {
-  const str = String(value ?? "");
+  const str = neutralizeFormula(value);
   if (/[",\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -2763,3 +2764,4 @@ router.get(
 );
 
 module.exports = router;
+module.exports.rowsToCsv = rowsToCsv;

@@ -196,7 +196,9 @@ router.get("/with-counts", async (req, res) => {
 });
 
 function csvEscapeCell(value) {
-  const s = String(value ?? "");
+  const raw = String(value ?? "");
+  // Spreadsheet formula injection: prefix cells Excel/Sheets would evaluate.
+  const s = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }
