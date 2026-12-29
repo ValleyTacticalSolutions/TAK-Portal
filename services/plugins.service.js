@@ -354,7 +354,7 @@ async function getTakGovAccessToken() {
     return takGovRefreshInFlight;
   }
 
-  takGovRefreshInFlight = (async () => {
+  const inFlight = (async () => {
     try {
       // Re-check cache after winning the lock (another waiter may have refreshed).
       const cachedNow = Date.now();
@@ -480,11 +480,17 @@ async function getTakGovAccessToken() {
       startTakGovKeepalive();
       return { success: true, access_token: data.access_token };
     } finally {
-      takGovRefreshInFlight = null;
+      // Cleared below, after the promise is stored: an early return (no await) would
+      // otherwise clear the flag before the assignment and leave a stale result forever.
     }
   })();
+  takGovRefreshInFlight = inFlight;
+  const clearInFlight = () => {
+    if (takGovRefreshInFlight === inFlight) takGovRefreshInFlight = null;
+  };
+  inFlight.then(clearInFlight, clearInFlight);
 
-  return takGovRefreshInFlight;
+  return inFlight;
 }
 
 const TAK_GOV_PLUGINS_URL = "https://tak.gov/eud_api/software/v1/plugins";
