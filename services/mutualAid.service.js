@@ -1513,7 +1513,6 @@ async function remove({ id }) {
 async function getQr({ id }) {
   const item = getById(id);
   if (!item) throw new Error("Mutual aid item not found");
-  await require("./authentikTokens.service").assertLdapReady(item.username);
   const { enrollUrl, qrCode } = await getOrBuildEnrollmentQr(item);
   const items = store.load();
   const anchor = findGroupAnchorItem(items, item.groupId);
@@ -1541,7 +1540,6 @@ function warmQrCache(item) {
 async function getQrDownload({ id }) {
   const item = getById(id);
   if (!item) throw new Error("Mutual aid item not found");
-  await require("./authentikTokens.service").assertLdapReady(item.username);
   const pngBuffer = await qrPngBuffer(item.username, item.password, item);
   const safeUser = String(item.username || "")
     .toLowerCase()

@@ -6,7 +6,6 @@ const settingsSvc = require("./services/settings.service");
 const jsonImport = require("./services/jsonImport.service");
 const directorySync = require("./services/directorySync.service");
 const takGroupRefresh = require("./services/takGroupRefresh.service");
-const ldapCacheReload = require("./services/ldapCacheReload.service");
 const pgCache = require("./services/pgCache");
 const axios = require("axios");
 const pkg = require("./package.json");
@@ -137,7 +136,6 @@ async function main() {
 
   every(15 * 1000, writeHeartbeat);
   every(200, () => directorySync.drainOutbox());
-  every(1000, () => ldapCacheReload.flushDue());
   every(1000, () => takGroupRefresh.flushDue());
   every(INBOUND_SECONDS * 1000, () => directorySync.inboundSnapshot());
   void directorySync.inboundSnapshot().catch((e) =>
