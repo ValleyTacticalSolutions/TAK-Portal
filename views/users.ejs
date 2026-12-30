@@ -19,7 +19,13 @@
       minLength: 12,
       placeholder: "Min 12 characters: upper, lower, number, and symbol",
       pattern: "(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{12,}",
-      requirements: ["12 Characters", "1 Lowercase Letter", "1 Uppercase Letter", "1 Number", "1 Symbol"],
+      requirements: [
+        { key: "length", text: "12 Characters" },
+        { key: "lowercase", text: "1 Lowercase Letter" },
+        { key: "uppercase", text: "1 Uppercase Letter" },
+        { key: "number", text: "1 Number" },
+        { key: "symbol", text: "1 Symbol" }
+      ],
       title: "Password must contain a minimum of 12 characters, upper, lower, number, and symbol"
     };
   %>
@@ -395,7 +401,7 @@
               <span>Minimum Password Requirements:</span>
               <ul>
                 <% (pp.requirements || []).forEach(function (r) { %>
-                <li><%= r %></li>
+                <li data-requirement="<%= r.key %>"><%= r.text %></li>
                 <% }); %>
               </ul>
             </div>
@@ -620,16 +626,21 @@ function passwordPolicyCount(pwd, re) {
   return (String(pwd || "").match(re) || []).length;
 }
 
+// One policy rule. A rule turned off in Settings always passes.
+function passwordRequirementMet(key, pwd) {
+  const p = String(pwd || "");
+  const pol = PASSWORD_POLICY || {};
+  if (key === "length") return p.length >= (pol.minLength || 12);
+  if (key === "lowercase") return !pol.requireLowercase || passwordPolicyCount(p, /[a-z]/g) >= (pol.lowercaseCount || 1);
+  if (key === "uppercase") return !pol.requireUppercase || passwordPolicyCount(p, /[A-Z]/g) >= (pol.uppercaseCount || 1);
+  if (key === "number") return !pol.requireNumber || passwordPolicyCount(p, /[0-9]/g) >= (pol.numberCount || 1);
+  if (key === "symbol") return !pol.requireSymbol || passwordPolicyCount(p, /[^A-Za-z0-9]/g) >= (pol.symbolCount || 1);
+  return false;
+}
+
 function isValidPassword(pwd) {
   if (!pwd) return true;
-  const p = String(pwd);
-  const pol = PASSWORD_POLICY || {};
-  if (p.length < (pol.minLength || 12)) return false;
-  if (pol.requireLowercase && passwordPolicyCount(p, /[a-z]/g) < (pol.lowercaseCount || 1)) return false;
-  if (pol.requireUppercase && passwordPolicyCount(p, /[A-Z]/g) < (pol.uppercaseCount || 1)) return false;
-  if (pol.requireNumber && passwordPolicyCount(p, /[0-9]/g) < (pol.numberCount || 1)) return false;
-  if (pol.requireSymbol && passwordPolicyCount(p, /[^A-Za-z0-9]/g) < (pol.symbolCount || 1)) return false;
-  return true;
+  return ["length", "lowercase", "uppercase", "number", "symbol"].every((key) => passwordRequirementMet(key, pwd));
 }
 
 (function(){
@@ -3082,8 +3093,12 @@ wirePasswordToggle(pw1, pw1Toggle);
 wirePasswordToggle(pw2, pw2Toggle);
 
 // Reset Password stays disabled until both boxes hold the same password.
+// Each requirement bullet becomes a green check once the new password meets it.
 function refreshResetPwState() {
   resetPwBtn.disabled = !pw1.value || pw1.value !== pw2.value;
+  document.querySelectorAll("#editPasswordRequirements [data-requirement]").forEach((li) => {
+    li.classList.toggle("isMet", passwordRequirementMet(li.dataset.requirement, pw1.value));
+  });
 }
 pw1.addEventListener("input", refreshResetPwState);
 pw2.addEventListener("input", refreshResetPwState);
@@ -5050,6 +5065,11 @@ body.noScroll .main{
   gap: 2px 16px;
   margin: 4px 0 0;
   padding-left: 18px;
+}
+
+.editPasswordRequirements li.isMet{
+  list-style-type: "\2713\00a0";
+  color: var(--ok-text);
 }
 
 .editPasswordFields .passwordWrap{

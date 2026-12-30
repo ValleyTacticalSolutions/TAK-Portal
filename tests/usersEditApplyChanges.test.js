@@ -35,8 +35,8 @@ function fnSource(name) {
     ["New Password", "Confirm New Password"]
   );
   assert.deepStrictEqual(
-    [...html.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]),
-    ["14 Characters", "1 Lowercase Letter", "1 Uppercase Letter", "1 Number"],
+    [...html.matchAll(/<li data-requirement="([^"]*)">([^<]*)<\/li>/g)].map((m) => [m[1], m[2]]),
+    [["length", "14 Characters"], ["lowercase", "1 Lowercase Letter"], ["uppercase", "1 Uppercase Letter"], ["number", "1 Number"]],
     "bullets follow the configured policy"
   );
   assert.match(html, /class="btn success editPasswordResetBtn" id="resetPwBtn"/, "same color as Apply Changes");
@@ -44,9 +44,34 @@ function fnSource(name) {
   assert.match(src, /\.editPasswordResetBtn:disabled,/, "Reset Password has a greyed-out style");
   assert.strictEqual(src.match(/pw1\.value = ""; pw2\.value = "";\n  refreshResetPwState\(\);/g).length, 2, "clearing the boxes disables it again");
   for (const box of ["pw1", "pw2"]) assert.ok(src.includes(`${box}.addEventListener("input", refreshResetPwState)`));
-  const ctx = { pw1: { value: "" }, pw2: { value: "" }, resetPwBtn: {} };
+  const met = new Set();
+  const bullets = ["length", "lowercase", "uppercase", "number", "symbol"].map((key) => ({
+    dataset: { requirement: key },
+    classList: { toggle: (cls, on) => (assert.strictEqual(cls, "isMet"), on ? met.add(key) : met.delete(key)) },
+  }));
+  const ctx = {
+    pw1: { value: "" }, pw2: { value: "" }, resetPwBtn: {},
+    document: { querySelectorAll: () => bullets },
+    PASSWORD_POLICY: getViewModel({ PASSWORD_POLICY_MIN_LENGTH: "6", PASSWORD_POLICY_NUMBER_COUNT: "2" }).client,
+  };
   vm.createContext(ctx);
-  vm.runInContext(fnSource("refreshResetPwState"), ctx);
+  for (const fn of ["passwordPolicyCount", "passwordRequirementMet", "isValidPassword", "refreshResetPwState"]) {
+    vm.runInContext(fnSource(fn), ctx);
+  }
+  assert.match(src, /\.editPasswordRequirements li\.isMet\{\s*list-style-type: "\\2713\\00a0";\s*color: var\(--ok-text\);/, "met bullets are green checks");
+  for (const [pwd, expected] of [
+    ["", []],
+    ["a", ["lowercase"]],
+    ["aB1", ["lowercase", "uppercase"]],
+    ["aB12", ["lowercase", "uppercase", "number"]],
+    ["aB12!x", ["length", "lowercase", "uppercase", "number", "symbol"]],
+    ["", []],
+  ]) {
+    ctx.pw1.value = pwd;
+    ctx.refreshResetPwState();
+    assert.deepStrictEqual([...met].sort(), [...expected].sort(), `checks for "${pwd}"`);
+    assert.strictEqual(ctx.isValidPassword(pwd), !pwd || expected.length === 5, `valid: "${pwd}"`);
+  }
   for (const [a, b, disabled] of [["", "", true], ["abc", "", true], ["abc", "abd", true], ["abc", "abc", false]]) {
     ctx.pw1.value = a;
     ctx.pw2.value = b;

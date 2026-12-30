@@ -258,16 +258,29 @@ function validatePassword(password, settings) {
   return null;
 }
 
+/** Bullets, e.g. { key: "length", text: "12 Characters" }. The page checks each key live. */
+function requirementBullets(policy) {
+  // Same order as requirementParts().
+  const keys = [
+    "length",
+    policy.requireLowercase && "lowercase",
+    policy.requireUppercase && "uppercase",
+    policy.requireNumber && "number",
+    policy.requireSymbol && "symbol",
+  ].filter(Boolean);
+  return requirementParts(policy).map((part, i) => ({
+    key: keys[i],
+    text: part.replace(/^at least /, "").replace(/\b[a-z]/g, (c) => c.toUpperCase()),
+  }));
+}
+
 /** View + client payload used by EJS forms. */
 function getViewModel(settings) {
   const policy = getPolicy(settings);
   return {
     ...policy,
     placeholder: shortRequirementList(policy),
-    // Bullet text, e.g. "12 Characters", "1 Lowercase Letter".
-    requirements: requirementParts(policy).map((part) =>
-      part.replace(/^at least /, "").replace(/\b[a-z]/g, (c) => c.toUpperCase())
-    ),
+    requirements: requirementBullets(policy),
     title: titleText(policy),
     pattern: htmlPattern(policy),
     errorOptional: errorMessage(policy, { allowBlank: true }),
