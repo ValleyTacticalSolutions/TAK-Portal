@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Users must always belong to at least one group<br>
 🐛 `Bug Fix` - Fix TAK.gov link staying "Not linked" after early check<br>
 ⬆️ `Dependency Update` - Build(deps): Bump node-forge from 1.4.5 to 1.5.0<br>
+⬆️ `Dependency Update` - Bump minimatch to 11.0.31 (CPU DoS fix)<br>
 🔒 `Security` - Agency admins can no longer move groups to other agencies<br>
 🔒 `Security` - CSV exports neutralise spreadsheet formulas in cells<br>
 
