@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.16 - IN PROGRESS
+✨ `Enhancement` - Adjust group change interval<br>
 ✨ `Enhancement` - Group changes reach connected TAK users within seconds (#344)<br>
 🐛 `Bug Fix` - Fix TAK.gov link staying "Not linked" after early check<br>
 ⬆️ `Dependency Update` - Build(deps): Bump node-forge from 1.4.5 to 1.5.0<br>
