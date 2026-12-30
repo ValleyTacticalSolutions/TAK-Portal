@@ -19,7 +19,7 @@
       minLength: 12,
       placeholder: "Min 12 characters: upper, lower, number, and symbol",
       pattern: "(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{12,}",
-      requirements: ["at least 12 characters", "1 lowercase letter", "1 uppercase letter", "1 number", "1 symbol"],
+      requirements: ["12 Characters", "1 Lowercase Letter", "1 Uppercase Letter", "1 Number", "1 Symbol"],
       title: "Password must contain a minimum of 12 characters, upper, lower, number, and symbol"
     };
   %>
@@ -392,10 +392,10 @@
             </div>
 
             <div class="editPasswordRequirements" id="editPasswordRequirements">
-              <span>Password requirements:</span>
+              <span>Minimum Password Requirements:</span>
               <ul>
                 <% (pp.requirements || []).forEach(function (r) { %>
-                <li><%= r.charAt(0).toUpperCase() + r.slice(1) %></li>
+                <li><%= r %></li>
                 <% }); %>
               </ul>
             </div>
@@ -405,7 +405,7 @@
                 <button class="btn" id="resendOnboardingBtn" type="button">
                   Resend Onboarding Email
                 </button>
-                <button class="btn editPasswordResetBtn" id="resetPwBtn" type="button">Reset Password</button>
+                <button class="btn success editPasswordResetBtn" id="resetPwBtn" type="button" disabled>Reset Password</button>
               </div>
             </div>
           </div>
@@ -2826,6 +2826,7 @@ function closeModal(){
   setMsgEl(actionMsg, "");
   setMsgEl(nameMsg, "");
   pw1.value = ""; pw2.value = "";
+  refreshResetPwState();
   groupFilter.value = "";
   if (permissionsSelect) permissionsSelect.value = "user";
   renderRoleOptions(roleSelect, "Team Member");
@@ -3079,6 +3080,13 @@ function wirePasswordToggle(inputEl, toggleEl) {
 
 wirePasswordToggle(pw1, pw1Toggle);
 wirePasswordToggle(pw2, pw2Toggle);
+
+// Reset Password stays disabled until both boxes hold the same password.
+function refreshResetPwState() {
+  resetPwBtn.disabled = !pw1.value || pw1.value !== pw2.value;
+}
+pw1.addEventListener("input", refreshResetPwState);
+pw2.addEventListener("input", refreshResetPwState);
 
 async function fetchAllGroupsIncludingHidden(){
   if (allGroupsIncludingHiddenCache) return allGroupsIncludingHiddenCache;
@@ -4228,6 +4236,7 @@ resetPwBtn.onclick = async () => {
   if(!res.ok) return setMsgEl(actionMsg, out.error || "Reset failed", false);
 
   pw1.value = ""; pw2.value = "";
+  refreshResetPwState();
   setMsgEl(actionMsg, "Password reset.", true);
 };
 
@@ -5197,7 +5206,8 @@ th.sortable:hover{
 .templateBarApplyBtn{
   margin-left: auto;
 }
-/* Greyed out until a change is pending (refreshApplyChangesState). */
+/* Greyed out until a change is pending (refreshApplyChangesState) or both passwords match (refreshResetPwState). */
+.editPasswordResetBtn:disabled,
 .templateBarApplyBtn:disabled{
   opacity: .45;
   cursor: not-allowed;

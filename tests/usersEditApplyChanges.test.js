@@ -36,9 +36,23 @@ function fnSource(name) {
   );
   assert.deepStrictEqual(
     [...html.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]),
-    ["At least 14 characters", "1 lowercase letter", "1 uppercase letter", "1 number"],
+    ["14 Characters", "1 Lowercase Letter", "1 Uppercase Letter", "1 Number"],
     "bullets follow the configured policy"
   );
+  assert.match(html, /class="btn success editPasswordResetBtn" id="resetPwBtn"/, "same color as Apply Changes");
+  assert.match(src, /id="resetPwBtn" type="button" disabled>/, "Reset Password starts disabled");
+  assert.match(src, /\.editPasswordResetBtn:disabled,/, "Reset Password has a greyed-out style");
+  assert.strictEqual(src.match(/pw1\.value = ""; pw2\.value = "";\n  refreshResetPwState\(\);/g).length, 2, "clearing the boxes disables it again");
+  for (const box of ["pw1", "pw2"]) assert.ok(src.includes(`${box}.addEventListener("input", refreshResetPwState)`));
+  const ctx = { pw1: { value: "" }, pw2: { value: "" }, resetPwBtn: {} };
+  vm.createContext(ctx);
+  vm.runInContext(fnSource("refreshResetPwState"), ctx);
+  for (const [a, b, disabled] of [["", "", true], ["abc", "", true], ["abc", "abd", true], ["abc", "abc", false]]) {
+    ctx.pw1.value = a;
+    ctx.pw2.value = b;
+    ctx.refreshResetPwState();
+    assert.strictEqual(ctx.resetPwBtn.disabled, disabled, `"${a}" / "${b}"`);
+  }
   assert.ok(html.indexOf('id="pw2"') < html.indexOf("<ul>"), "requirements sit under both boxes");
 }
 

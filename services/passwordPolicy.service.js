@@ -264,7 +264,10 @@ function getViewModel(settings) {
   return {
     ...policy,
     placeholder: shortRequirementList(policy),
-    requirements: requirementParts(policy),
+    // Bullet text, e.g. "12 Characters", "1 Lowercase Letter".
+    requirements: requirementParts(policy).map((part) =>
+      part.replace(/^at least /, "").replace(/\b[a-z]/g, (c) => c.toUpperCase())
+    ),
     title: titleText(policy),
     pattern: htmlPattern(policy),
     errorOptional: errorMessage(policy, { allowBlank: true }),
