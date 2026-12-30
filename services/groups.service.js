@@ -648,6 +648,18 @@ async function renameGroup(groupId, newName, opts = {}) {
   // group that already has one of these characters keeps working.
   if (n !== oldName) assertGroupNameHasNoSeparator(n);
 
+  // groups.name has no unique index, so refuse a rename onto another group's name
+  // (same check as createGroup). A case-only rename of this same group is fine.
+  if (n.toLowerCase() !== oldName.toLowerCase()) {
+    const clash = await directoryRepo.getGroupById(n);
+    if (
+      clash && !clash.pending_delete &&
+      String(clash.uuid || clash.id) !== String(current.uuid || current.id)
+    ) {
+      throw new Error(`Group "${n}" already exists`);
+    }
+  }
+
   // Rename (and update attributes) in Authentik
   const payload = { name: n };
 
