@@ -3107,7 +3107,11 @@ async function updateRadioCallsign(userId, radioCallsign) {
     delete newAttrs.radio_callsign;
   }
   const outboxId = await db.withTransaction(async (c) => {
-    await directoryRepo.updateLocalUser(user.uuid || user.id, { attributes: newAttrs }, c);
+    await directoryRepo.updateLocalUser(
+      user.uuid || user.id,
+      { attributes: newAttrs, replaceAttributes: true },
+      c
+    );
     return authentikOutbox.enqueue(
       {
         kind: "patch_user",
@@ -3139,7 +3143,11 @@ async function updatePhone(userId, phone) {
     delete newAttrs.phone;
   }
   const outboxId = await db.withTransaction(async (c) => {
-    await directoryRepo.updateLocalUser(user.uuid || user.id, { attributes: newAttrs }, c);
+    await directoryRepo.updateLocalUser(
+      user.uuid || user.id,
+      { attributes: newAttrs, replaceAttributes: true },
+      c
+    );
     return authentikOutbox.enqueue(
       {
         kind: "patch_user",

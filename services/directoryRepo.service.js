@@ -1036,10 +1036,12 @@ async function updateLocalUser(id, patch, client) {
   const existing = await getUserById(id, client);
   if (!existing) return null;
   const q = client || db;
-  const attrs = { ...(existing.attributes || {}), ...(patch.attributes || {}) };
-  if (patch.attributes === undefined) {
-    /* keep */
-  }
+  // replaceAttributes: patch.attributes is the full new set, so a key missing
+  // from it is removed (a cleared callsign/phone) instead of restored from the row.
+  const replace = !!patch.replaceAttributes && !!patch.attributes;
+  const attrs = replace
+    ? { ...patch.attributes }
+    : { ...(existing.attributes || {}), ...(patch.attributes || {}) };
   const nextAttrs = patch.attributes ? attrs : existing.attributes || {};
   const cols = extractUserColumns(nextAttrs, patch);
   const nextUsername =
@@ -1058,7 +1060,7 @@ async function updateLocalUser(id, patch, client) {
       agency_color = COALESCE($10, agency_color),
       badge_number = COALESCE($11, badge_number),
       role = COALESCE($12, role),
-      radio_callsign = COALESCE($13, radio_callsign),
+      radio_callsign = CASE WHEN $20::boolean THEN $13 ELSE COALESCE($13, radio_callsign) END,
       current_template = COALESCE($14, current_template),
       pending_delete = COALESCE($15, pending_delete),
       sync_status = COALESCE($16, sync_status),
@@ -1081,6 +1083,7 @@ async function updateLocalUser(id, patch, client) {
       patch.attributes ? !!cols.tak_portal_hidden : null,
       nextUsername,
       patch.attributes ? cols.agency_id : null,
+      replace,
     ]
   );
   const user = rowToUser(r.rows[0]);
