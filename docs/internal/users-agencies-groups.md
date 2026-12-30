@@ -62,6 +62,16 @@ Nothing in the modal saves on its own except the password panel (Reset Password,
 - **Template name.** A template save sends `currentTemplate` with the groups (`POST /api/users/:id/groups` → `setUserGroups`, which writes `current_template` locally and in the `set_groups` outbox patch). A switch to Manual with unchanged groups still saves (`applyGroupsSelection()` with `currentTemplate: "Manual Group Selection"`). After a save, `setSelectedUserTemplateName()` updates the user so the table's Template column and the next open show it.
 - **Closing** (Close, backdrop, Escape) goes through `requestCloseEditModal()`. With pending changes it shows `#editUnsavedOverlay` (Keep Editing / Discard Changes) instead. Escape on that prompt means keep editing.
 
+## At least one group (`lastGroupGuard.service.js`)
+
+Every user must stay in at least one group. Admin-role groups (Global Admin, Agency Admin) don't count; hidden and mutual-aid groups do on the server.
+
+- **Edit User:** Clear All is allowed while editing. `applyEditChanges()` refuses before saving anything unless a visible group is picked (`editHasGroupSelected()`) or a different template was chosen.
+- **`setUserGroups()`** (and so add/remove and the API) calls `assertKeepsOneGroup()`. It refuses only a change that takes away the last group, so an admin role can still be removed from a user who never had one.
+- **Mass unassign, member Remove, bulk template group remove:** `applyBulkGroupMembership(…, { keepLastGroup: true })` skips users whose only group it is and returns `skippedLastGroup`. Template save sync must not pass it: it removes first and adds after.
+- **Create user / template sync:** a template that matches no groups is refused on create, and on template save its users keep their current groups.
+- Not covered: deleting a group, and membership changed directly in Authentik.
+
 ## Clone a group to another type (`views/groups.ejs`)
 
 A channel's behavior is only a name suffix: `X` (both), `X_READ`, `X_WRITE`. **Clone** on a group row opens a modal listing only the behaviors that don't exist yet. The button is hidden when all three exist.
@@ -130,6 +140,7 @@ Setup My Device → ATAK card → **Step 5: Video Streaming (ICU)** and TAK Awar
 |---|---|---|
 | "Username is invalid. Username requirements…" | token + badge shorter than 4 or bad charset | validators in `access.service.js` |
 | Created user has no groups in TAK | username failed TAK rules, or template group names don't exist in Authentik | check template groups and `resolveSyncedAuthentikGroupPks` |
+| "A user must be a member of at least one group." or "Kept N user(s) whose only group this is" | the change would remove the user's last non-admin group | add another group first, then remove this one |
 | 403 Forbidden on an agency route for an agency admin | `router.param("index")` in `agencies.routes.js` requires `isSuffixAllowed` for the agency; POST `/` and PUT `/:index` also check the new suffix | grant the agency in Access Control |
 | Request approval hangs | outbox row for `create_user` stuck | [directory-sync.md](directory-sync.md) |
 | Agency admin can't edit a user | user's agency inferred wrong | `resolveAgencySuffixFromUser`, enable shadow compare |

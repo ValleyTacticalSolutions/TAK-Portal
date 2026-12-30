@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.16 - IN PROGRESS
 ✨ `Enhancement` - Group changes reach connected TAK users within seconds (#344)<br>
+✨ `Enhancement` - New users get their TAK channels on first sign-in (#345)<br>
+✨ `Enhancement` - Users must always belong to at least one group<br>
 🐛 `Bug Fix` - Fix TAK.gov link staying "Not linked" after early check<br>
 ⬆️ `Dependency Update` - Build(deps): Bump node-forge from 1.4.5 to 1.5.0<br>
 🔒 `Security` - Agency admins can no longer move groups to other agencies<br>

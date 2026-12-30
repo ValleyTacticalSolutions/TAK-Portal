@@ -2720,11 +2720,21 @@ async function applyGroupsSelection() {
   }
 }
 
+/** A user must keep at least one group. A newly picked template brings its own (checked on apply). */
+function editHasGroupSelected(changed) {
+  if (changed.has("template") && templateApplySelect && templateApplySelect.value !== "manual") return true;
+  return Array.from(pickedGroupIds).some((id) => visibleGroupIds.has(String(id)));
+}
+
 /** Apply Changes: save only what differs from the saved state, in a safe order. */
 async function applyEditChanges() {
   if (!selectedUser || editApplyInflight) return;
   const changed = new Set(changedEditKeys());
   if (!changed.size) return;
+  if (!editHasGroupSelected(changed)) {
+    setMsgEl(actionMsg, "Select at least one group before applying changes.", false);
+    return;
+  }
 
   editApplyInflight = true;
   refreshApplyChangesState();

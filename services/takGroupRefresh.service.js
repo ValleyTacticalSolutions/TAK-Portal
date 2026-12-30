@@ -4,6 +4,7 @@
  * Best effort: failures are logged and dropped, never passed back to the group change.
  */
 const tak = require("./tak.service");
+const ldapReload = require("./ldapCacheReload.service");
 
 // Also gives Authentik LDAP time to serve the new groups: at 2s a live TAK Server still got the old ones.
 const QUIET_MS = 10000;
@@ -11,7 +12,7 @@ const MAX_WAIT_MS = 60000;
 const BATCH_SIZE = 50;
 const TIMEOUT_MS = 60000; // TAK repeats the LDAP lookup for each user in the request
 
-const pending = new Set();
+const pending = new Map(); // username -> when its last change was queued
 let firstQueuedAt = 0;
 let lastQueuedAt = 0;
 let flushing = false;
@@ -23,15 +24,19 @@ function queueRefresh(usernames) {
   const now = Date.now();
   if (!pending.size) firstQueuedAt = now;
   lastQueuedAt = now;
-  for (const name of names) pending.add(name);
+  for (const name of names) pending.set(name, now);
 }
 
 async function flushDue(now = Date.now()) {
   if (flushing || !pending.size) return;
   if (now - lastQueuedAt < QUIET_MS && now - firstQueuedAt < MAX_WAIT_MS) return;
 
-  const names = [...pending];
-  pending.clear();
+  // Only users whose change LDAP has reloaded (#345), or TAK Server reads the old groups again.
+  const served = ldapReload.servedBefore(now);
+  const names = [...pending.keys()].filter((name) => pending.get(name) < served);
+  if (!names.length) return;
+  for (const name of names) pending.delete(name);
+  firstQueuedAt = Math.min(...new Set(pending.values()));
   if (!tak.isTakConfigured() || tak.isTakBypassed()) return;
 
   flushing = true;

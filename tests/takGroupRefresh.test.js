@@ -25,6 +25,7 @@ const authentikCall = async () => {
   if (authentikFails) throw new Error("Authentik down");
   return { data: {} };
 };
+api.get = async () => ({ data: { results: [] } }); // no cached LDAP provider to reload
 api.patch = authentikCall;
 api.post = authentikCall;
 api.delete = authentikCall;
@@ -48,6 +49,7 @@ tak.buildTakAxios = () => ({
 
 const { drainOutbox } = require("../services/directorySync.service");
 const refresh = require("../services/takGroupRefresh.service");
+const ldapReload = require("../services/ldapCacheReload.service");
 const later = () => Date.now() + 60000;
 
 async function run(...list) {
@@ -55,6 +57,7 @@ async function run(...list) {
   deletedRows = [];
   rows = list.map((r, i) => ({ id: i + 1, authentik_pk: "9", entity_id: "e1", ...r }));
   await drainOutbox();
+  await ldapReload.flushDue(later());
   await refresh.flushDue(later());
   return posts.flatMap((p) => p.body);
 }

@@ -2559,7 +2559,11 @@ window.removeUserFromGroup = async (userPk) => {
       return;
     }
     if (!Number(out.updated)) {
-      alert("That user could not be removed from this group.");
+      alert(
+        Number(out.skippedLastGroup)
+          ? "This is the user's only group. A user must be a member of at least one group."
+          : "That user could not be removed from this group."
+      );
       await loadMembersPage(membersCurrentPage);
       return;
     }
@@ -3235,7 +3239,7 @@ if (massApplyBtn) {
       const result = statusOut.result || {};
       setMsg(
         massMsg,
-        `Completed. Matched ${Number(result.matched || 0)} user(s). Updated ${Number(result.updated || 0)}. • ${fmtMassElapsed(elapsedMs)}`,
+        `Completed. Matched ${Number(result.matched || 0)} user(s). Updated ${Number(result.updated || 0)}.${Number(result.skippedLastGroup) ? ` Kept ${Number(result.skippedLastGroup)} user(s) whose only group this is.` : ""} • ${fmtMassElapsed(elapsedMs)}`,
         true
       );
       done = true;

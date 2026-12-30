@@ -4,6 +4,7 @@ const { getInt } = require("./env");
 const outbox = require("./authentikOutbox.service");
 const repo = require("./directoryRepo.service");
 const takGroupRefresh = require("./takGroupRefresh.service");
+const ldapReload = require("./ldapCacheReload.service");
 const { extractUserColumns, extractGroupColumns, membershipHash } = require("./userAttributes.util");
 const agenciesStore = require("./agencies.service");
 const { parseAuthentikLastLogin } = require("./userLoginStatus.service");
@@ -150,8 +151,11 @@ async function resolveSyncedAuthentikGroupPks(tokens) {
 
 async function persistUserAuthentikPk(entityId, pk) {
   if (!entityId || pk == null || pk === "") return;
+  // Enrollment waits for LDAP from here (#345). The reload shortens this; if it never runs,
+  // the outpost's own 5-minute refresh has the user by then.
   await db.query(
-    `UPDATE users SET authentik_pk = $2, sync_status = 'ok', updated_at = now() WHERE id = $1`,
+    `UPDATE users SET authentik_pk = $2, sync_status = 'ok', updated_at = now(),
+       ldap_ready_at = now() + interval '5 minutes' WHERE id = $1`,
     [entityId, pk]
   );
 }
@@ -453,7 +457,8 @@ async function usernamesWithGroupChange(row) {
   try {
     const kind = String(row.kind || "");
     const payload = row.payload || {};
-    if (kind === "set_groups" && row.username) return [row.username];
+    // create_user: they may have signed in before LDAP had their groups (#345).
+    if ((kind === "set_groups" || kind === "create_user") && row.username) return [row.username];
     let userPks = [];
     if (kind === "set_groups") {
       userPks = [row.entity_id];
@@ -477,6 +482,7 @@ async function drainOutbox() {
     try {
       const regrouped = await usernamesWithGroupChange(row);
       await handleOutboxRow(row);
+      if (ldapReload.changesLdap(row)) ldapReload.queueReload(row.kind === "create_user" ? row.username : "");
       takGroupRefresh.queueRefresh(regrouped);
       await outbox.deleteRow(row.id);
     } catch (e) {
@@ -727,9 +733,11 @@ async function inboundSnapshot() {
     let users;
     let groups;
     try {
+      const loadStartedAt = Date.now();
       groups = await paginateAuthentik("/core/groups/", { include_users: false });
       // Group pks only (not nested group objects). Skip membership rewrite when groups_hash matches.
       users = await paginateAuthentik("/core/users/", { include_groups: true, include_roles: false });
+      ldapReload.setDirectoryLoadMs(Date.now() - loadStartedAt);
     } catch (e) {
       await setDirectoryError(e?.message || String(e));
       return;

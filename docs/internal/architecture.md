@@ -22,6 +22,7 @@ Because web and worker are separate processes, **in-memory state is not shared**
 |---|---|
 | 15 s | heartbeat (`worker_heartbeat`); on failure reconnects, else `process.exit(1)` so Docker restarts it |
 | 200 ms | `directorySync.drainOutbox()` |
+| 1 s | `ldapCacheReload.flushDue()`, `takGroupRefresh.flushDue()` |
 | `AUTHENTIK_INBOUND_SYNC_SECONDS` (30) | `directorySync.inboundSnapshot()` |
 | 30 s | hidden-prefix migration (`runOnce`, re-entrant) |
 | 60 s | agency-id backfill (`agencyIdentityBackfill.runOnce`, re-entrant until `AGENCY_ID_BACKFILL=1`) |

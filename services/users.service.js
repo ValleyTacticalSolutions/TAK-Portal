@@ -8,6 +8,7 @@ const accessSvc = require("./access.service");
 const authzRoles = require("./authzRoles.service");
 const { sanitizeCallsign } = require("./callsignSanitize");
 const directoryRepo = require("./directoryRepo.service");
+const lastGroupGuard = require("./lastGroupGuard.service");
 const authentikOutbox = require("./authentikOutbox.service");
 const db = require("./db");
 const userLoginStatus = require("./userLoginStatus.service");
@@ -1418,6 +1419,11 @@ async function createUser(
     selectedGroups = (selectedTemplate.groups || [])
       .map(n => byNameLower.get(String(n).trim().toLowerCase()))
       .filter(Boolean);
+    if (!selectedGroups.some(lastGroupGuard.countsAsGroup)) {
+      throw new Error(
+        `Template "${templateNameUsed}" has no matching groups. ${lastGroupGuard.LAST_GROUP_ERROR}`
+      );
+    }
   }
 
   let groupsToApply = [...new Map(selectedGroups.map(g => [g.pk, g])).values()];
@@ -2831,6 +2837,8 @@ async function setUserGroups(userId, groupIds, opts = {}) {
   // Always send Authentik group pks to the worker — never portal-only UUIDs.
   const groupPks = await resolveAuthentikGroupPksForAssignment(ids);
 
+  await lastGroupGuard.assertKeepsOneGroup(userBefore?.groups, groupPks);
+
   const payload = { groups: groupPks };
   if (Object.prototype.hasOwnProperty.call(opts || {}, "currentTemplate")) {
     const currentTemplate = String(opts.currentTemplate || "").trim();
@@ -3277,13 +3285,16 @@ function computeTemplateSyncWorkItem(
     const targetVisibleTemplateGroupIds = resolveTemplateGroupIds(templateGroupNames, syncCtx);
     const preservedUnknown = beforeGroups.filter((id) => !syncCtx.visibleGroupIdSet.has(String(id)));
     const preservedMutualAid = beforeGroups.filter((id) => syncCtx.mutualAidGroupIds.has(String(id)));
-    nextGroups = Array.from(
-      new Set([
-        ...preservedUnknown,
-        ...preservedMutualAid,
-        ...targetVisibleTemplateGroupIds,
-      ])
-    );
+    // A template that matches no groups must not leave its users without any.
+    if (targetVisibleTemplateGroupIds.length) {
+      nextGroups = Array.from(
+        new Set([
+          ...preservedUnknown,
+          ...preservedMutualAid,
+          ...targetVisibleTemplateGroupIds,
+        ])
+      );
+    }
   }
 
   const nextSet = normalizeIdSet(nextGroups);
@@ -3623,7 +3634,8 @@ async function syncUsersForBulkTemplateGroupDelta({
   const bulkOut = await groupsSvc.applyBulkGroupMembership(
     targetGroupId,
     normalizedAction,
-    allUserPks
+    allUserPks,
+    { keepLastGroup: true }
   );
   const changed = Number(bulkOut?.changed || 0);
   const affectedPkSet = new Set(

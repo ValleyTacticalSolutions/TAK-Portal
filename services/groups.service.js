@@ -3,6 +3,7 @@ const templatesStore = require("./templates.service");
 const accessSvc = require("./access.service");
 const agenciesStore = require("./agencies.service");
 const directoryRepo = require("./directoryRepo.service");
+const lastGroupGuard = require("./lastGroupGuard.service");
 const authentikOutbox = require("./authentikOutbox.service");
 const db = require("./db");
 const { isGroupHidden } = require("./portalHidden.util");
@@ -1033,8 +1034,10 @@ async function bulkRemoveUsersFromGroup(groupId, userPks, { preloadedGroup } = {
 /**
  * Apply add/remove to a group using Postgres group_members.
  * Filters to users who actually need a membership change.
+ * keepLastGroup: a remove skips users who have no other group (skippedLastGroup).
+ * Template sync leaves it off because it removes first and adds the new groups after.
  */
-async function applyBulkGroupMembership(groupId, action, userPks) {
+async function applyBulkGroupMembership(groupId, action, userPks, { keepLastGroup = false } = {}) {
   const id = normalizeId(groupId);
   const pks = normalizeIdList(userPks);
   const normalizedAction = String(action || "").trim().toLowerCase() === "remove" ? "remove" : "add";
@@ -1046,13 +1049,20 @@ async function applyBulkGroupMembership(groupId, action, userPks) {
   const memberSet = new Set(
     (await directoryRepo.getGroupMemberPks(id)).map((x) => String(x))
   );
-  const filtered =
+  let filtered =
     normalizedAction === "remove"
       ? pks.filter((pk) => memberSet.has(String(pk)))
       : pks.filter((pk) => !memberSet.has(String(pk)));
 
+  let skippedLastGroup = 0;
+  if (keepLastGroup && normalizedAction === "remove" && filtered.length) {
+    const split = await lastGroupGuard.splitByLastGroup(id, filtered);
+    filtered = split.allowed;
+    skippedLastGroup = split.kept.length;
+  }
+
   if (!filtered.length) {
-    return { matched: pks.length, changed: 0, affectedPks: [] };
+    return { matched: pks.length, changed: 0, affectedPks: [], skippedLastGroup };
   }
 
   const result =
@@ -1064,6 +1074,7 @@ async function applyBulkGroupMembership(groupId, action, userPks) {
     matched: pks.length,
     changed: Number(result?.changed || 0),
     affectedPks: Array.isArray(result?.affectedPks) ? result.affectedPks : filtered,
+    skippedLastGroup,
   };
 }
 
@@ -1243,12 +1254,14 @@ async function massUnassignUsersFromGroup({ groupId, suffixes, sourceGroupIds, u
     });
 
     emitProgress({ phase: "applying", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length });
-    const { changed } = await applyBulkGroupMembership(gid, "remove", targetUserPks);
+    const { changed, skippedLastGroup } = await applyBulkGroupMembership(gid, "remove", targetUserPks, {
+      keepLastGroup: true,
+    });
 
     invalidateGroupUsersCache();
 
     emitProgress({ phase: "done", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length, updated: changed });
-    return { matched: targetUserPks.length, updated: changed };
+    return { matched: targetUserPks.length, updated: changed, skippedLastGroup };
   }
 
   // Strategy 2: users with an existing group (allow multiple)
@@ -1264,12 +1277,14 @@ async function massUnassignUsersFromGroup({ groupId, suffixes, sourceGroupIds, u
       matched: targetUserPks.length,
     });
     emitProgress({ phase: "applying", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length });
-    const { changed } = await applyBulkGroupMembership(gid, "remove", targetUserPks);
+    const { changed, skippedLastGroup } = await applyBulkGroupMembership(gid, "remove", targetUserPks, {
+      keepLastGroup: true,
+    });
 
     invalidateGroupUsersCache();
 
     emitProgress({ phase: "done", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length, updated: changed });
-    return { matched: targetUserPks.length, updated: changed };
+    return { matched: targetUserPks.length, updated: changed, skippedLastGroup };
   }
 
   // Strategy 3: match by agency suffix
@@ -1294,10 +1309,12 @@ async function massUnassignUsersFromGroup({ groupId, suffixes, sourceGroupIds, u
   });
   const targetUserPks = await restrictPksToAllowedAgencies(matchedPks, authUser);
   emitProgress({ phase: "applying", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length });
-  const { changed } = await applyBulkGroupMembership(gid, "remove", targetUserPks);
+  const { changed, skippedLastGroup } = await applyBulkGroupMembership(gid, "remove", targetUserPks, {
+    keepLastGroup: true,
+  });
 
   emitProgress({ phase: "done", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length, updated: changed });
-  return { matched: targetUserPks.length, updated: changed };
+  return { matched: targetUserPks.length, updated: changed, skippedLastGroup };
 }
 
 

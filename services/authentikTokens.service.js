@@ -166,6 +166,20 @@ async function pruneExpiredEnrollmentCache() {
   }
 }
 
+/** Throws while a new user isn't in Authentik LDAP yet: enrolling now would give them no channels (#345). */
+async function assertLdapReady(username) {
+  const r = await db.query(
+    "SELECT 1 FROM users WHERE lower(username) = lower($1) AND ldap_ready_at > now()",
+    [username]
+  );
+  if (!r.rows.length) return;
+  const err = new Error(
+    "This new account is still syncing to TAK Server. Try again in about 30 seconds."
+  );
+  err.code = "AUTHENTIK_SYNC_PENDING";
+  throw err;
+}
+
 /**
  * Return an existing (non-expired) enrollment token for this user, or create one.
  * Reuses within TTL window to avoid multiple active tokens per user.
@@ -210,6 +224,8 @@ async function getOrCreateEnrollmentAppPassword(params, ttlMinutes = 15) {
     }
   }
 
+  await assertLdapReady(u);
+
   const cached = fresh ? null : await readCachedEnrollment(resolvedUserId);
   if (cached && cached.identifier && cached.key) {
     const exp = new Date(cached.expiresAt).getTime();
@@ -247,6 +263,7 @@ async function getOrCreateEnrollmentAppPassword(params, ttlMinutes = 15) {
 }
 
 module.exports = {
+  assertLdapReady,
   getUserIdByUsername,
   getOrCreateEnrollmentAppPassword,
   pruneExpiredEnrollmentCache,

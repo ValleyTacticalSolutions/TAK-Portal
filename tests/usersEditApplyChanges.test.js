@@ -66,6 +66,7 @@ function sandbox(overrides) {
     editManagedSuffixes: new Set(),
     editManagedHomeSuffix: "ffgwd",
     pickedGroupIds: new Set(["10", "11"]),
+    visibleGroupIds: new Set(["10", "11", "12"]),
     getHomeSuffixForUser: () => "ffgwd",
     managedSuffixesKey: (s) => (s || []).slice().sort().join("|"),
     ManagedAgenciesPicker: { mergeWithHome: (l, h) => [h, ...l.filter((x) => x !== h)] },
@@ -97,6 +98,7 @@ function sandbox(overrides) {
       "hideEditUnsavedPrompt",
       "isEditUnsavedPromptOpen",
       "requestCloseEditModal",
+      "editHasGroupSelected",
       "applyEditChanges",
     ]
       .map(fnSource)
@@ -185,6 +187,31 @@ function sandbox(overrides) {
     ctx.radioCallsignInput.value = "Alpha 1";
     await ctx.applyEditChanges();
     assert.deepStrictEqual(calls, ["template", "role", "radio"]);
+  }
+  {
+    // Clear All is fine while editing, but Apply needs a group. Hidden groups don't count,
+    // and nothing is saved, not even the other fields.
+    const { ctx, calls } = applySandbox();
+    ctx.pickedGroupIds = new Set(["99"]);
+    ctx.templateApplySelect.value = "manual";
+    ctx.emailInput.value = "new@example.com";
+    ctx.refreshApplyChangesState();
+    assert.strictEqual(ctx.applyChangesBtn.disabled, false);
+    await ctx.applyEditChanges();
+    assert.deepStrictEqual(calls, []);
+    assert.match(ctx.msgs.pop().text, /at least one group/);
+
+    ctx.pickedGroupIds.add("12");
+    await ctx.applyEditChanges();
+    assert.deepStrictEqual(calls, ["details", "groups"]);
+  }
+  {
+    // Clear All, then a different template: the template brings the groups.
+    const { ctx, calls } = applySandbox();
+    ctx.pickedGroupIds = new Set();
+    ctx.templateApplySelect.value = "tpl-b";
+    await ctx.applyEditChanges();
+    assert.deepStrictEqual(calls, ["template"]);
   }
   {
     // Nothing changed: no requests.
