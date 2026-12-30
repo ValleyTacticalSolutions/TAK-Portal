@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.16 - IN PROGRESS
+✨ `Enhancement` - Adjust group change interval<br>
 ✨ `Enhancement` - Group changes reach connected TAK users within seconds (#344)<br>
 ✨ `Enhancement` - New users get their TAK channels on first sign-in (#345)<br>
 ✨ `Enhancement` - Users must always belong to at least one group<br>
