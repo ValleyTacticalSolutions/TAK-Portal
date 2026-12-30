@@ -19,6 +19,7 @@
       minLength: 12,
       placeholder: "Min 12 characters: upper, lower, number, and symbol",
       pattern: "(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{12,}",
+      requirements: ["at least 12 characters", "1 lowercase letter", "1 uppercase letter", "1 number", "1 symbol"],
       title: "Password must contain a minimum of 12 characters, upper, lower, number, and symbol"
     };
   %>
@@ -328,7 +329,7 @@
             <div class="editTopPanelEmail">
               <label>Email</label>
               <div class="row editTopPanelEmailRow">
-                <input id="emailInput" type="email" />
+                <input id="emailInput" type="email" placeholder="Optional" />
               </div>
               <% if (userPhoneFieldEnabled) { %>
               <label class="editTopPanelPhoneLabel" for="phoneInput">Phone</label>
@@ -348,7 +349,8 @@
                   id="pw1"
                   name="newPassword"
                   type="password"
-                  placeholder="<%= pp.placeholder %>"
+                  placeholder="New Password"
+                  aria-describedby="editPasswordRequirements"
                   minlength="<%= pp.minLength %>"
                   pattern="<%= pp.pattern %>"
                   title="<%= pp.title %>"
@@ -370,7 +372,8 @@
                   id="pw2"
                   name="confirmPassword"
                   type="password"
-                  placeholder="Confirm Password"
+                  placeholder="Confirm New Password"
+                  aria-describedby="editPasswordRequirements"
                   minlength="<%= pp.minLength %>"
                   pattern="<%= pp.pattern %>"
                   title="<%= pp.title %>"
@@ -388,8 +391,16 @@
               </label>
             </div>
 
+            <div class="editPasswordRequirements" id="editPasswordRequirements">
+              <span>Password requirements:</span>
+              <ul>
+                <% (pp.requirements || []).forEach(function (r) { %>
+                <li><%= r.charAt(0).toUpperCase() + r.slice(1) %></li>
+                <% }); %>
+              </ul>
+            </div>
+
             <div class="editTopPanelEmail">
-              <label class="editTopPanelSpacerLabel" aria-hidden="true">&nbsp;</label>
               <div class="row editTopPanelEmailRow editPasswordPanelActions">
                 <button class="btn" id="resendOnboardingBtn" type="button">
                   Resend Onboarding Email
@@ -5012,8 +5023,24 @@ body.noScroll .main{
   margin-top: 6px;
 }
 
-.editTopPanelSpacerLabel{
-  visibility: hidden;
+.topPanels .panel.editPasswordPanel{
+  display: flex;
+  flex-direction: column;
+}
+
+.editPasswordRequirements{
+  flex: 1;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.editPasswordRequirements ul{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 2px 16px;
+  margin: 4px 0 0;
+  padding-left: 18px;
 }
 
 .editPasswordFields .passwordWrap{

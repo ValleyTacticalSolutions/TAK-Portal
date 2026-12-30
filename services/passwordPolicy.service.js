@@ -264,6 +264,7 @@ function getViewModel(settings) {
   return {
     ...policy,
     placeholder: shortRequirementList(policy),
+    requirements: requirementParts(policy),
     title: titleText(policy),
     pattern: htmlPattern(policy),
     errorOptional: errorMessage(policy, { allowBlank: true }),

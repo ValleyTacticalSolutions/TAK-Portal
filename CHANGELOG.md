@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ### v2.1.16 - IN PROGRESS
 ✨ `Enhancement` - Group changes reach connected TAK users within seconds (#344)<br>
 ✨ `Enhancement` - Users must always belong to at least one group<br>
+✨ `Enhancement` - Edit User lists password requirements below the password boxes<br>
 🐛 `Bug Fix` - Fix TAK.gov link staying "Not linked" after early check<br>
 🐛 `Bug Fix` - Block renaming a group onto an existing group's name<br>
 🐛 `Bug Fix` - Clearing a user's callsign or phone now clears it locally<br>

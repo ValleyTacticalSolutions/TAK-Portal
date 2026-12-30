@@ -21,6 +21,27 @@ function fnSource(name) {
   return m[1];
 }
 
+// ---- email + password panel markup ----
+{
+  const ejs = require("ejs");
+  const { getViewModel } = require("../services/passwordPolicy.service");
+  assert.match(src, /id="emailInput" type="email" placeholder="Optional"/);
+  const panel = src.match(/<div class="panel editTopPanel editPasswordPanel">[\s\S]*?id="resetPwBtn"/)[0];
+  const html = ejs.render(panel, {
+    pp: getViewModel({ PASSWORD_POLICY_MIN_LENGTH: "14", PASSWORD_POLICY_REQUIRE_SYMBOL: "false" }),
+  });
+  assert.deepStrictEqual(
+    [...html.matchAll(/placeholder="([^"]*)"/g)].map((m) => m[1]),
+    ["New Password", "Confirm New Password"]
+  );
+  assert.deepStrictEqual(
+    [...html.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]),
+    ["At least 14 characters", "1 lowercase letter", "1 uppercase letter", "1 number"],
+    "bullets follow the configured policy"
+  );
+  assert.ok(html.indexOf('id="pw2"') < html.indexOf("<ul>"), "requirements sit under both boxes");
+}
+
 // ---- markup / wiring ----
 assert.doesNotMatch(src, /saveUserDetailsBtn|Update User Details/, "no Update User Details button");
 assert.doesNotMatch(src, /scheduleGroupSave|pumpGroupSave|cancelGroupAutosave|saveEditManagedAgenciesAuto/, "no autosave left");
