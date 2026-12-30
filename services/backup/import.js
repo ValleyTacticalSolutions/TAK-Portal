@@ -8,6 +8,7 @@ const settingsSvc = require("../settings.service");
 const catalog = require("./catalog");
 const files = require("./files");
 const ak = require("./authentik");
+const takGroupRefresh = require("../takGroupRefresh.service");
 
 function readJson(filePath, fallback) {
   try {
@@ -395,6 +396,7 @@ async function syncUserAuthentik(row, localId, groupPks, dryRun, report, sendMai
     let created = false;
     if (existing) {
       await ak.patchUser(existing.pk, patch);
+      if (patch.groups) takGroupRefresh.queueRefresh([existing.username]);
       pk = String(existing.pk);
     } else {
       const createdUser = await ak.createUser({

@@ -3,6 +3,7 @@ const db = require("./db");
 const { getInt } = require("./env");
 const outbox = require("./authentikOutbox.service");
 const repo = require("./directoryRepo.service");
+const takGroupRefresh = require("./takGroupRefresh.service");
 const { extractUserColumns, extractGroupColumns, membershipHash } = require("./userAttributes.util");
 const agenciesStore = require("./agencies.service");
 const { parseAuthentikLastLogin } = require("./userLoginStatus.service");
@@ -444,12 +445,39 @@ async function handleOutboxRow(row) {
   throw new Error(`Unknown outbox kind: ${kind}`);
 }
 
+/**
+ * Usernames whose TAK groups change when this row is applied. Call before handling the row:
+ * delete_group removes the local memberships. Never throws; the TAK refresh is best effort.
+ */
+async function usernamesWithGroupChange(row) {
+  try {
+    const kind = String(row.kind || "");
+    const payload = row.payload || {};
+    if (kind === "set_groups" && row.username) return [row.username];
+    let userPks = [];
+    if (kind === "set_groups") {
+      userPks = [row.entity_id];
+    } else if (kind === "add_members" || kind === "remove_members") {
+      userPks = payload.userPks;
+    } else if (kind === "delete_group" || (kind === "patch_group" && payload.refreshMembers)) {
+      userPks = await repo.getGroupMemberPks(row.entity_id);
+    }
+    if (!userPks?.length) return [];
+    return (await repo.getUsersByIds(userPks)).map((u) => u.username);
+  } catch (e) {
+    console.warn("[tak-group-refresh] user lookup failed:", e?.message || e);
+    return [];
+  }
+}
+
 async function drainOutbox() {
   if (_backupPause > 0) return;
   const batch = await outbox.claimBatch(20);
   for (const row of batch) {
     try {
+      const regrouped = await usernamesWithGroupChange(row);
       await handleOutboxRow(row);
+      takGroupRefresh.queueRefresh(regrouped);
       await outbox.deleteRow(row.id);
     } catch (e) {
       const attempts = Number(row.attempts || 0) + 1;

@@ -621,6 +621,11 @@ async function deleteGroup(groupId) {
   return true;
 }
 
+/** True when TAK Server will see a different group name, so connected members need a refresh. */
+function takGroupNameChanged(before, name, attributes) {
+  return before.name !== name || before.attributes?.CN !== attributes.CN;
+}
+
 /**
  * Rename group in Authentik AND update templates store (templates store group *names*, not IDs)
  * Returns the updated group object, with some meta counts attached.
@@ -678,7 +683,11 @@ async function renameGroup(groupId, newName, opts = {}) {
         entityType: "group",
         entityId: current.uuid || current.id,
         authentikPk: current.authentik_pk,
-        payload: { authentikPk: current.authentik_pk, patch: payload },
+        payload: {
+          authentikPk: current.authentik_pk,
+          patch: payload,
+          refreshMembers: takGroupNameChanged(current, n, nextAttrs),
+        },
       },
       c
     );
@@ -798,7 +807,11 @@ async function patchGroupNameAndCn(groupId, newName, opts = {}) {
         entityType: "group",
         entityId: current.uuid || current.id,
         authentikPk: current.authentik_pk,
-        payload: { authentikPk: current.authentik_pk, patch: { name: n, attributes: nextAttrs } },
+        payload: {
+          authentikPk: current.authentik_pk,
+          patch: { name: n, attributes: nextAttrs },
+          refreshMembers: takGroupNameChanged(current, n, nextAttrs),
+        },
       },
       c
     );

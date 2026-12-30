@@ -7,6 +7,7 @@ Users and groups are owned by **Authentik**. The portal keeps a local Postgres m
 1. A service (`users.service.js`, `groups.service.js`, …) writes the local row **and** enqueues an outbox row **in the same transaction** (`authentikOutbox.enqueue(row, client)`; pass the transaction client). The UI sees the change immediately; `sync_status` / `pending_delete` mark rows not yet confirmed.
 2. Worker `drainOutbox()` (every 200 ms) claims up to 20 rows (`claimBatch`) and calls `handleOutboxRow`.
 3. Success → row deleted. Failure → `markAttempt` with backoff; after **20 attempts** `revertDeadLetter` undoes the local change (`create_user`/`create_group` → remove local row; `delete_*` → restore) and records a directory error shown by `/api/system/directory-sync-status`.
+4. When a row that changes a user's TAK groups succeeds, `usernamesWithGroupChange()` names the affected users and `takGroupRefresh.queueRefresh()` queues a TAK Server refresh (see [tak-server-integration.md](tak-server-integration.md)). Covers `set_groups`, `add_members`, `remove_members`, `delete_group` (members are read before the delete) and `patch_group` with `payload.refreshMembers` (name or CN changed). A new kind that changes membership must be added there.
 
 Outbox `kind` values: `create_user`, `set_password`, `patch_user`, `set_groups`, `delete_user`, `create_group`, `patch_group`, `delete_group`, `add_members`, `remove_members`. An unknown kind throws. **Adding a kind = add a branch in `handleOutboxRow` and a revert case if it creates/deletes.**
 
