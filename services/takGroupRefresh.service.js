@@ -5,7 +5,8 @@
  */
 const tak = require("./tak.service");
 
-const QUIET_MS = 15000; // let a bulk change settle so each user is refreshed once
+// Also gives Authentik LDAP time to serve the new groups: at 2s a live TAK Server still got the old ones.
+const QUIET_MS = 10000;
 const MAX_WAIT_MS = 60000;
 const BATCH_SIZE = 50;
 const TIMEOUT_MS = 60000; // TAK repeats the LDAP lookup for each user in the request
