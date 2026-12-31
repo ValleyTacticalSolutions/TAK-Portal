@@ -62,13 +62,16 @@ Tests that shell out to bash must pass on Windows too (Git Bash): convert temp p
 
 ## Changelog and beta version
 
-- Every product change gets one line in `CHANGELOG.md` under the top `### vX.X.XX - IN PROGRESS` heading. Use the emoji/category formats in the comments at the top of the file and end the line with `<br>` like the existing entries.
+- **Justin owns `CHANGELOG.md`.** What he says or edits there beats every rule below. The file as it stands now is correct: never restore, reword or reorder existing lines unless he asks.
+- **If he says no changelog entry, add none**, then or later in the session, and don't add it from a later session either. Say "no changelog entry" in the commit body if you commit it.
+- Otherwise, a change users would notice gets one line in `CHANGELOG.md` under the top `### vX.X.XX - IN PROGRESS` heading. Use the emoji/category formats in the comments at the top of the file and end the line with `<br>` like the existing entries.
 - The in-progress version is one ahead of the latest release: `beta-version` in `package.json` = `version` + 1 patch. If no IN PROGRESS heading exists, add one and bump `beta-version` to match.
 - **Keep each entry to 5-12 words** (one short line, no detail or backstory; add the issue number like `(#123)` if there is one). Skip minor or backend-only changes.
 - **No new entry** for a tweak to something already listed under the IN PROGRESS version (e.g. polishing a feature added in this beta). It falls under the parent entry. Edit that entry only if the tweak changes what it says.
 - **No entry** for test-only, docs-only, or agent-config changes.
 - **Order within a version:** 🎉 New Feature, ✨ Enhancement, 🐛 Bug Fix, ⬆️ Dependency Update / 🔒 Security, 🔌 Plugin Update. Add your line at the end of its group.
-- **Lines Justin removed stay removed.** The changelog doesn't have to list everything; never add back a line he deleted.
+- **Only add a line for the change you are making now.** Never backfill entries for earlier commits or "missing" work; a gap is deliberate. The changelog doesn't have to list everything.
+- **Lines Justin removed stay removed**, reworded versions included. Re-read the file right before editing it, and change only your own line. In a merge or rebase conflict, keep `main`'s version and re-add only your own new line, unless he removed it.
 
 ## Tests and verify
 
