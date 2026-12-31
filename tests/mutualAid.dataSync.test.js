@@ -272,6 +272,8 @@ async function rejects(p, status) {
   assert.match(phone, /body \.listCardTable\.maListTable \.cardActionsRow \{\s*display: grid;\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);\s*grid-auto-flow: row dense;/);
   assert.match(phone, /\.cardActionsRow \.btn \{\s*width: 100% !important;\s*min-height: 44px;/);
   assert.match(phone, /\.cardActionsRow \.btn\.maAddUser,[\s\S]*?grid-column: 1 \/ -1;/);
+  // One-time user titles line up with their deployment's (no indent or edge bar).
+  assert.doesNotMatch(view, /\.ma-unit-child \.maTitleCell \{/, "no sub-user title indent");
   // Status is a legend chip, never a tinted row (DESIGN.md).
   assert.doesNotMatch(view, /ma-status-(active|inactive)/, "no status row tint");
   assert.match(view, /<span class="maStatusChip\$\{it\.certStatus === "active" \? " is-active" : ""\}">/);
