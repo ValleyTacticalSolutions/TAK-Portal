@@ -25,6 +25,8 @@ Temporary deployments that create a short-lived user + group so an outside team 
 - **Expiration**: `initExpirationScheduler()` (worker) sets in-memory timers per item (`scheduleExpiration`, `handleExpirationFire`); timers are best-effort, so on start every item is rescheduled from persisted expiry. Expiry disables/removes the temporary users. A failed expiry delete is retried every 60s (`EXPIRE_RETRY_MS`) until it succeeds.
 - **Activity status** (`mutualAid.status.js`) is derived from unrevoked TAK client certificates. A failed cert listing must be reported as unknown, **not** as "no certificates" (`snapshot.ok !== true`).
 - Users are created through `users.service` with mutual-aid attributes (`mutual_aid`, `mutual_aid_type`, `mutual_aid_group` columns in `users`).
+- **Data Sync link** (`mutualAidDataSync.service.js`): the create form and Edit modal pick None / Create New / Use Existing. Shown only with the `page.data_sync` permission while TAK is configured (`GET /api/mutual-aid/data-sync/options`, which also lists the missions the admin can read via `dataSyncAccess`). `preflight()` runs before the group/user exist: Create New saves the mission as `"MA - <Title>"` and a name that already exists is refused (409, nothing created); Use Existing needs `assertMissionReadable`. `link()` runs after the user exists: Create New puts the mission with the MA group as its only channel (`MISSION_SUBSCRIBER`, no password); Use Existing adds the MA group as a channel. The record keeps `dataSyncName`, `dataSyncCreated`, `dataSyncGroupName` (in the `extra` JSON column, no migration). A link failure keeps the deployment and returns `dataSyncWarning`.
+- **Data Sync unlink** (`unlink()`, on delete, expiry and an Edit switch): only when the deployment owns its group (`deleteSharedGroup` in `remove()`, `canModifyGroup` in `update()`), the MA channel (matched by `dataSyncGroupName` or the current group name, so renames still match) is removed, and the mission is archived (TAK DELETE) when no channel is left. A reused existing group is shared, so its mission is left as is. A TAK error is logged and never blocks the delete or expiry (`dataSyncResult: "failed"`). One-time sub users never carry a link.
 
 ## Locator (missing-person share links)
 
@@ -48,8 +50,10 @@ Temporary deployments that create a short-lived user + group so an outside team 
 | Mutual-aid expiry did not fire | worker restarted and item not rescheduled | `initExpirationScheduler` on start |
 | Mutual-aid deployment vanished after another was edited/deleted | `store.save` replaces the whole table; a stale list saved after slow awaits | `update`/`remove`/`promoteActiveStandbys` reload via `saveChangedItems`/`store.load()` right before saving (#266) |
 | Save Image button a sliver in the Mutual Aid QR modal | site-wide accent rule `body .btn.success` (flex-grow 0) beat the row's `flex: 1 1 0` | `#qrOverlay ... #qrSaveBtn` override in `public/styles.css` |
+| Mutual aid deleted but its Data Sync is still active | the deployment reused an existing group, another channel is still on the mission, or TAK failed (`[MUTUAL AID] data sync cleanup failed`) | by design for the first two; archive it on the Data Sync page for the last |
+| Create with Data Sync "Create New" says the name already exists | a mission (active) named `MA - <Title>` exists | change the title or pick Use Existing |
 | Locator page asks for login | route not in public bypass | `isPublicPortalBypass` |
 
 ## Where the code lives
 
-MOU: `mouService.js`, `mouStore.js`, `mouScheduler.js`, `mouHtmlSanitizer.js`, `userAgreementSession.service.js`, `routes/mou.routes.js`. Mutual aid: `mutualAid.*`, `routes/mutualAid.routes.js`. Locator: `locator*.js`, `locators.service.js`, `routes/locate*.routes.js`, `views/locate*.ejs`.
+MOU: `mouService.js`, `mouStore.js`, `mouScheduler.js`, `mouHtmlSanitizer.js`, `userAgreementSession.service.js`, `routes/mou.routes.js`. Mutual aid: `mutualAid.*`, `mutualAidDataSync.service.js`, `routes/mutualAid.routes.js`. Locator: `locator*.js`, `locators.service.js`, `routes/locate*.routes.js`, `views/locate*.ejs`.

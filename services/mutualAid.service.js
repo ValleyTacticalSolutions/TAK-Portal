@@ -14,6 +14,7 @@ const accessSvc = require("./access.service");
 const agenciesSvc = require("./agencies.service");
 const takSvc = require("./tak.service");
 const mutualAidStatus = require("./mutualAid.status");
+const maDataSync = require("./mutualAidDataSync.service");
 
 const MA_LOGO_DIR = path.join(__dirname, "..", "data", "mutual-aid-logos");
 const MA_LOGO_ALLOWED_EXT = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif"]);
@@ -1051,6 +1052,9 @@ async function create({
   authUser = null,
   preserveMissingCreatedBy = false,
   delegatedAgencySuffixes = null,
+  dataSyncMode = "none",
+  existingDataSync = "",
+  canUseDataSync = false,
 } = {}) {
   const t = String(type || "").trim().toUpperCase();
   const name = sanitizeTitle(title);
@@ -1073,6 +1077,15 @@ async function create({
   if (wantExpire && new Date(parsedExpireAt).getTime() <= Date.now()) {
     throw new Error("Expiration date/time must be in the future");
   }
+
+  // Data Sync choice is checked before the group/user exist (name clash, access).
+  const dataSyncChoice = await maDataSync.preflight({
+    mode: dataSyncMode,
+    existingName: existingDataSync,
+    title: name,
+    authUser,
+    canUseDataSync,
+  });
 
   // Group selection
   // - "new" (default): create a brand new group named "MA - TITLE"
@@ -1206,6 +1219,17 @@ async function create({
   items.push(item);
   saveAll(items);
   warmQrCache(item);
+
+  // 4a) Data Sync link (best-effort: the deployment stays, the warning is returned).
+  if (dataSyncChoice.mode !== "none") {
+    try {
+      Object.assign(item, await maDataSync.link(dataSyncChoice, item));
+      saveChangedItems([item]);
+    } catch (e) {
+      console.error("[MUTUAL AID] data sync link failed:", e?.message || e);
+      item.dataSyncWarning = `Mutual aid created, but the data sync step failed: ${e?.message || e}`;
+    }
+  }
 
   // 4b) Schedule expiration (best-effort)
   scheduleExpiration(item);
@@ -1356,7 +1380,19 @@ async function createLinkedUsers({
   return created;
 }
 
-async function update({ id, type, title, expireEnabled, expireAt, logoFile, removeLogo }) {
+async function update({
+  id,
+  type,
+  title,
+  expireEnabled,
+  expireAt,
+  logoFile,
+  removeLogo,
+  dataSyncMode,
+  existingDataSync,
+  canUseDataSync = false,
+  authUser = null,
+}) {
   const items = store.load().slice();
   const idx = items.findIndex((x) => String(x.id) === String(id));
   if (idx < 0) throw new Error("Mutual aid item not found");
@@ -1389,6 +1425,27 @@ async function update({ id, type, title, expireEnabled, expireAt, logoFile, remo
   }
   if (nextExpireEnabled && new Date(nextExpireAt).getTime() <= Date.now()) {
     throw new Error("Expiration date/time must be in the future");
+  }
+
+  // Data Sync change (undefined = leave as is). Only the deployment that owns the
+  // link (not a one-time sub user) carries one.
+  let dataSyncChoice = null;
+  if (dataSyncMode != null && dataSyncMode !== "" && !isSub) {
+    const choice = maDataSync.normalizeChoice(dataSyncMode, existingDataSync);
+    if (!maDataSync.isSameChoice(choice, current)) {
+      if (!canUseDataSync) {
+        const err = new Error("You do not have permission to use Data Sync.");
+        err.status = 403;
+        throw err;
+      }
+      dataSyncChoice = await maDataSync.preflight({
+        mode: choice.mode,
+        existingName: choice.name,
+        title: nextTitle,
+        authUser,
+        canUseDataSync,
+      });
+    }
   }
 
   // Rename group in Authentik if needed
@@ -1438,7 +1495,31 @@ async function update({ id, type, title, expireEnabled, expireAt, logoFile, remo
     await applyDeploymentLogo({ id, file: logoFile, removeLogo: !!removeLogo });
   }
 
-  return getById(id) || updated;
+  let dataSyncWarning = "";
+  if (dataSyncChoice) {
+    try {
+      // Match the channel by its linked name and the (possibly renamed) group name.
+      await maDataSync.unlink(
+        { ...current, groupName: nextGroupName },
+        { ownsGroup: canModifyGroup }
+      );
+      const cleared = {
+        ...(getById(id) || updated),
+        dataSyncName: null,
+        dataSyncCreated: false,
+        dataSyncGroupName: null,
+      };
+      saveChangedItems([cleared]);
+      const linked = await maDataSync.link(dataSyncChoice, cleared);
+      if (linked) saveChangedItems([{ ...cleared, ...linked }]);
+    } catch (e) {
+      console.error("[MUTUAL AID] data sync change failed:", e?.message || e);
+      dataSyncWarning = `Saved, but the data sync step failed: ${e?.message || e}`;
+    }
+  }
+
+  const out = getById(id) || updated;
+  return dataSyncWarning ? { ...out, dataSyncWarning } : out;
 }
 
 function itemsOwnedByDeployment(items, item) {
@@ -1478,6 +1559,22 @@ async function remove({ id }) {
     (item.groupWasCreated === true ||
       String(item.groupMode || "new").toLowerCase() !== "existing");
 
+  // Data Sync: drop the MA channel, archive the mission if nothing else is left.
+  // A reused group is shared, so its mission stays as is. Never block the delete
+  // (expiry must still remove the users when TAK is down).
+  let dataSyncResult = "none";
+  if (item.dataSyncName) {
+    try {
+      dataSyncResult = await maDataSync.unlink(item, { ownsGroup: deleteSharedGroup });
+    } catch (e) {
+      dataSyncResult = "failed";
+      console.error(
+        `[MUTUAL AID] data sync cleanup failed for "${item.dataSyncName}":`,
+        e?.message || e
+      );
+    }
+  }
+
   // Delete linked deployment users first, then remove shared group once.
   for (const entry of cascade) {
     clearExpirationTimer(entry.id);
@@ -1507,6 +1604,7 @@ async function remove({ id }) {
     deletedIds: cascade.map((x) => String(x.id)),
     cascade: cascade.length > 1,
     groupDeleted: !!deleteSharedGroup,
+    dataSyncResult,
   };
 }
 

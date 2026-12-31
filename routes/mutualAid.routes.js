@@ -8,6 +8,14 @@ const emailSvc = require("../services/email.service");
 const auditSvc = require("../services/auditLog.service");
 const auditDetails = require("../services/auditDetails.service");
 const { toErrorPayload } = require("../services/apiErrorPayload.service");
+const permsSvc = require("../services/permissions.service");
+const maDataSync = require("../services/mutualAidDataSync.service");
+
+/** Data Sync on mutual aid needs the Data Sync page permission too. */
+function canUseDataSync(req) {
+  const eff = req.effectivePermissionSet;
+  return !!eff && permsSvc.can(eff, "page.data_sync");
+}
 
 const MA_LOGO_DIR = path.join(__dirname, "..", "data", "mutual-aid-logos");
 
@@ -51,7 +59,7 @@ const uploadPacketPdf = multer({
 
 function statusForError(err, fallback = 400) {
   const s = Number(err?.status);
-  if (s === 403 || s === 404) return s;
+  if (s === 403 || s === 404 || s === 409) return s;
   return fallback;
 }
 
@@ -68,6 +76,20 @@ router.get("/", async (req, res) => {
   }
 });
 
+// Create/Edit form: is the Data Sync dropdown shown, and which missions can "Use Existing" pick.
+router.get("/data-sync/options", async (req, res) => {
+  if (!canUseDataSync(req) || !maDataSync.isDataSyncAvailable()) {
+    return res.json({ available: false, missions: [] });
+  }
+  try {
+    const missions = await maDataSync.listMissionsForUser(req.authentikUser || null);
+    return res.json({ available: true, missions });
+  } catch (err) {
+    console.warn("[MUTUAL AID] data sync list failed:", err?.message || err);
+    return res.json({ available: true, missions: [], error: "Unable to load data syncs." });
+  }
+});
+
 router.post("/", async (req, res) => {
   try {
     const authUser = req.authentikUser || null;
@@ -79,6 +101,9 @@ router.post("/", async (req, res) => {
       expireAt: req.body?.expireAt,
       groupMode: req.body?.groupMode,
       existingGroupId: req.body?.existingGroupId,
+      dataSyncMode: req.body?.dataSyncMode,
+      existingDataSync: req.body?.existingDataSync,
+      canUseDataSync: canUseDataSync(req),
       createdBy,
       authUser,
     });
@@ -99,6 +124,8 @@ router.post("/", async (req, res) => {
         existingGroupId: out?.existingGroupId,
         groupName: out?.groupName,
         username: out?.username,
+        dataSyncName: out?.dataSyncName || null,
+        dataSyncCreated: out?.dataSyncCreated === true,
         createdByRole: out?.createdBy?.role || null,
       },
     });
@@ -174,6 +201,10 @@ router.patch("/:id", uploadMaLogo.single("logo"), async (req, res) => {
       expireAt: req.body?.expireAt,
       logoFile: req.file || null,
       removeLogo,
+      dataSyncMode: req.body?.dataSyncMode,
+      existingDataSync: req.body?.existingDataSync,
+      canUseDataSync: canUseDataSync(req),
+      authUser,
     });
 
     auditSvc.logEvent({
@@ -195,6 +226,7 @@ router.patch("/:id", uploadMaLogo.single("logo"), async (req, res) => {
               expireEnabled: before.expireEnabled,
               expireAt: before.expireAt,
               groupName: before.groupName,
+              dataSyncName: before.dataSyncName || null,
             }
           : null,
         after: out
@@ -204,6 +236,7 @@ router.patch("/:id", uploadMaLogo.single("logo"), async (req, res) => {
               expireEnabled: out.expireEnabled,
               expireAt: out.expireAt,
               groupName: out.groupName,
+              dataSyncName: out.dataSyncName || null,
             }
           : null,
       },
@@ -235,6 +268,8 @@ router.delete("/:id", async (req, res) => {
         title: before?.title,
         groupName: before?.groupName,
         username: before?.username,
+        dataSyncName: before?.dataSyncName || null,
+        dataSyncResult: out?.dataSyncResult || "none",
       },
     });
 

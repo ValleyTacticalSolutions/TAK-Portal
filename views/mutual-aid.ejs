@@ -39,6 +39,22 @@
         Existing Group
         <select id="maExistingGroup"></select>
       </label>
+    </div>
+
+    <div class="row createMaFields createMaFields--second">
+      <label id="maDataSyncWrap" class="createMaField createMaField--dataSync" style="display:none;">Data Sync
+        <select id="maDataSyncMode">
+          <option value="none" selected>None</option>
+          <option value="new">Create New</option>
+          <option value="existing">Use Existing</option>
+        </select>
+        <span id="maDataSyncSavedAs" class="muted createMaHint" style="display:none;"></span>
+      </label>
+
+      <label id="maExistingDataSyncWrap" class="createMaField createMaField--existingDataSync" style="display:none;">
+        Existing Data Sync
+        <select id="maExistingDataSync"></select>
+      </label>
 
       <label id="maExpireWrap" class="createMaField createMaField--expire">Expires
         <select id="maExpireEnabled">
@@ -184,6 +200,19 @@
   }
   .createMaField--existing {
     flex: 1.3 1 240px;
+  }
+  .createMaFields--second {
+    margin-top: 10px;
+  }
+  .createMaField--dataSync {
+    flex: 0 1 180px;
+  }
+  .createMaField--existingDataSync {
+    flex: 1.3 1 240px;
+  }
+  .createMaHint {
+    font-size: 12px;
+    overflow-wrap: anywhere;
   }
   .createMaField--submit {
     flex: 0 0 auto;
@@ -481,6 +510,8 @@
   .createMaField--expireAt,
   .createMaField--group,
   .createMaField--existing,
+  .createMaField--dataSync,
+  .createMaField--existingDataSync,
   .createMaField--submit {
     flex: 1 1 100%;
   }
@@ -1326,6 +1357,19 @@ body.noScroll .main {
           <input id="editName" />
         </label>
 
+        <label id="editDataSyncWrap" style="display:none;">Data Sync
+          <select id="editDataSyncMode">
+            <option value="none">None</option>
+            <option value="new">Create New</option>
+            <option value="existing">Use Existing</option>
+          </select>
+          <span id="editDataSyncHint" class="muted createMaHint"></span>
+        </label>
+
+        <label id="editExistingDataSyncWrap" style="display:none;">Existing Data Sync
+          <select id="editExistingDataSync"></select>
+        </label>
+
         <label id="editExpireEnabledWrap" style="display:block;">
           Expires
           <div class="row" style="gap:10px; align-items:center; flex-wrap:wrap;">
@@ -2008,6 +2052,12 @@ const maGroupMode = document.getElementById("maGroupMode");
 const maExistingGroupWrap = document.getElementById("maExistingGroupWrap");
 const maExistingGroup = document.getElementById("maExistingGroup");
 
+const maDataSyncWrap = document.getElementById("maDataSyncWrap");
+const maDataSyncMode = document.getElementById("maDataSyncMode");
+const maDataSyncSavedAs = document.getElementById("maDataSyncSavedAs");
+const maExistingDataSyncWrap = document.getElementById("maExistingDataSyncWrap");
+const maExistingDataSync = document.getElementById("maExistingDataSync");
+
 const maFilter = document.getElementById("maFilter");
 const maTbody = document.getElementById("maTbody");
 const maListMsg = document.getElementById("maListMsg");
@@ -2205,6 +2255,56 @@ function updateCreateGroupModeUi() {
 
 if (maGroupMode) maGroupMode.onchange = updateCreateGroupModeUi;
 updateCreateGroupModeUi();
+
+// ----- Data Sync (TAK mission) choice -----
+// Shown only to admins with the Data Sync permission while TAK is configured.
+let maDataSyncOptions = { available: false, missions: [] };
+
+function maDataSyncNameForTitle(title) {
+  return `MA - ${String(title || "").trim()}`;
+}
+
+function renderDataSyncSelect(selectEl, keepName) {
+  if (!selectEl) return;
+  const current = String(keepName ?? selectEl.value ?? "");
+  const names = (maDataSyncOptions.missions || []).slice();
+  if (current && !names.some((n) => n.toLowerCase() === current.toLowerCase())) names.push(current);
+  names.sort((a, b) => a.localeCompare(b));
+  selectEl.innerHTML = [`<option value="">-- Select A Data Sync --</option>`]
+    .concat(names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`))
+    .join("");
+  if (current) selectEl.value = current;
+}
+
+async function loadDataSyncOptions() {
+  try {
+    const res = await fetch("/api/mutual-aid/data-sync/options");
+    const data = await res.json().catch(() => ({}));
+    maDataSyncOptions = {
+      available: res.ok && data.available === true,
+      missions: Array.isArray(data.missions) ? data.missions : [],
+    };
+  } catch {
+    maDataSyncOptions = { available: false, missions: [] };
+  }
+  if (maDataSyncWrap) maDataSyncWrap.style.display = maDataSyncOptions.available ? "flex" : "none";
+  renderDataSyncSelect(maExistingDataSync);
+  updateCreateDataSyncUi();
+}
+
+function updateCreateDataSyncUi() {
+  const mode = maDataSyncOptions.available ? String(maDataSyncMode?.value || "none") : "none";
+  if (maExistingDataSyncWrap) maExistingDataSyncWrap.style.display = mode === "existing" ? "flex" : "none";
+  if (maDataSyncSavedAs) {
+    const title = String(maTitle?.value || "").trim();
+    maDataSyncSavedAs.style.display = mode === "new" && title ? "" : "none";
+    maDataSyncSavedAs.textContent = `Saved as: ${maDataSyncNameForTitle(title)}`;
+  }
+}
+
+if (maDataSyncMode) maDataSyncMode.onchange = updateCreateDataSyncUi;
+if (maTitle) maTitle.addEventListener("input", updateCreateDataSyncUi);
+loadDataSyncOptions();
 
 // ----- QR modal -----
 const qrOverlay = document.getElementById("qrOverlay");
@@ -3405,6 +3505,34 @@ const editLogoChooseBtn = document.getElementById("editLogoChooseBtn");
 const editLogoCurrent = document.getElementById("editLogoCurrent");
 const editLogoRemoveBtn = document.getElementById("editLogoRemoveBtn");
 let editLogoRemovePending = false;
+const editDataSyncWrap = document.getElementById("editDataSyncWrap");
+const editDataSyncMode = document.getElementById("editDataSyncMode");
+const editDataSyncHint = document.getElementById("editDataSyncHint");
+const editExistingDataSyncWrap = document.getElementById("editExistingDataSyncWrap");
+const editExistingDataSync = document.getElementById("editExistingDataSync");
+
+function editDataSyncModeFor(item) {
+  if (!item?.dataSyncName) return "none";
+  return item.dataSyncCreated === true ? "new" : "existing";
+}
+
+function updateEditDataSyncUi() {
+  const mode = String(editDataSyncMode?.value || "none");
+  if (editExistingDataSyncWrap) editExistingDataSyncWrap.style.display = mode === "existing" ? "block" : "none";
+  if (!editDataSyncHint) return;
+  const linked = String(activeItem?.dataSyncName || "");
+  const keepsCreated = mode === "new" && activeItem?.dataSyncCreated === true;
+  if (mode === "new" && !keepsCreated) {
+    editDataSyncHint.textContent = `Saved as: ${maDataSyncNameForTitle(editName?.value || "")}`;
+  } else if (linked) {
+    editDataSyncHint.textContent = `Linked: ${linked}`;
+  } else {
+    editDataSyncHint.textContent = "";
+  }
+}
+
+if (editDataSyncMode) editDataSyncMode.onchange = updateEditDataSyncUi;
+if (editName) editName.addEventListener("input", updateEditDataSyncUi);
 
 function logoUrlToDisplayName(logoUrl) {
   const path = String(logoUrl || "").trim();
@@ -3480,6 +3608,16 @@ function openEdit(item){
     setEditLogoCurrentLabel("No file chosen");
     updateEditLogoRemoveBtn(false);
   }
+
+  const showDataSync = !sub && maDataSyncOptions.available;
+  if (editDataSyncWrap) editDataSyncWrap.style.display = showDataSync ? "block" : "none";
+  if (editDataSyncMode) editDataSyncMode.value = editDataSyncModeFor(item);
+  renderDataSyncSelect(
+    editExistingDataSync,
+    item?.dataSyncName && item.dataSyncCreated !== true ? item.dataSyncName : ""
+  );
+  if (showDataSync) updateEditDataSyncUi();
+  else if (editExistingDataSyncWrap) editExistingDataSyncWrap.style.display = "none";
 
   setMsg(editMsg, "", true);
 }
@@ -3837,9 +3975,21 @@ editSaveBtn.onclick = async () => {
     }
     expireAt = new Date(raw).toISOString();
   }
+  const showDataSync = editDataSyncWrap && editDataSyncWrap.style.display !== "none";
+  const dataSyncMode = showDataSync ? String(editDataSyncMode?.value || "none") : "";
+  const existingDataSync =
+    dataSyncMode === "existing" ? String(editExistingDataSync?.value || "").trim() : "";
+  if (dataSyncMode === "existing" && !existingDataSync) {
+    setMsg(editMsg, "Please select an existing data sync.", false);
+    return;
+  }
   const fd = new FormData();
   fd.append("type", type);
   fd.append("title", title);
+  if (dataSyncMode) {
+    fd.append("dataSyncMode", dataSyncMode);
+    if (existingDataSync) fd.append("existingDataSync", existingDataSync);
+  }
   fd.append("expireEnabled", expireEnabled ? "true" : "false");
   if (expireAt) fd.append("expireAt", expireAt);
   if (editLogoRemovePending) fd.append("removeLogo", "1");
@@ -3862,9 +4012,16 @@ editSaveBtn.onclick = async () => {
   for (const k of [...flyerPageImageCache.keys()]) {
     if (String(k).startsWith(String(activeItem.id) + "\0")) flyerPageImageCache.delete(k);
   }
+  if (data?.item?.dataSyncWarning) {
+    // Keep the modal open so the warning is seen.
+    setMsg(editMsg, data.item.dataSyncWarning, false);
+    await loadList();
+    return;
+  }
   setMsg(editMsg, "Saved.", true);
   editOverlay.style.display = "none";
   document.body.classList.remove("noScroll");
+  if (dataSyncMode) loadDataSyncOptions();
   await loadList();
 };
 
@@ -4828,7 +4985,8 @@ function renderMutualAidRow(it, opts = {}) {
 
   const canEdit = it.canEdit !== false;
   const titleBlock = `<div class="cardTitleText">${esc(displayTitle)}</div>`;
-  const channelLine = `<div class="muted" style="font-size: 12px;">${esc(displayGroupName(it.groupName || ""))}</div>`;
+  const channelLine = `<div class="muted" style="font-size: 12px;">${esc(displayGroupName(it.groupName || ""))}</div>`
+    + (it.dataSyncName ? `<div class="muted maDataSyncLine" style="font-size: 12px; overflow-wrap: anywhere;">Data Sync: ${esc(it.dataSyncName)}</div>` : "");
 
   return `
     <tr class="${rowClass}">
@@ -5018,23 +5176,48 @@ maCreateBtn.onclick = async () => {
       return;
     }
 
+    const dataSyncMode = maDataSyncOptions.available
+      ? String(maDataSyncMode?.value || "none")
+      : "none";
+    const existingDataSync =
+      dataSyncMode === "existing" ? String(maExistingDataSync?.value || "").trim() : "";
+    if (dataSyncMode === "existing" && !existingDataSync) {
+      setMsg(maCreateMsg, "Please select an existing data sync.", false);
+      maCreateBtn.disabled = false;
+      return;
+    }
+
     const res = await fetch("/api/mutual-aid", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type, title, expireEnabled, expireAt, groupMode, existingGroupId }),
+      body: JSON.stringify({
+        type, title, expireEnabled, expireAt, groupMode, existingGroupId,
+        dataSyncMode, existingDataSync,
+      }),
     });
-    const data = await res.json();
-    if(!res.ok) throw new Error(data.error || "Create failed");
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok) {
+      throw new Error(typeof data.error === "string" ? data.error : data.error?.message || "Create failed");
+    }
 
     const item = data.item;
-    setMsg(maCreateMsg, `Created ${displayGroupName(item.groupName)} (user: ${item.username}).`, true);
+    if (item.dataSyncWarning) {
+      setMsg(maCreateMsg, item.dataSyncWarning, false);
+    } else {
+      const dsNote = item.dataSyncName ? `, data sync: ${item.dataSyncName}` : "";
+      setMsg(maCreateMsg, `Created ${displayGroupName(item.groupName)} (user: ${item.username}${dsNote}).`, true);
+    }
     maTitle.value = "";
     maExpireEnabled.value = "no";
     maExpireAt.value = "";
     if (maGroupMode) maGroupMode.value = "new";
     if (maExistingGroup) maExistingGroup.value = "";
+    if (maDataSyncMode) maDataSyncMode.value = "none";
+    if (maExistingDataSync) maExistingDataSync.value = "";
     updateCreateGroupModeUi();
     updateCreateExpireUi();
+    if (dataSyncMode !== "none") loadDataSyncOptions();
+    else updateCreateDataSyncUi();
     await loadList();
 
     if (groupMode !== "existing") {
