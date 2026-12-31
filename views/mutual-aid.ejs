@@ -166,19 +166,22 @@
     overflow-wrap: normal;
   }
 
-  /* Create form: fixed equal columns per row (same pattern as Users create),
-     actions on their own row with the button on the right. */
-  .createMaFields {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Create form: rows like Users create, but the visible fields share the
+     full width equally (fields come and go with the dropdowns). Actions sit
+     on their own row with the button on the right. The selector outranks the
+     shared mobile grid rule in styles.css. */
+  body .createFormCard .createForm .createMaFields {
+    display: flex;
+    flex-wrap: wrap;
     gap: 10px;
-    align-items: end;
+    align-items: flex-end;
     width: 100%;
   }
-  .createMaField {
+  body .createFormCard .createForm .createMaField {
     display: flex;
     flex-direction: column;
     gap: 6px;
+    flex: 1 1 0;
     min-width: 0;
   }
   .createMaField select,
@@ -492,8 +495,9 @@
   }
 
 @media (max-width: 990px) {
-  .createMaFields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Two per row; an odd one out takes the full row. */
+  body .createFormCard .createForm .createMaField {
+    flex: 1 1 calc(50% - 5px);
   }
 }
 @media (max-width: 640px) {

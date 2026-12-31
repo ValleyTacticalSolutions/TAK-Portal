@@ -218,11 +218,21 @@ async function rejects(p, status) {
     view.indexOf('class="row createMaActions"') > secondRow,
     "Create button sits in its own actions row"
   );
-  assert.match(view, /\.createMaFields \{\s*display: grid;\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
+  // Visible fields share the full width, whatever the dropdowns show.
   assert.match(
     view,
-    /@media \(max-width: 990px\) \{\s*\.createMaFields \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/,
-    "two columns on tablets/phones"
+    /body \.createFormCard \.createForm \.createMaFields \{\s*display: flex;\s*flex-wrap: wrap;/
+  );
+  assert.match(
+    view,
+    /body \.createFormCard \.createForm \.createMaField \{[^}]*flex: 1 1 0;/,
+    "fields grow equally to fill the row"
+  );
+  assert.doesNotMatch(view, /repeat\(4, minmax\(0, 1fr\)\)/, "no fixed columns that leave gaps");
+  assert.match(
+    view,
+    /@media \(max-width: 990px\) \{[^}]*\.createMaField \{\s*flex: 1 1 calc\(50% - 5px\);/,
+    "two per row on tablets/phones"
   );
   assert.match(
     view,
