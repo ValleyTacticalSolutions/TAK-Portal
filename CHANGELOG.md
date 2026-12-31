@@ -14,7 +14,8 @@ All notable changes to this project will be documented in this file.  Minor qual
 ### v2.1.17 - IN PROGRESS
 ✨ `Enhancement` - Clear a connected user's active alert from the dashboard<br>
 
-### v2.1.16 - IN PROGRESS
+### v2.1.16 - 12/30/26
+✨ `Enhancement` - Update password requirement text<br>
 ✨ `Enhancement` - Group changes reach connected TAK users within seconds (#344)<br>
 ✨ `Enhancement` - Users must always belong to at least one group<br>
 ✨ `Enhancement` - Edit User lists password requirements below the password boxes<br>
