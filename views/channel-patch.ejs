@@ -33,16 +33,16 @@
 
     <div id="cpBiSection">
       <label>
-        Channels
+        Groups / Channels
         <div class="row cp-channelToolbar">
-          <input id="cpChannelSearch" type="search" placeholder="Search channels..." />
+          <input id="cpChannelSearch" type="search" placeholder="Search groups / channels..." />
           <button class="btn" type="button" id="cpSelectAllBtn">Select All</button>
           <button class="btn" type="button" id="cpClearAllBtn">Clear All</button>
         </div>
 
         <div id="cpChannelsBox" class="groupsBox">
           <div id="cpChannelsInner" class="groupsInner">
-            <div class="msg">Loading channels…</div>
+            <div class="msg">Loading groups / channels…</div>
           </div>
         </div>
       </label>
@@ -52,18 +52,18 @@
       <div class="cp-uniLayout">
         <div class="cp-uniPane">
           <div class="cp-uniPaneHeader">
-            <span class="cp-uniPaneTitle">Group A</span>
+            <span class="cp-uniPaneTitle">Side A</span>
             <div class="row cp-uniPaneActions">
               <button class="btn" type="button" id="cpLeftSelectAllBtn">Select All</button>
               <button class="btn" type="button" id="cpLeftClearBtn">Clear</button>
             </div>
           </div>
           <div class="cp-uniPaneSearch">
-            <input id="cpGroupASearch" type="search" placeholder="Search Group A…" aria-label="Search Group A" />
+            <input id="cpGroupASearch" type="search" placeholder="Search Side A…" aria-label="Search Side A" />
           </div>
           <div id="cpLeftBox" class="groupsBox cp-uniBox" data-side="a">
             <div id="cpLeftInner" class="groupsInner cp-uniInner">
-              <div class="msg">Loading channels…</div>
+              <div class="msg">Loading groups / channels…</div>
             </div>
           </div>
         </div>
@@ -73,26 +73,26 @@
             type="button"
             class="btn cp-dirBtn"
             id="cpDirBtn"
-            aria-label="Patch direction: Group A to Group B"
+            aria-label="Patch direction: Side A to Side B"
             title="Click to reverse direction"
           >→</button>
-          <div class="cp-dirHint" id="cpDirHint">Group A → Group B</div>
+          <div class="cp-dirHint" id="cpDirHint">Side A → Side B</div>
         </div>
 
         <div class="cp-uniPane">
           <div class="cp-uniPaneHeader">
-            <span class="cp-uniPaneTitle">Group B</span>
+            <span class="cp-uniPaneTitle">Side B</span>
             <div class="row cp-uniPaneActions">
               <button class="btn" type="button" id="cpRightSelectAllBtn">Select All</button>
               <button class="btn" type="button" id="cpRightClearBtn">Clear</button>
             </div>
           </div>
           <div class="cp-uniPaneSearch">
-            <input id="cpGroupBSearch" type="search" placeholder="Search Group B…" aria-label="Search Group B" />
+            <input id="cpGroupBSearch" type="search" placeholder="Search Side B…" aria-label="Search Side B" />
           </div>
           <div id="cpRightBox" class="groupsBox cp-uniBox" data-side="b">
             <div id="cpRightInner" class="groupsInner cp-uniInner">
-              <div class="msg">Loading channels…</div>
+              <div class="msg">Loading groups / channels…</div>
             </div>
           </div>
         </div>
@@ -684,10 +684,10 @@
     dirBtn.setAttribute(
       "aria-label",
       isLtr
-        ? "Patch direction: Group A to Group B"
-        : "Patch direction: Group B to Group A"
+        ? "Patch direction: Side A to Side B"
+        : "Patch direction: Side B to Side A"
     );
-    dirHint.textContent = isLtr ? "Group A → Group B" : "Group B → Group A";
+    dirHint.textContent = isLtr ? "Side A → Side B" : "Side B → Side A";
   }
 
   function syncModeUi() {
@@ -718,15 +718,15 @@
       list,
       selectedNames,
       isAgencyScoped
-        ? "No agency channels in your scope."
-        : "No matching channels."
+        ? "No agency groups / channels in your scope."
+        : "No matching groups / channels."
     );
   }
 
   function renderUniBoxes() {
     const empty = isAgencyScoped
-      ? "No agency channels in your scope."
-      : "No matching channels.";
+      ? "No agency groups / channels in your scope."
+      : "No matching groups / channels.";
     renderCheckboxList(
       leftInner,
       filteredChannels(groupASearch),
@@ -949,8 +949,8 @@
       filteredChannels(groupASearch),
       selectedLeft,
       isAgencyScoped
-        ? "No agency channels in your scope."
-        : "No matching channels."
+        ? "No agency groups / channels in your scope."
+        : "No matching groups / channels."
     );
   });
 
@@ -960,8 +960,8 @@
       filteredChannels(groupBSearch),
       selectedRight,
       isAgencyScoped
-        ? "No agency channels in your scope."
-        : "No matching channels."
+        ? "No agency groups / channels in your scope."
+        : "No matching groups / channels."
     );
   });
 
@@ -1050,7 +1050,7 @@
       const leftGroups = Array.from(selectedLeft);
       const rightGroups = Array.from(selectedRight);
       if (!leftGroups.length || !rightGroups.length) {
-        setMsg("Select at least one channel in Group A and Group B.", true);
+        setMsg("Select at least one group / channel in Side A and Side B.", true);
         return;
       }
       body = {
@@ -1063,7 +1063,7 @@
     } else {
       const groups = Array.from(selectedNames);
       if (groups.length < 2) {
-        setMsg("Select at least two channels.", true);
+        setMsg("Select at least two groups / channels.", true);
         return;
       }
       body = {

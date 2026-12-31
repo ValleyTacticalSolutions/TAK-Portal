@@ -114,7 +114,7 @@ function assertGroupsInScope(access, groups, allowedKeys) {
   for (const n of names) {
     const k = mapMeta.channelBaseKey(n);
     if (!k || k === mapMeta.UNASSIGNED_CHANNEL_KEY || !allow.has(k)) {
-      const err = new Error(`Group not in your agency scope: ${n}`);
+      const err = new Error(`Group / Channel not in your agency scope: ${n}`);
       err.status = 403;
       throw err;
     }

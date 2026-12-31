@@ -58,7 +58,7 @@ async function runBulkTemplateGroupUpdate({
 
   const normalizedGroupName = String(groupName || "").trim();
   if (!normalizedGroupName) {
-    throw new Error("Group name is required.");
+    throw new Error("Group / Channel name is required.");
   }
   if (normalizedAction === "add") {
     const groupCheck = manageScope.checkTemplateGroupNames(authUser, [normalizedGroupName]);
@@ -395,7 +395,7 @@ router.post("/", (req, res) => {
   }
 
   if (!t.name) return res.status(400).json({ error: "Template name is required" });
-  if (!t.groups.length) return res.status(400).json({ error: "At least one group is required" });
+  if (!t.groups.length) return res.status(400).json({ error: "At least one group / channel is required" });
 
   const exists = templates.some(x =>
     String(x.name).toLowerCase() === t.name.toLowerCase() &&
@@ -467,7 +467,7 @@ router.put("/:index", async (req, res) => {
     }
   }
   if (!t.name) return res.status(400).json({ error: "Template name is required" });
-  if (!t.groups.length) return res.status(400).json({ error: "At least one group is required" });
+  if (!t.groups.length) return res.status(400).json({ error: "At least one group / channel is required" });
 
   const exists = templates.some((x, i) =>
     i !== idx &&

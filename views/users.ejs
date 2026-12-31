@@ -175,12 +175,12 @@
 
       <!-- Manual Groups (checkbox picker) -->
       <div id="createManualGroupsWrap" style="display:none; grid-column: 1 / -1;">
-        <h3 style="margin-top:0;">Manual Groups</h3>
+        <h3 style="margin-top:0;">Manual Groups / Channels</h3>
 
         <label>
-          Groups
+          Groups / Channels
           <div class="groupFilterRow">
-            <input id="createGroupFilter" placeholder="Search groups..." />
+            <input id="createGroupFilter" placeholder="Search groups / channels..." />
             <div class="groupFilterActions">
               <button class="btn" id="createSelectAllBtn" type="button">Select All</button>
               <button class="btn" id="createClearAllBtn" type="button">Clear All</button>
@@ -315,7 +315,7 @@
         <div class="editUserModalLoadingCard">
           <div class="editUserModalLoadingSpinner" aria-hidden="true"></div>
           <p class="editUserModalLoadingTitle">Loading user details…</p>
-          <p class="muted" style="margin:0;font-size:12px;">Loading group memberships</p>
+          <p class="muted" style="margin:0;font-size:12px;">Loading group / channel memberships</p>
         </div>
       </div>
       <div class="grid2">
@@ -418,11 +418,11 @@
         </div>
 
         <div class="editUserGroupsSection" style="grid-column:1/-1;">
-          <h3>Groups</h3>
+          <h3>Groups / Channels</h3>
           <div id="groupChips" class="chips"></div>
 
           <div class="groupFilterRow">
-            <input id="groupFilter" placeholder="Search groups..." />
+            <input id="groupFilter" placeholder="Search groups / channels..." />
             <div class="groupFilterActions">
               <button class="btn" id="selectAllBtn" type="button">Select All</button>
               <button class="btn" id="clearAllBtn" type="button">Clear All</button>
@@ -977,7 +977,7 @@ async function loadMeta() {
 
   // NEW behavior: value is the TEMPLATE NAME (stable), not an index
   templateSelect.innerHTML = templatesCache
-    .map((t) => `<option value="${esc(t.name)}">${esc(t.name)}</option>`)
+    .map((t) => `<option value="${esc(t.name)}">${t === manual ? "Manual Group / Channel Selection" : esc(t.name)}</option>`)
     .join("");
 
   // Pick default template by flag, else first non-manual, else manual
@@ -1033,11 +1033,11 @@ function renderGroupsBox() {
     .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
 
   if (!groupsCache.length) {
-    groupsInner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">No groups found.</p>';
+    groupsInner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">No groups / channels found.</p>';
     return;
   }
   if (!sorted.length) {
-    groupsInner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">No matching groups.</p>';
+    groupsInner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">No matching groups / channels.</p>';
     return;
   }
 
@@ -1154,7 +1154,7 @@ form.onsubmit = async (e) => {
   if (String(payload.templateIndex || "").trim().toLowerCase() === "manual group selection") {
     const ids = getPickedManualGroupIds();
     if (!ids.length) {
-      setMsg("Select at least one manual group.", false);
+      setMsg("Select at least one manual group / channel.", false);
       return;
     }
     payload.manualGroupIds = ids;
@@ -2728,7 +2728,7 @@ async function applyGroupsSelection() {
     });
     const out = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setMsgEl(actionMsg, out.error || "Update groups failed", false);
+      setMsgEl(actionMsg, out.error || "Update groups / channels failed", false);
       return { ok: false };
     }
     const applied = Array.isArray(out.groups) ? out.groups.map(String) : finalGroupIds;
@@ -2737,7 +2737,7 @@ async function applyGroupsSelection() {
     paintLocalGroupSelection(applied, { updateLists: true });
     return { ok: true };
   } catch {
-    setMsgEl(actionMsg, "Network error while updating groups", false);
+    setMsgEl(actionMsg, "Network error while updating groups / channels", false);
     return { ok: false };
   }
 }
@@ -2754,7 +2754,7 @@ async function applyEditChanges() {
   const changed = new Set(changedEditKeys());
   if (!changed.size) return;
   if (!editHasGroupSelected(changed)) {
-    setMsgEl(actionMsg, "Select at least one group before applying changes.", false);
+    setMsgEl(actionMsg, "Select at least one group / channel before applying changes.", false);
     return;
   }
 
@@ -2899,7 +2899,7 @@ async function loadTemplatesForAgency(agencySuffix){
 
     const options = [];
     if (manual) {
-      options.push(`<option value="${escapeHtml(manual.key)}">${escapeHtml(manual.label)}</option>`);
+      options.push(`<option value="${escapeHtml(manual.key)}">${manual.key === "manual" ? "Manual Group / Channel Selection" : escapeHtml(manual.label)}</option>`);
     }
     rest.forEach(t => {
       options.push(`<option value="${escapeHtml(t.key)}">${escapeHtml(t.label)}</option>`);
@@ -2973,7 +2973,7 @@ async function previewTemplateSelection() {
   // The pick changed again while groups were loading.
   if (String(templateApplySelect.value || "") !== key) return;
   if (!ids.length) {
-    setMsgEl(actionMsg, "Template groups could not be matched to available groups.", false);
+    setMsgEl(actionMsg, "Template groups / channels could not be matched to available groups / channels.", false);
     return;
   }
   setMsgEl(actionMsg, "");
@@ -3297,7 +3297,7 @@ async function searchPortalGroups() {
     : [];
   for (const g of groups) {
     if (isPortalHiddenGroupClient(g)) continue;
-    const name = g.name || ("Group " + (g.pk || g.id || ""));
+    const name = g.name || ("Group / Channel " + (g.pk || g.id || ""));
     if (isInternalAuthGroupName(name)) continue;
     const id = String(g.pk || g.id || "");
     if (!id) continue;
@@ -4059,7 +4059,7 @@ function renderTemplateFilterOptions(){
 
   filterTemplateSelect.innerHTML =
     `<option value="">All Templates</option>` +
-    `<option value="name=${encodeURIComponent("Manual Group Selection")}">Manual Group Selection</option>` +
+    `<option value="name=${encodeURIComponent("Manual Group Selection")}">Manual Group / Channel Selection</option>` +
     options.map((o) => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join("");
 
   if (prev && Array.from(filterTemplateSelect.options).some((o) => o.value === prev)) {
@@ -4304,14 +4304,14 @@ async function applyTemplateSelection({ silentSuccess = false } = {}) {
 
   const templateGroupNames = Array.isArray(template.groups) ? template.groups : [];
   if (!templateGroupNames.length) {
-    setMsgEl(actionMsg, "This template has no groups configured.", false);
+    setMsgEl(actionMsg, "This template has no groups / channels configured.", false);
     return { ok: false };
   }
 
   const newGroupIds = await templateGroupIdsFor(template);
 
   if (!newGroupIds.length) {
-    setMsgEl(actionMsg, "Template groups could not be matched to available groups.", false);
+    setMsgEl(actionMsg, "Template groups / channels could not be matched to available groups / channels.", false);
     return { ok: false };
   }
 
@@ -4370,7 +4370,7 @@ async function applyTemplateSelection({ silentSuccess = false } = {}) {
   window.__lastUsers = updatedVisible.slice();
   renderResults(updatedVisible);
 
-  if (!silentSuccess) setMsgEl(actionMsg, "Template applied. Groups overwritten.", true);
+  if (!silentSuccess) setMsgEl(actionMsg, "Template applied. Groups / Channels overwritten.", true);
   return { ok: true, templateApplied: true };
 }
 

@@ -19,7 +19,7 @@ const PERMISSIONS = {
     groups: {
       id: "page.groups",
       label: "Groups / Channels",
-      description: "Manage Authentik groups and TAK channels.",
+      description: "Manage TAK groups / channels.",
       section: "usersGroups",
     },
     templates: {
@@ -38,14 +38,14 @@ const PERMISSIONS = {
       id: "page.data_package",
       label: "Data Package",
       description:
-        "Upload and manage TAK data packages. Agency admins are limited to in-scope channels (same as Data Sync).",
+        "Upload and manage TAK data packages. Agency admins are limited to in-scope groups / channels (same as Data Sync).",
       section: "operations",
     },
     data_sync: {
       id: "page.data_sync",
       label: "Data Sync",
       description:
-        "Data sync mission manager. Agency admins are limited to in-scope channels.",
+        "Data sync mission manager. Agency admins are limited to in-scope groups / channels.",
       section: "operations",
     },
     email: {
@@ -76,7 +76,7 @@ const PERMISSIONS = {
       id: "page.channel_patch",
       label: "Channel Patching",
       description:
-        "Patch TAK portal groups together (bidirectional CoT rebroadcast). Agency admins are limited to in-scope channels.",
+        "Patch TAK portal groups / channels together (bidirectional CoT rebroadcast). Agency admins are limited to in-scope groups / channels.",
       section: "incidentResponse",
     },
     locate: {

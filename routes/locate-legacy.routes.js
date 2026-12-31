@@ -285,7 +285,7 @@ router.post("/apply", async (req, res) => {
       if (!group) {
         return res.status(400).json({
           ok: false,
-          error: "Select a notification group for Enabled — Group only.",
+          error: "Select a notification group / channel for Enabled — Group / Channel only.",
         });
       }
       const out = await locateConfig.applyLocateConfiguration({
@@ -305,7 +305,7 @@ router.post("/apply", async (req, res) => {
           locateEnabled: true,
           takNotifyGroup: group,
           takServerRestartInitiated: true,
-          summary: `Locate enabled (group only) for notifications to group "${group}". CoreConfig.xml was updated over SSH and a TAK Server restart was started.`,
+          summary: `Locate enabled (group / channel only) for notifications to group / channel "${group}". CoreConfig.xml was updated over SSH and a TAK Server restart was started.`,
         },
       });
       return res.json({ ok: true, ...out });
@@ -321,7 +321,7 @@ router.post("/apply", async (req, res) => {
       if (!group) {
         return res.status(400).json({
           ok: false,
-          error: "Select a notification group for that mission.",
+          error: "Select a notification group / channel for that mission.",
         });
       }
       let allowed;
@@ -337,13 +337,13 @@ router.post("/apply", async (req, res) => {
       if (!allowed.length) {
         return res.status(400).json({
           ok: false,
-          error: "That mission has no groups assigned in TAK; add groups to the mission on Data Sync first.",
+          error: "That mission has no groups / channels assigned in TAK; add groups / channels to the mission on Data Sync first.",
         });
       }
       if (!groupAllowedForMission(group, allowed)) {
         return res.status(400).json({
           ok: false,
-          error: "Selected group does not have access to that Data Sync mission.",
+          error: "Selected group / channel does not have access to that Data Sync mission.",
         });
       }
       const out = await locateConfig.applyLocateConfiguration({
@@ -364,7 +364,7 @@ router.post("/apply", async (req, res) => {
           takNotifyGroup: group,
           takNotifyDataSyncMission: mission,
           takServerRestartInitiated: true,
-          summary: `Locate enabled with Data Sync mission "${mission}" and notifications to group "${group}". CoreConfig.xml was updated over SSH and a TAK Server restart was started.`,
+          summary: `Locate enabled with Data Sync mission "${mission}" and notifications to group / channel "${group}". CoreConfig.xml was updated over SSH and a TAK Server restart was started.`,
         },
       });
       return res.json({ ok: true, ...out });

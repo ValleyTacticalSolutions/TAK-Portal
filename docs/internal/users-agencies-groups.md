@@ -7,7 +7,7 @@ The domain core. Read before touching `users.service.js` (~4.9k lines), `agencie
 - **Agency** (`agencies` table, `agencies.service.js`, cached in `pgCache.caches.agencies`): `id` (permanent UUID, see below), `name`, `type`, `county`, `state`, `suffix` (identity key, lower-case), `groupPrefix`, `usernameTokenPlacement` (prefix/suffix token in usernames), `allowedAdminGroupIds`, `isActive`, lookup domains (`lookupDomain`, comma list), request-access flags (`auto_approve_requests`, `hide_from_request_access`). Inactive agencies reject new users (`assertAgencyActiveBySuffix`).
 - **Username** = normalized badge + agency token: `accessSvc.buildUsernameWithAgencyToken(badge, agency)`. Badge is trimmed, lower-cased, whitespace (incl. NBSP) removed. Must satisfy TAK Server rules (`validateTakUsername`: ≥4 chars, `[A-Za-z0-9._-]`) or the account gets no groups/channels.
 - **Agency of a user** is resolved from Authentik attributes first, then inferred from the username tail (`resolveAgencySuffixFromUser`, `inferAgencySuffixFromUsername`; diagnostics via `PORTAL_USER_ACCESS_LOG_FALLBACK` / `_SHADOW_COMPARE`).
-- **Template** (`agency_templates`, `templates.service.js`, `getTemplatesForAgency(suffix)`): named list of group names + ATAK role. "Manual Group Selection" is the pseudo-template for hand-picked groups.
+- **Template** (`agency_templates`, `templates.service.js`, `getTemplatesForAgency(suffix)`): named list of group names + ATAK role. "Manual Group Selection" is the pseudo-template for hand-picked groups. It is a stored value compared in code and SQL; the UI only labels it "Manual Group / Channel Selection".
 - **Region / county locks** (`regions`, `region_county_locks`): group regions used by auto-create rules.
 - **Auto-create** (`autoCreateGroups.service.js`, `autoCreateDataSync.service.js`): per county/state/region ledgers (in `pgCache`) that create shared groups / Data Sync missions when an agency is added.
 - **Integration users** (`createIntegrationUser`, `findIntegrationUsers`): service accounts that get a TAK client cert (signed via Marti on TAK 5.6+, else SSH `makeCert.sh`; see [tak-server-integration.md](tak-server-integration.md)).
@@ -141,7 +141,7 @@ Setup My Device → ATAK card → **Step 5: Video Streaming (ICU)** and TAK Awar
 |---|---|---|
 | "Username is invalid. Username requirements…" | token + badge shorter than 4 or bad charset | validators in `access.service.js` |
 | Created user has no groups in TAK | username failed TAK rules, or template group names don't exist in Authentik | check template groups and `resolveSyncedAuthentikGroupPks` |
-| "A user must be a member of at least one group." or "Kept N user(s) whose only group this is" | the change would remove the user's last non-admin group | add another group first, then remove this one |
+| "A user must be a member of at least one group / channel." or "Kept N user(s) whose only group / channel this is" | the change would remove the user's last non-admin group | add another group first, then remove this one |
 | 403 Forbidden on an agency route for an agency admin | `router.param("index")` in `agencies.routes.js` requires `isSuffixAllowed` for the agency; POST `/` and PUT `/:index` also check the new suffix | grant the agency in Access Control |
 | Request approval hangs | outbox row for `create_user` stuck | [directory-sync.md](directory-sync.md) |
 | Agency admin can't edit a user | user's agency inferred wrong | `resolveAgencySuffixFromUser`, enable shadow compare |
@@ -173,4 +173,4 @@ Note: the agency State dropdown has separate `USA` and `FED` stored values (#237
 
 CSV exports (users, groups, agencies, templates) prefix any cell starting with `=`, `+`, `-`, `@`, tab or CR with a single quote in `csvEscapeCell` so spreadsheets never run it as a formula (#290). Keep all four copies in step. The MOU signature CSV (`csvEscape` in `mou.routes.js`) and the two roles/template backfill preview CSVs (inline in `users.routes.js`) use the shared `neutralizeFormula()` from `services/csvSafe.service.js`; use it for any new CSV export.
 
-- **Group rename clash:** `renameGroup()` refuses a new name another group already has (`Group "x" already exists`, same as `createGroup`), because `groups.name` has no unique index. A case-only rename of the same group is allowed. Test: `tests/groupRenameClash.test.js`.
+- **Group rename clash:** `renameGroup()` refuses a new name another group already has (`Group / Channel "x" already exists`, same as `createGroup`), because `groups.name` has no unique index. A case-only rename of the same group is allowed. Test: `tests/groupRenameClash.test.js`.

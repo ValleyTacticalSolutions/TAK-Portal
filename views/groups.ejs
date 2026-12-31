@@ -22,7 +22,7 @@
   <div class="createForm">
   <div class="row">
     <% if (isGlobalAdmin) { %>
-    <label>Group Type
+    <label>Group / Channel Type
       <select id="createType">
         <option value="agency" selected>Agency-Specific Group</option>
         <option value="county">County-Specific Group</option>
@@ -60,16 +60,16 @@
   </select>
 </label>
 
-    <label style="flex: 1; min-width: 160px;">Group Name
+    <label style="flex: 1; min-width: 160px;">Group / Channel Name
       <input
         id="groupName"
-        placeholder="Group Name"
+        placeholder="Group / Channel Name"
         style="width: 100%;"
       />
     </label>
 
     <div class="createBehaviorField" role="group" aria-labelledby="createBehaviorLabel">
-      <span id="createBehaviorLabel">Channel Behavior</span>
+      <span id="createBehaviorLabel">Group / Channel Behavior</span>
       <div class="ma-multiselect filter-multiselect" id="createBehaviors">
         <button type="button" class="btn filter-toggle ma-multiselect-toggle" id="createBehaviorToggle"
           aria-expanded="false" aria-describedby="createBehaviorLabel">BOTH - Send and Receive</button>
@@ -95,17 +95,17 @@
   </div>
 
   <div class="row">
-    <label style="flex: 1; min-width: 0;">Group Description
+    <label style="flex: 1; min-width: 0;">Group / Channel Description
       <input
         id="groupDescription"
-        placeholder="One-line description for this group (optional)"
+        placeholder="One-line description for this group / channel (optional)"
         style="width: 100%;"
       />
     </label>
   </div>
 
   <div class="row createGroupActionRow" style="justify-content:flex-end;">
-    <button class="btn success createGroupSubmitBtnAlignRight" id="createBtn" type="button">Create New Group</button>
+    <button class="btn success createGroupSubmitBtnAlignRight" id="createBtn" type="button">Create New Group / Channel</button>
   </div>
 
   <div id="createMsg" class="msg"></div>
@@ -121,8 +121,8 @@
     <div class="row" style="align-items:center; gap:12px; flex-wrap:wrap;">
       <% if (isGlobalAdmin || isAgencyAdmin) { %>
         <label style="min-width: 220px;">
-          <select id="groupScopeSelect" aria-label="Group scope filter">
-            <option value="all" selected>All Groups</option>
+          <select id="groupScopeSelect" aria-label="Group / Channel scope filter">
+            <option value="all" selected>All Groups / Channels</option>
             <option value="agency">Agency Groups</option>
             <option value="county">County Groups</option>
             <option value="region">Regional Groups</option>
@@ -132,13 +132,13 @@
         </label>
 
         <label id="groupScopeDetailWrap" style="display:none; min-width: 220px;">
-          <select id="groupScopeDetailSelect" aria-label="Group scope detail filter"></select>
+          <select id="groupScopeDetailSelect" aria-label="Group / Channel scope detail filter"></select>
         </label>
       <% } %>
 
       <input
         id="filter"
-        placeholder="Search Groups"
+        placeholder="Search Groups / Channels"
         style="margin: 10px 0; flex: 1; min-width: 260px; width: auto; box-sizing: border-box;"
       />
     </div>
@@ -160,7 +160,7 @@
               Type <span class="sortIndicator" aria-hidden="true"></span>
             </th>
             <th class="sortable" data-key="name">
-              Group Name <span class="sortIndicator" aria-hidden="true"></span>
+              Group / Channel Name <span class="sortIndicator" aria-hidden="true"></span>
             </th>
             <th class="sortable groupScopeCol" data-key="scope">
               Scope <span class="sortIndicator" aria-hidden="true"></span>
@@ -183,7 +183,7 @@
 
   <div class="card groupsExportCard">
     <div class="groupsExportCardActions">
-      <button type="button" class="btn" id="exportGroupsCsvBtn">Export Groups CSV</button>
+      <button type="button" class="btn" id="exportGroupsCsvBtn">Export Groups / Channels CSV</button>
     </div>
   </div>
 </main>
@@ -193,7 +193,7 @@
   <div class="modal editGroupModal" role="dialog" aria-modal="true" aria-labelledby="editGroupTitle">
     <div class="modalHeader">
       <div class="modalHeaderLeft">
-        <h2 id="editGroupTitle" style="margin:0;">Edit Group</h2>
+        <h2 id="editGroupTitle" style="margin:0;">Edit Group / Channel</h2>
       </div>
       <button class="btn" id="editGroupCloseBtn" type="button">Close</button>
     </div>
@@ -202,7 +202,7 @@
         <section class="editGroupTop">
           <div class="row">
             <% if (isGlobalAdmin) { %>
-            <label>Group Type
+            <label>Group / Channel Type
               <select id="editType">
                 <option value="agency">Agency-Specific Group</option>
                 <option value="county">County-Specific Group</option>
@@ -240,15 +240,15 @@
               </select>
             </label>
 
-            <label style="flex: 1; min-width: 160px;">Group Name
+            <label style="flex: 1; min-width: 160px;">Group / Channel Name
               <input
                 id="editGroupName"
-                placeholder="Group Name"
+                placeholder="Group / Channel Name"
                 style="width: 100%;"
               />
             </label>
 
-            <label style="min-width: 220px;">Channel Behavior
+            <label style="min-width: 220px;">Group / Channel Behavior
               <select id="editBehaviorSelect" style="min-width: 120px;">
                 <option value="both">BOTH - Send and Receive (default)</option>
                 <option value="read">READ - Receive Only</option>
@@ -267,10 +267,10 @@
           </div>
 
           <div class="row" style="margin-top:8px;">
-            <label style="flex: 1; min-width: 0;">Group Description
+            <label style="flex: 1; min-width: 0;">Group / Channel Description
               <input
                 id="editGroupDescription"
-                placeholder="One-line description for this group (optional)"
+                placeholder="One-line description for this group / channel (optional)"
                 style="width: 100%;"
               />
             </label>
@@ -290,7 +290,7 @@
 <div class="modalOverlay" id="matchingGroupsOverlay" style="display:none;">
   <div class="modal matchingGroupsModal" role="dialog" aria-modal="true" aria-labelledby="matchingGroupsTitle">
     <div class="modalHeader">
-      <h2 id="matchingGroupsTitle">Clone To Other Group Type</h2>
+      <h2 id="matchingGroupsTitle">Clone To Other Group / Channel Type</h2>
       <button class="btn" id="matchingGroupsCloseBtn" type="button">Close</button>
     </div>
     <div class="modalBody">
@@ -347,7 +347,7 @@
             <button class="segBtn active" type="button" data-mode="agency">Agencies</button>
             <button class="segBtn" type="button" data-mode="template">Templates</button>
             <button class="segBtn" type="button" data-mode="agencyType">Agency Types</button>
-            <button class="segBtn" type="button" data-mode="group">Existing Groups</button>
+            <button class="segBtn" type="button" data-mode="group">Existing Groups / Channels</button>
             <button class="segBtn" type="button" data-mode="users">Specific Users</button>
           </div>
 
@@ -371,7 +371,7 @@
               <div class="row" style="justify-content:space-between; align-items:center;">
                 <input
                   id="sourceGroupSearch"
-                  placeholder="Search groups..."
+                  placeholder="Search groups / channels..."
                   style="flex: 1; min-width: 0;"
                 />
                 <div class="row" style="gap:10px;">
@@ -1433,7 +1433,7 @@ function renderGroups(){
             <button class="btn btn-edit" type="button"
               onclick="editGroupName('${esc(g.pk)}')">Edit</button>
             ${matchingGroupOptions(g).length ? `
-            <button class="btn btn-clone" type="button" title="Clone to other group type"
+            <button class="btn btn-clone" type="button" title="Clone to other group / channel type"
               onclick="openMatchingGroups('${esc(g.pk)}')">Clone</button>
             ` : ``}
           ` : ``}
@@ -1453,11 +1453,11 @@ function renderGroups(){
   const total = Number(groupsTotal || shown);
   const needleLabel = String(filter.value || "").trim();
   if (!total) {
-    setMsg(listMsg, needleLabel ? `No groups found for "${needleLabel}".` : "No groups found.", true);
+    setMsg(listMsg, needleLabel ? `No groups / channels found for "${needleLabel}".` : "No groups / channels found.", true);
   } else if (needleLabel) {
-    setMsg(listMsg, `Showing ${shown} of ${total} group(s) for "${needleLabel}".`, true);
+    setMsg(listMsg, `Showing ${shown} of ${total} group(s) / channel(s) for "${needleLabel}".`, true);
   } else {
-    setMsg(listMsg, `Showing ${shown} of ${total} group(s).`, true);
+    setMsg(listMsg, `Showing ${shown} of ${total} group(s) / channel(s).`, true);
   }
   const pag = document.getElementById("groupsPagination");
   const info = document.getElementById("groupsPageInfo");
@@ -1568,7 +1568,7 @@ function updateGroupScopeDetailOptions() {
 }
 
 async function loadGroups(){
-  setMsg(listMsg, "Loading groups...", true);
+  setMsg(listMsg, "Loading groups / channels...", true);
   const params = new URLSearchParams({
     q: String(filter && filter.value || "").trim(),
     page: String(groupsPage),
@@ -1584,7 +1584,7 @@ async function loadGroups(){
   const out = await res.json();
 
   if(!res.ok){
-    setMsg(listMsg, out.error || "Failed to load groups", false);
+    setMsg(listMsg, out.error || "Failed to load groups / channels", false);
     return;
   }
 
@@ -1752,7 +1752,7 @@ createBtn.onclick = async () => {
   setMsg(createMsg, "");
 
   const baseName = groupName.value.trim();
-  if (!baseName) return setMsg(createMsg, "Group name is required", false);
+  if (!baseName) return setMsg(createMsg, "Group / Channel name is required", false);
 
   const type = createType.value;
   const scope = {
@@ -1767,20 +1767,20 @@ createBtn.onclick = async () => {
   if (type === "state" && !scope.state) return setMsg(createMsg, "Select a state.", false);
 
   const picked = createBehaviorInputs.filter((el) => el.checked);
-  if (!picked.length) return setMsg(createMsg, "Select at least one channel behavior.", false);
+  if (!picked.length) return setMsg(createMsg, "Select at least one group / channel behavior.", false);
   const names = picked.map((el) => buildGroupNameFromParts({ type, baseName, behavior: el.value, ...scope }));
 
   // Global groups cannot use the mutual-aid reserved prefix
   if (type === "generic" && stripTakPrefix(names[0]).toLowerCase().startsWith("ma -")) {
     return setMsg(
       createMsg,
-      'Global groups cannot start with "MA -". Create mutual aid groups from the Mutual Aid page.',
+      'Global groups cannot start with "MA -". Create mutual aid groups / channels from the Mutual Aid page.',
       false
     );
   }
 
   const quoted = names.map((n) => `"${n}"`);
-  if (!confirm(names.length === 1 ? `Create group ${quoted[0]}?` : `Create ${names.length} groups?\n${quoted.join("\n")}`)) return;
+  if (!confirm(names.length === 1 ? `Create group / channel ${quoted[0]}?` : `Create ${names.length} groups / channels?\n${quoted.join("\n")}`)) return;
 
   createBtn.disabled = true;
   setMsg(createMsg, "Creating...", "progress");
@@ -1972,7 +1972,7 @@ window.editGroupName = async (groupId) => {
   const currentPrivate = groupIsPrivate(g) ? "yes" : "no";
 
   if (groupActionsLocked(currentName)) {
-    setMsg(listMsg, `Actions are locked for group ${currentName || groupId}`, false);
+    setMsg(listMsg, `Actions are locked for group / channel ${currentName || groupId}`, false);
     return;
   }
 
@@ -2050,7 +2050,7 @@ window.editGroupName = async (groupId) => {
 
   if (editGroupTitle) {
     const label = stripTakPrefix(currentName);
-    editGroupTitle.textContent = label ? `Edit Group - ${label}` : "Edit Group";
+    editGroupTitle.textContent = label ? `Edit Group / Channel - ${label}` : "Edit Group / Channel";
   }
 
   setMsg(editGroupMsg, "");
@@ -2065,7 +2065,7 @@ window.deleteGroup = async (groupId) => {
   const g = (groupsCache || []).find(x => String(x.pk) === String(groupId));
   const name = String(g?.name || "").trim();
   if (name && groupActionsLocked(name)) {
-    setMsg(listMsg, `Actions are locked for group ${name}`, false);
+    setMsg(listMsg, `Actions are locked for group / channel ${name}`, false);
     return;
   }
 
@@ -2091,11 +2091,11 @@ window.deleteGroup = async (groupId) => {
   }
 
   const ok = confirm(
-    `DELETE GROUP: "${stripTakPrefix(impact.groupName || name)}"?\n\n` +
+    `DELETE GROUP / CHANNEL: "${stripTakPrefix(impact.groupName || name)}"?\n\n` +
     `This will:\n` +
-    `• Remove this group from ${userCount} user(s)\n` +
-    `• Remove this group from ${tmplCount} template(s)\n\n` +
-    `Then delete the group.` +
+    `• Remove this group / channel from ${userCount} user(s)\n` +
+    `• Remove this group / channel from ${tmplCount} template(s)\n\n` +
+    `Then delete the group / channel.` +
     tmplPreview
   );
 
@@ -2138,7 +2138,7 @@ function massWhoNoun(count){
   const n = Number(count || 0);
   if (mode === "agency") return n === 1 ? "agency" : "agencies";
   if (mode === "agencyType") return n === 1 ? "agency type" : "agency types";
-  if (mode === "group") return n === 1 ? "group" : "groups";
+  if (mode === "group") return n === 1 ? "group / channel" : "groups / channels";
   if (mode === "template") return n === 1 ? "template" : "templates";
   if (mode === "users") return n === 1 ? "user" : "users";
   return n === 1 ? "item" : "items";
@@ -2370,7 +2370,7 @@ function renderMembersList(){
 
   if (!items.length) {
     membersList.innerHTML = `<div class="muted" style="padding:10px;">${
-      membersQuery ? "No members match your search." : "No members in this group."
+      membersQuery ? "No members match your search." : "No members in this group / channel."
     }</div>`;
     return;
   }
@@ -2542,7 +2542,7 @@ window.removeUserFromGroup = async (userPk) => {
   if (!activeMembersGroupId) return;
 
   const label = stripTakPrefix(String(activeMembersGroupName || activeMembersGroupId || ""));
-  if (!confirm(`Remove this user from group "${label}"?`)) return;
+  if (!confirm(`Remove this user from group / channel "${label}"?`)) return;
 
   try {
     const res = await fetch("/api/groups/mass-unassign", {
@@ -2555,14 +2555,14 @@ window.removeUserFromGroup = async (userPk) => {
     });
     const out = await res.json();
     if (!res.ok) {
-      alert(out.error || "Failed to remove user from group.");
+      alert(out.error || "Failed to remove user from group / channel.");
       return;
     }
     if (!Number(out.updated)) {
       alert(
         Number(out.skippedLastGroup)
-          ? "This is the user's only group. A user must be a member of at least one group."
-          : "That user could not be removed from this group."
+          ? "This is the user's only group / channel. A user must be a member of at least one group / channel."
+          : "That user could not be removed from this group / channel."
       );
       await loadMembersPage(membersCurrentPage);
       return;
@@ -2573,7 +2573,7 @@ window.removeUserFromGroup = async (userPk) => {
       await loadMembersPage(Math.max(1, membersCurrentPage - 1));
     }
   } catch (e) {
-    alert("Failed to remove user from group.");
+    alert("Failed to remove user from group / channel.");
   }
 };
 
@@ -2581,7 +2581,7 @@ editGroupSaveBtn.onclick = async () => {
   setMsg(editGroupMsg, "");
 
   if (!editGroupCurrentId) {
-    setMsg(editGroupMsg, "No group selected.", false);
+    setMsg(editGroupMsg, "No group / channel selected.", false);
     return;
   }
 
@@ -2597,7 +2597,7 @@ editGroupSaveBtn.onclick = async () => {
   let state = "";
 
   if (!baseName) {
-    setMsg(editGroupMsg, "Group name cannot be empty.", false);
+    setMsg(editGroupMsg, "Group / Channel name cannot be empty.", false);
     return;
   }
 
@@ -2664,7 +2664,7 @@ editGroupSaveBtn.onclick = async () => {
   }
 
   if (!newName) {
-    setMsg(editGroupMsg, "Invalid group name.", false);
+    setMsg(editGroupMsg, "Invalid group / channel name.", false);
     return;
   }
 
@@ -2674,7 +2674,7 @@ editGroupSaveBtn.onclick = async () => {
     if (withoutTak.startsWith("ma -")) {
       setMsg(
         editGroupMsg,
-        'Global groups cannot start with "MA -". Create mutual aid groups from the Mutual Aid page.',
+        'Global groups cannot start with "MA -". Create mutual aid groups / channels from the Mutual Aid page.',
         false
       );
       return;
@@ -2948,7 +2948,7 @@ function renderSourceGroupList(){
       </label>
     `;
   }).join("") || `<div style="padding:10px; color: var(--muted);">${
-    (sourceGroupsCache || []).length ? "No matching groups." : "No groups found."
+    (sourceGroupsCache || []).length ? "No matching groups / channels." : "No groups / channels found."
   }</div>`;
 }
 
@@ -3041,7 +3041,7 @@ const templateBulkPhaseLabel = (phase) => {
   switch (String(phase || "")) {
     case "queued": return "Preparing";
     case "updating_templates": return "Updating templates";
-    case "loading_groups": return "Loading groups";
+    case "loading_groups": return "Loading groups / channels";
     case "fetching_users": return "Loading users";
     case "matching": return "Matching users";
     case "applying": return "Applying changes";
@@ -3052,9 +3052,9 @@ const templateBulkPhaseLabel = (phase) => {
 if (massApplyBtn) {
   massApplyBtn.onclick = async () => {
   setMsg(massMsg, "");
-  if (!activeMassGroupId) return setMsg(massMsg, "No target group selected.", false);
+  if (!activeMassGroupId) return setMsg(massMsg, "No target group / channel selected.", false);
   if (groupActionsLocked(activeMassGroupName)) {
-    return setMsg(massMsg, `Actions are locked for group ${activeMassGroupName || activeMassGroupId}`, false);
+    return setMsg(massMsg, `Actions are locked for group / channel ${activeMassGroupName || activeMassGroupId}`, false);
   }
 
   const mode = selectedMassMode();
@@ -3085,9 +3085,9 @@ if (massApplyBtn) {
 
   if (mode === "group") {
     const srcIds = Array.from(selectedSourceGroupIds);
-    if (!srcIds.length) return setMsg(massMsg, "Select one or more source groups.", false);
+    if (!srcIds.length) return setMsg(massMsg, "Select one or more source groups / channels.", false);
     const actionVerb = massAction === "unassign" ? "unassign" : "assign";
-    if (!confirm(`Mass ${actionVerb} "${activeMassGroupName}" ${actionVerb === "assign" ? "to" : "from"} users already in ${srcIds.length} selected group(s)?`)) return;
+    if (!confirm(`Mass ${actionVerb} "${activeMassGroupName}" ${actionVerb === "assign" ? "to" : "from"} users already in ${srcIds.length} selected group(s) / channel(s)?`)) return;
     payload.sourceGroupIds = srcIds;
   }
 
@@ -3164,7 +3164,7 @@ if (massApplyBtn) {
         const sync = result.currentTemplateSync && typeof result.currentTemplateSync === "object"
           ? result.currentTemplateSync
           : {};
-        const syncMsg = ` Users matched: ${Number(sync.matched || statusOut.matched || 0)}, updated: ${Number(sync.updated || statusOut.updated || 0)}, groups updated: ${Number(sync.groupsUpdated || statusOut.groupsUpdated || 0)}.`;
+        const syncMsg = ` Users matched: ${Number(sync.matched || statusOut.matched || 0)}, updated: ${Number(sync.updated || statusOut.updated || 0)}, groups / channels updated: ${Number(sync.groupsUpdated || statusOut.groupsUpdated || 0)}.`;
         setMsg(
           massMsg,
           `Updated ${Number(result.updated || statusOut.templatesUpdated || 0)} template(s). Skipped ${Number(result.skipped || statusOut.templatesSkipped || 0)}.${syncMsg} • ${fmtMassElapsed(elapsedMs)}`,
@@ -3210,7 +3210,7 @@ if (massApplyBtn) {
 
       if (statusOut.status === "running") {
         const loadingLabel =
-          sourceMode === "group" ? "Loading groups" :
+          sourceMode === "group" ? "Loading groups / channels" :
           sourceMode === "users" ? "Loading users" :
           "Loading agencies";
         const phaseLabel =
@@ -3239,7 +3239,7 @@ if (massApplyBtn) {
       const result = statusOut.result || {};
       setMsg(
         massMsg,
-        `Completed. Matched ${Number(result.matched || 0)} user(s). Updated ${Number(result.updated || 0)}.${Number(result.skippedLastGroup) ? ` Kept ${Number(result.skippedLastGroup)} user(s) whose only group this is.` : ""} • ${fmtMassElapsed(elapsedMs)}`,
+        `Completed. Matched ${Number(result.matched || 0)} user(s). Updated ${Number(result.updated || 0)}.${Number(result.skippedLastGroup) ? ` Kept ${Number(result.skippedLastGroup)} user(s) whose only group / channel this is.` : ""} • ${fmtMassElapsed(elapsedMs)}`,
         true
       );
       done = true;
@@ -3479,20 +3479,20 @@ async function openMembersFromDeepLink(groupId) {
     );
     const out = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setMsg(listMsg, out.error || "Unable to open that group's members.", false);
+      setMsg(listMsg, out.error || "Unable to open that group / channel's members.", false);
       return;
     }
     if (!out.visibleOnGroupsPage) {
       setMsg(
         listMsg,
-        "You don't have access to manage that group from the Groups page.",
+        "You don't have access to manage that group / channel from the Groups / Channels page.",
         false
       );
       return;
     }
     await window.openGroupMembers(id, { groupName: out.group?.name || "" });
   } catch (e) {
-    setMsg(listMsg, e.message || "Unable to open that group's members.", false);
+    setMsg(listMsg, e.message || "Unable to open that group / channel's members.", false);
   }
 }
 

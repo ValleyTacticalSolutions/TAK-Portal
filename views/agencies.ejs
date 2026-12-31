@@ -228,14 +228,14 @@
           <% if (typeof isGlobalAdmin !== "undefined" && isGlobalAdmin) { %>
           <div class="editAgencySplitPane" id="editAgencyAccessGroupsSection">
             <div class="editAgencySplitPaneHead">
-              <h3>Additional Delegated Groups</h3>
+              <h3>Additional Delegated Groups / Channels</h3>
               <div class="row" style="gap:8px; flex-wrap:wrap;">
                 <button class="btn" type="button" id="accessGroupsSelectAllBtn">Select All</button>
                 <button class="btn" type="button" id="accessGroupsClearBtn">Clear</button>
               </div>
             </div>
             <p id="accessGroupsSummary" class="msg"></p>
-            <input id="accessGroupSearch" placeholder="Search groups..." />
+            <input id="accessGroupSearch" placeholder="Search groups / channels..." />
             <div id="accessGroupsBox" class="groupsBox editAgencyListBox">
               <div id="accessGroupsInner" class="groupsInner"></div>
             </div>
@@ -1211,7 +1211,7 @@ async function loadAdminsForEditAgency(agencyId) {
     if(!g || !g.pk){
       adminsSummary.textContent = `Admin group "${groupName}" was not found.`;
       adminsSummary.className = "msg bad";
-      adminsHint.textContent = "If this agency was created before the new auto-create behavior, create this group or re-save the agency.";
+      adminsHint.textContent = "If this agency was created before the new auto-create behavior, create this group / channel or re-save the agency.";
       return;
     }
 
@@ -2443,7 +2443,7 @@ async function finishAgencyAttributesEditing() {
     for (const ch of colorTypeRegionChanges) {
       lines.push(ch.line);
     }
-    if (groupsDirty) lines.push("Extra groups for agency admins");
+    if (groupsDirty) lines.push("Extra groups / channels for agency admins");
     const ok = confirm(
       `Apply agency changes?\n\n${lines.join("\n")}`
     );
@@ -2645,7 +2645,7 @@ async function finishAgencyAttributesEditing() {
         }
         if (!data.skipped) {
           summaries.push(
-            `${String(a.name || displayName)} (abbrev): ${data.usersUpdated ?? 0} user(s), ${data.groupsRenamed ?? 0} group(s), ${data.templatesUpdated ?? 0} template(s)`
+            `${String(a.name || displayName)} (abbrev): ${data.usersUpdated ?? 0} user(s), ${data.groupsRenamed ?? 0} group(s) / channel(s), ${data.templatesUpdated ?? 0} template(s)`
           );
         }
       } catch (e) {
@@ -2679,7 +2679,7 @@ async function finishAgencyAttributesEditing() {
         }
         if (!data.skipped) {
           summaries.push(
-            `${newName} (name): ${data.usersUpdated ?? 0} user(s), ${data.groupsUpdated ?? 0} group(s)`
+            `${newName} (name): ${data.usersUpdated ?? 0} user(s), ${data.groupsUpdated ?? 0} group(s) / channel(s)`
           );
         }
       } catch (e) {
@@ -2717,10 +2717,10 @@ async function finishAgencyAttributesEditing() {
         body: JSON.stringify({ allowedAdminGroupIds: Array.from(accessGroupsPickedIds) })
       });
       const out = await res.json();
-      if (!res.ok) throw new Error(out.error || "Access groups save failed");
-      summaries.push("Extra groups updated");
+      if (!res.ok) throw new Error(out.error || "Access groups / channels save failed");
+      summaries.push("Extra groups / channels updated");
     } catch (e) {
-      errors.push(e.message || "Access groups save failed");
+      errors.push(e.message || "Access groups / channels save failed");
     }
   }
 
@@ -2947,7 +2947,7 @@ async function loadAccessGroupsForEditAgency(agencyId) {
   }
   accessGroupsAgencyId = agencyId;
   if (accessGroupsSummary) {
-    accessGroupsSummary.textContent = `Loading groups for "${a.name || ""}"...`;
+    accessGroupsSummary.textContent = `Loading groups / channels for "${a.name || ""}"...`;
     accessGroupsSummary.className = "msg";
   }
   accessGroupsInner.innerHTML = "";
@@ -2962,8 +2962,8 @@ async function loadAccessGroupsForEditAgency(agencyId) {
     ]);
     const groupsData = await groupsRes.json();
     const allowedData = await allowedRes.json();
-    if (!groupsRes.ok) throw new Error(groupsData.error || "Failed to load groups");
-    if (!allowedRes.ok) throw new Error(allowedData.error || "Failed to load access groups");
+    if (!groupsRes.ok) throw new Error(groupsData.error || "Failed to load groups / channels");
+    if (!allowedRes.ok) throw new Error(allowedData.error || "Failed to load access groups / channels");
 
     const allGroups = Array.isArray(groupsData)
       ? groupsData

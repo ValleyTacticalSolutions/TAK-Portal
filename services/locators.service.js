@@ -265,7 +265,7 @@ function createLive({
   if (!titleStr) titleStr = "Missing Person";
   const ping = normalizePingIntervalSeconds(pingIntervalSeconds, 15);
   const channelName = String(channel || "").trim();
-  if (!channelName) throw new Error("Channel is required.");
+  if (!channelName) throw new Error("Group / Channel is required.");
   const missionName = String(mission || "").trim();
   const drop = !!dropPoints && !!missionName;
   const colorName = locatorForm.normalizeColor(color);
@@ -328,7 +328,7 @@ function update(id, patch) {
     if (patch.form !== undefined) l.form = locatorForm.normalizeForm(patch.form);
     if (patch.channel !== undefined) {
       const channelName = String(patch.channel || "").trim();
-      if (!channelName) throw new Error("Channel is required.");
+      if (!channelName) throw new Error("Group / Channel is required.");
       l.channel = channelName;
       l.channelDisplay =
         String(patch.channelDisplay || "").trim() || channelName;

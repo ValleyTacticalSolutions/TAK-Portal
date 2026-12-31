@@ -1686,7 +1686,7 @@
     if (group) {
       const groupEl = document.createElement("div");
       groupEl.className = "map-mission-meta";
-      groupEl.textContent = "Group: " + group;
+      groupEl.textContent = "Group / Channel: " + group;
       wrap.appendChild(groupEl);
     }
     if (agency) {

@@ -105,7 +105,7 @@ function buildTemplateCreateDetails(template) {
     ? template.groups.map(safeStr).filter(Boolean)
     : [];
   return {
-    summary: `Created template "${name}"${agencySuffix ? ` (${agencySuffix})` : ""} with groups: ${groups.join(", ") || "(none)"}.`,
+    summary: `Created template "${name}"${agencySuffix ? ` (${agencySuffix})` : ""} with groups / channels: ${groups.join(", ") || "(none)"}.`,
     name,
     agencySuffix: agencySuffix || undefined,
     isDefault: !!template?.isDefault,
@@ -132,8 +132,8 @@ function buildTemplateUpdateDetails({
 
   const parts = [];
   if (nameChanged) parts.push(`renamed from "${beforeName}" to "${name}"`);
-  if (added.length) parts.push(`added groups: ${added.join(", ")}`);
-  if (removed.length) parts.push(`removed groups: ${removed.join(", ")}`);
+  if (added.length) parts.push(`added groups / channels: ${added.join(", ")}`);
+  if (removed.length) parts.push(`removed groups / channels: ${removed.join(", ")}`);
 
   const userUpdated = Number(currentTemplateSync?.updated || 0);
   if (userUpdated > 0) parts.push(`${userUpdated} user(s) synced`);
@@ -165,7 +165,7 @@ function buildTemplateDeleteDetails(existing, currentTemplateSync) {
   const agencySuffix = normalizeSuffix(existing?.agencySuffix);
   const userUpdated = Number(currentTemplateSync?.updated || 0);
   return {
-    summary: `Deleted template "${name}"${agencySuffix ? ` (${agencySuffix})` : ""}${userUpdated ? `; ${userUpdated} user(s) reset to Manual Group Selection` : ""}.`,
+    summary: `Deleted template "${name}"${agencySuffix ? ` (${agencySuffix})` : ""}${userUpdated ? `; ${userUpdated} user(s) reset to Manual Group / Channel Selection` : ""}.`,
     name,
     agencySuffix: agencySuffix || undefined,
     currentTemplateSync,
@@ -188,7 +188,7 @@ function buildBulkTemplateGroupAuditDetails(out = {}) {
     : "(none)";
 
   const userUpdated = Number(out.currentTemplateSync?.updated || 0);
-  const summary = `${verb} group "${groupName}" on template(s): ${templatesLabel}. ${Number(out.updated || 0)} template(s) updated, ${Number(out.skipped || 0)} skipped${userUpdated ? `, ${userUpdated} user(s) synced` : ""}.`;
+  const summary = `${verb} group / channel "${groupName}" on template(s): ${templatesLabel}. ${Number(out.updated || 0)} template(s) updated, ${Number(out.skipped || 0)} skipped${userUpdated ? `, ${userUpdated} user(s) synced` : ""}.`;
 
   return {
     summary,
@@ -238,7 +238,7 @@ async function buildMassGroupActionAuditDetails({
   } else if (mode === "group") {
     sourceGroupIds = normalizeIdList(payload.sourceGroupIds ?? payload.sourceGroupId);
     sourceGroupNames = await resolveGroupNames(sourceGroupIds);
-    sourceParts.push(`users in source group(s): ${sourceGroupNames.join(", ") || "(none)"}`);
+    sourceParts.push(`users in source group(s) / channel(s): ${sourceGroupNames.join(", ") || "(none)"}`);
   } else if (mode === "users") {
     userIds = normalizeIdList(payload.userIds);
     const resolved = await resolveUsernames(userIds);
@@ -254,7 +254,7 @@ async function buildMassGroupActionAuditDetails({
 
   const matched = Number(out?.matched || 0);
   const updated = Number(out?.updated || 0);
-  const summary = `${verb} group "${targetGroup || "unknown"}": ${sourceParts.join("; ") || "no source specified"}. Matched ${matched}, updated ${updated}.`;
+  const summary = `${verb} group / channel "${targetGroup || "unknown"}": ${sourceParts.join("; ") || "no source specified"}. Matched ${matched}, updated ${updated}.`;
 
   return {
     summary,
@@ -281,7 +281,7 @@ function buildMutualAidSummary(action, item) {
   const type = safeStr(item?.type).trim();
   const groupName = safeStr(item?.groupName).trim();
   const typePart = type ? ` (${type})` : "";
-  const groupPart = groupName ? ` — group: ${groupName}` : "";
+  const groupPart = groupName ? ` — group / channel: ${groupName}` : "";
 
   if (action === "CREATE_MUTUAL_AID") {
     return `Created mutual aid "${title}"${typePart}${groupPart}.`;

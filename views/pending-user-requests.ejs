@@ -621,11 +621,11 @@ th.sortable:hover{
 
             <!-- Manual Groups (checkbox picker) -->
             <div class="manualGroupsWrap" style="display:none; grid-column: 1 / -1;">
-              <h3 style="margin-top:0;">Manual Groups</h3>
+              <h3 style="margin-top:0;">Manual Groups / Channels</h3>
 
               <label style="display:block;">
-                Groups
-                <input class="groupFilter" placeholder="Search groups..." />
+                Groups / Channels
+                <input class="groupFilter" placeholder="Search groups / channels..." />
 
                 <div class="row" style="gap:10px; margin-top:8px;">
                   <button class="btn selectAllBtn" type="button">Select All</button>
@@ -991,7 +991,7 @@ th.sortable:hover{
   async function loadGroups() {
     const res = await fetch('/api/groups');
     const out = await res.json();
-    if (!res.ok) throw new Error(out.error || 'Failed to load groups');
+    if (!res.ok) throw new Error(out.error || 'Failed to load groups / channels');
     groupsCache = Array.isArray(out) ? out : (Array.isArray(out.groups) ? out.groups : []);
   }
 
@@ -1109,11 +1109,11 @@ th.sortable:hover{
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
 
       if (!groupsCache.length) {
-        groupsInner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">No groups found.</p>';
+        groupsInner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">No groups / channels found.</p>';
         return;
       }
       if (!sorted.length) {
-        groupsInner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">No matching groups.</p>';
+        groupsInner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">No matching groups / channels.</p>';
         return;
       }
 
@@ -1176,7 +1176,7 @@ th.sortable:hover{
 
     // Use template NAME as value (stable), not index
     templateSelect.innerHTML = templatesCache
-      .map((t) => `<option value="${esc(t.name)}">${esc(t.name)}</option>`)
+      .map((t) => `<option value="${esc(t.name)}">${t.name === "Manual Group Selection" ? "Manual Group / Channel Selection" : esc(t.name)}</option>`)
       .join('');
 
     // Determine default template by name

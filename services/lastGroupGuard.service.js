@@ -9,7 +9,7 @@
 const directoryRepo = require("./directoryRepo.service");
 const authzRoles = require("./authzRoles.service");
 
-const LAST_GROUP_ERROR = "A user must be a member of at least one group.";
+const LAST_GROUP_ERROR = "A user must be a member of at least one group / channel.";
 
 function countsAsGroup(group) {
   const name = String(group?.name || "").trim();

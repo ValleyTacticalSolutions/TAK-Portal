@@ -216,7 +216,7 @@ router.get("/group-lookup", async (req, res) => {
 
     const name = String(req.query.name || "").trim();
     if (!name) {
-      return res.status(400).json({ error: "Group name is required" });
+      return res.status(400).json({ error: "Group / Channel name is required" });
     }
 
     // Global admins can resolve any group name (including hidden).
@@ -251,7 +251,7 @@ router.get("/group-lookup", async (req, res) => {
     const found = await require("../services/directoryRepo.service").getGroupById(name);
 
     if (!found) {
-      return res.status(404).json({ error: "Group not found" });
+      return res.status(404).json({ error: "Group / Channel not found" });
     }
 
     res.json({ pk: found.pk, name: found.name });

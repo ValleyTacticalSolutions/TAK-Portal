@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Templates: Clear button on the create card after Clone<br>
 ✨ `Enhancement` - Mutual aid: QR / Packet button matches Users Enroll QR colours<br>
 ✨ `Enhancement` - Enroll QR sets callsign, team and role in one scan (#342)<br>
+✨ `Enhancement` - Groups and channels now read "Group / Channel" across the portal<br>
 🐛 `Bug Fix` - Fix CodeQL alerts in mutual aid Data Sync<br>
 🐛 `Bug Fix` - Preferences QR team color uses current template (#352)<br>
 🔒 `Security` - Agency admins can only see live markers of their own agencies<br>

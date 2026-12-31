@@ -151,7 +151,7 @@
 
     <a href="/groups" class="statCardLink">
       <div class="card stat">
-        <div class="statLabel"><span class="statIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span><span>Total Groups</span></div>
+        <div class="statLabel"><span class="statIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span><span>Total Groups / Channels</span></div>
         <div class="statValue"><%= stats.totalGroups %></div>
         <div class="statHint"></div>
       </div>
@@ -982,10 +982,10 @@
                 '<div class="client-modal-controls-pane">' +
                 '<div id="clientGroupsError" class="msg error" style="display:none; margin-bottom:10px;"></div>' +
                 '<h3 class="connected-user-section-title">Group / Channel Control</h3>' +
-                '<div id="clientGroupsLoading" class="muted" style="display:none;">Loading groups…</div>' +
+                '<div id="clientGroupsLoading" class="muted" style="display:none;">Loading groups / channels…</div>' +
                 '<div class="group-control-table-wrap" id="clientGroupsTableWrap">' +
                   '<table class="group-control-table">' +
-                    '<thead><tr><th>Enabled</th><th>Group</th></tr></thead>' +
+                    '<thead><tr><th>Enabled</th><th>Group / Channel</th></tr></thead>' +
                     '<tbody id="clientGroupsTableBody"></tbody>' +
                   '</table>' +
                 '</div>' +
@@ -1442,7 +1442,7 @@
             .catch(function (err) {
               if (isAbortErr(err) || !isCurrentClient(clientId)) return;
               setGroupControlLoading(false);
-              if (!opts.silent) showGroupControlError(err.message || "Failed to load groups");
+              if (!opts.silent) showGroupControlError(err.message || "Failed to load groups / channels");
               throw err;
             });
         }
@@ -1537,7 +1537,7 @@
           var toggle = tr.querySelector(".settings-toggle");
           if (!toggle || toggle.disabled) return;
           if (tr.getAttribute("data-locked") === "true" && !active) {
-            showGroupControlError("The only assigned group cannot be disabled.");
+            showGroupControlError("The only assigned group / channel cannot be disabled.");
             return;
           }
 
@@ -1564,7 +1564,7 @@
               if (isAbortErr(err) || !isCurrentClient(toggleClientId)) return;
               setGroupToggleVisual(toggle, previous);
               tr.className = (previous ? "group-control-row-active" : "group-control-row-inactive") + " group-control-row";
-              showGroupControlError(err.message || "Failed to update group");
+              showGroupControlError(err.message || "Failed to update group / channel");
             })
             .finally(function () {
               var locked = tr.getAttribute("data-locked") === "true";

@@ -37,7 +37,7 @@
       <div style="grid-column: 1 / -1;">
         <label>Assigned Groups / Channels
           <div class="groupFilterRow">
-            <input id="createGroupFilter" placeholder="Search groups..." autocomplete="off" />
+            <input id="createGroupFilter" placeholder="Search groups / channels..." autocomplete="off" />
             <div class="groupFilterActions">
               <button class="btn" id="createSelectAllGroupsBtn" type="button">Select All</button>
               <button class="btn" id="createClearAllGroupsBtn" type="button">Clear All</button>
@@ -82,7 +82,7 @@
               <input type="checkbox" id="activeSelectAllChk" aria-label="Select all active packages" />
             </th>
             <th>Title</th>
-            <th>Channels</th>
+            <th>Groups / Channels</th>
             <th>Size</th>
             <th class="data-packages-col-creator">Creator</th>
             <th class="data-packages-col-expiration">Expiration</th>
@@ -109,7 +109,7 @@
               <input type="checkbox" id="archivedSelectAllChk" aria-label="Select all archived packages" />
             </th>
               <th>Title</th>
-              <th>Channels</th>
+              <th>Groups / Channels</th>
               <th>Size</th>
               <th class="data-packages-col-creator">Creator</th>
               <th class="data-packages-col-expiration">Expiration</th>
@@ -149,7 +149,7 @@
           <span class="muted data-packages-edit-groups-summary" id="editGroupsSummary"></span>
         </div>
         <div class="groupFilterRow data-packages-edit-filter">
-          <input id="editGroupsSearch" placeholder="Search groups..." autocomplete="off" />
+          <input id="editGroupsSearch" placeholder="Search groups / channels..." autocomplete="off" />
           <div class="groupFilterActions">
             <button class="btn" id="editGroupsSelectAll" type="button">Select All</button>
             <button class="btn" id="editGroupsClear" type="button">Clear All</button>
@@ -664,7 +664,7 @@
   function formatChannelsCellHtml(channelNames) {
     var names = Array.isArray(channelNames) ? channelNames : [];
     if (!names.length) return "<span class=\"muted\">—</span>";
-    var label = names.length === 1 ? "1 Channel" : names.length + " Channels";
+    var label = names.length === 1 ? "1 Group / Channel" : names.length + " Groups / Channels";
     return '<span title="' + esc(names.join(", ")) + '">' + label + "</span>";
   }
 
@@ -733,7 +733,7 @@
     if (!names.length) {
       createGroupsInner.innerHTML =
         '<p class="muted" style="margin:0;padding:8px;">' +
-        (groupsCache.length ? "No matching groups." : "No groups found.") +
+        (groupsCache.length ? "No matching groups / channels." : "No groups / channels found.") +
         "</p>";
       return;
     }
@@ -752,8 +752,8 @@
     var count = pickedGroupsList(editPickedGroups).length;
     if (!editGroupsSummary) return;
     editGroupsSummary.textContent = count
-      ? (count === 1 ? "1 group selected" : count + " groups selected")
-      : "No groups selected";
+      ? (count === 1 ? "1 group / channel selected" : count + " groups / channels selected")
+      : "No groups / channels selected";
   }
 
   function renderEditGroupsList() {
@@ -762,7 +762,7 @@
     if (!names.length) {
       editGroupsInner.innerHTML =
         '<p class="muted" style="margin:0;padding:8px;">' +
-        (groupsCache.length ? "No matching groups." : "No groups found.") +
+        (groupsCache.length ? "No matching groups / channels." : "No groups / channels found.") +
         "</p>";
       updateEditGroupsSummary();
       return;
@@ -789,7 +789,7 @@
   async function loadGroups() {
     var res = await fetch(API + "/groups");
     var j = await res.json();
-    if (!res.ok) throw new Error((j && j.error) || "Failed to load groups");
+    if (!res.ok) throw new Error((j && j.error) || "Failed to load groups / channels");
     groupsCache = normalizeGroupNamesPayload(j).sort(function (a, b) { return a.localeCompare(b); });
     renderCreateGroupsList();
     renderEditGroupsList();
@@ -836,7 +836,7 @@
     tr.innerHTML =
       "<td class=\"pkgCheckCell\" style='width:42px;'><input type='checkbox' class='pkg-row-chk' data-hash='" + esc(hash) + "' data-filename='" + esc(title || "") + "' data-archived='" + (isArchived ? "true" : "false") + "' aria-label='Select package' /></td>" +
       "<td class=\"cardTitleCell\" style='max-width:240px;'><div class=\"cardTitleText\">" + esc(title || "(unnamed)") + "</div></td>" +
-      "<td class=\"pkgChannelsCell\" data-label=\"Channels\" style='font-size:13px;'>" + formatChannelsCellHtml(channelNames) + "</td>" +
+      "<td class=\"pkgChannelsCell\" data-label=\"Groups / Channels\" style='font-size:13px;'>" + formatChannelsCellHtml(channelNames) + "</td>" +
       "<td class=\"pkgSizeCell\" data-label=\"Size\" style='white-space:nowrap;'>" + esc(fmtSize(size)) + "</td>" +
       "<td class=\"data-packages-col-creator\" data-label=\"Creator\">" + esc(creator) + "</td>" +
       "<td class=\"data-packages-col-expiration\" data-label=\"Expiration\" style='white-space:nowrap;font-size:12px;'>" + esc(expiration) + "</td>" +

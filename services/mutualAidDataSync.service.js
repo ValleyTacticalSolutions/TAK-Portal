@@ -94,7 +94,7 @@ async function preflight({ mode, existingName, title, authUser, canUseDataSync }
 async function link(choice, item) {
   if (!choice || choice.mode === "none") return null;
   const cn = channelPatchDataSync.toTakCn(item.groupName);
-  if (!cn) throw new Error("Mutual aid group name is missing.");
+  if (!cn) throw new Error("Mutual aid group / channel name is missing.");
 
   if (choice.mode === "new") {
     await dataSyncSvc.putMission(choice.name, {

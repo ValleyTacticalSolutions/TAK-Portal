@@ -271,7 +271,7 @@ async function postReviewApproveHandler(req, res) {
         const g = byToken.get(id);
         if (!g || manageScope.isAdminRoleGroupName(g.name)) {
           return res.status(403).json({
-            error: "This review link cannot assign one or more of the selected groups.",
+            error: "This review link cannot assign one or more of the selected groups / channels.",
           });
         }
       }

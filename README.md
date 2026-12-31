@@ -45,7 +45,7 @@ Support is never expected — but if the project has helped you or your agency, 
 TAK Portal is a lightweight Docker application that sits between Authentik and TAK Server. It provides a modern admin UI for:
 
 - User and certificate lifecycle management
-- Agency, group, and template administration
+- Agency, group / channel, and template administration
 - Client enrollment and device setup flows
 - Operational features such as Mutual Aid, Data Sync, and integrations
 
@@ -113,7 +113,7 @@ Start TAK Portal (installs dependencies and starts the container):
 ### First Steps
 
 1. **Manage Agencies** — create your first agency.
-2. **Groups** — create groups for your state, county, or agency.
+2. **Groups / Channels** — create groups / channels for your state, county, or agency.
 3. **Agency Templates** — define templates for your users.
 4. **Create Users** — enroll your first user.
 

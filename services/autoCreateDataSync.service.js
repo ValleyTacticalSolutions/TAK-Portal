@@ -183,13 +183,13 @@ function markLedger(ledger, scope, key, entry) {
 async function assertLinkedGroupExists(groupName) {
   const name = String(groupName || "").trim();
   if (!name) {
-    return { ok: false, error: "Linked group name is required" };
+    return { ok: false, error: "Linked group / channel name is required" };
   }
   const group = await autoCreateGroupsSvc.getGroupByNameUnfiltered(name);
   if (!group) {
     return {
       ok: false,
-      error: `Linked group "${name}" was not found; create groups before Data Sync`,
+      error: `Linked group / channel "${name}" was not found; create groups / channels before Data Sync`,
     };
   }
   return { ok: true, group };

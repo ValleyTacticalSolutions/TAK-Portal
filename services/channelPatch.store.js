@@ -361,7 +361,7 @@ function getById(id) {
 
 function invalidPatchError() {
   const err = new Error(
-    "Invalid patch: select at least two distinct channels (uni: one+ on each side, no overlap)."
+    "Invalid patch: select at least two distinct groups / channels (uni: one+ on each side, no overlap)."
   );
   err.status = 400;
   return err;

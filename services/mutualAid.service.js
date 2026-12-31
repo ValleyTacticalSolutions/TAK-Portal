@@ -1039,7 +1039,7 @@ function assertCanUseExistingGroup(authUser, group) {
     ? userCanModifyMutualAidGroup(authUser, group.pk)
     : accessSvc.canUserModifyGroup(authUser, group);
   if (!allowed) {
-    const err = new Error("You do not have permission to use that group for mutual aid.");
+    const err = new Error("You do not have permission to use that group / channel for mutual aid.");
     err.status = 403;
     throw err;
   }
@@ -1105,9 +1105,9 @@ async function create({
 
   if (mode === "existing") {
     const gid = String(existingGroupId || "").trim();
-    if (!gid) throw new Error("Existing group is required when using an existing group");
+    if (!gid) throw new Error("Existing group / channel is required when using an existing group / channel");
     group = await groupsSvc.getGroupById(gid);
-    if (!group || !group.pk) throw new Error("Group not found");
+    if (!group || !group.pk) throw new Error("Group / Channel not found");
     // Other deployments' MA groups may be reused too, within the admin's scope.
     if (!allowMutualAidGroup) assertCanUseExistingGroup(authUser, group);
   } else {

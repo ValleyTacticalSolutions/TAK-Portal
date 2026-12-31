@@ -26,11 +26,11 @@ assert.deepStrictEqual(missing("tak_ABC - Fire_READ", ["tak_ABC - Fire", "tak_AB
 
 assert.match(
   src,
-  /matchingGroupOptions\(g\)\.length \? `\s*<button[^>]*?title="Clone to other group type"/,
+  /matchingGroupOptions\(g\)\.length \? `\s*<button[^>]*?title="Clone to other group \/ channel type"/,
   "the button is hidden when all three exist"
 );
 assert.match(src, /onclick="openMatchingGroups\('\$\{esc\(g\.pk\)\}'\)">Clone</);
-assert.match(src, /id="matchingGroupsTitle">Clone To Other Group Type</);
+assert.match(src, /id="matchingGroupsTitle">Clone To Other Group \/ Channel Type</);
 const css = fs.readFileSync(path.join(__dirname, "..", "public", "styles.css"), "utf8");
 assert.match(src, /class="btn btn-clone"/);
 assert.match(css, /--icon-clone: url\(/);

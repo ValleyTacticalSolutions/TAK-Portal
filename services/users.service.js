@@ -182,14 +182,14 @@ function buildUsersImportCsvInstructions() {
    - Place after radioCallsign and before template when included.
 
 9) template
-   - This is the user group template name to apply to the new user.
+   - This is the user group / channel template name to apply to the new user.
    - Example from sample file: Patrol
    - The template must already exist for that agency, or that row will fail.
 
 10) role  (optional – last column)`
     : `
 8) template
-   - This is the user group template name to apply to the new user.
+   - This is the user group / channel template name to apply to the new user.
    - Example from sample file: Patrol
    - The template must already exist for that agency, or that row will fail.
 
@@ -1107,7 +1107,7 @@ async function emailGroupsUpdated({ user, beforeIds, afterIds }) {
   const countyAbbreviation = String(agency?.countyAbbrev || "").trim().toUpperCase();
   const agencyTypeCode = getAgencyTypeCode(agency?.type);
 
-  const subject = "TAK Groups Updated";
+  const subject = "TAK Groups / Channels Updated";
   const displayName = String(u?.name || "").trim() || "there";
   const { lastName, lastNameUpper, firstName } = parseName(displayName);
   const addedGroupsCsv = formatGroupLabelsCsv(addedNames);
@@ -1162,10 +1162,10 @@ async function emailGroupsUpdated({ user, beforeIds, afterIds }) {
   const text = [
     `Hi ${firstName} ${lastName},`,
     "",
-    "Your TAK account access groups were recently changed by your agency administrator.",
+    "Your TAK account access groups / channels were recently changed by your agency administrator.",
     "",
-    `Removed Groups: ${removedGroupsCsv}`,
-    `Added Groups: ${addedGroupsCsv}`,
+    `Removed Groups / Channels: ${removedGroupsCsv}`,
+    `Added Groups / Channels: ${addedGroupsCsv}`,
     "",
     takPortalPublicUrl
       ? `Open TAK Portal: ${takPortalPublicUrl}`
@@ -1427,7 +1427,7 @@ async function createUser(
       })
       .filter(Boolean);
     if (!selectedGroups.length) {
-      throw new Error("Manual group selection did not match any Authentik groups.");
+      throw new Error("Manual group / channel selection did not match any Authentik groups / channels.");
     }
     templateRoleUsed = DEFAULT_ATAK_ROLE;
   } else {
@@ -1441,7 +1441,7 @@ async function createUser(
       .filter(Boolean);
     if (!selectedGroups.some(lastGroupGuard.countsAsGroup)) {
       throw new Error(
-        `Template "${templateNameUsed}" has no matching groups. ${lastGroupGuard.LAST_GROUP_ERROR}`
+        `Template "${templateNameUsed}" has no matching groups / channels. ${lastGroupGuard.LAST_GROUP_ERROR}`
       );
     }
   }
@@ -1827,14 +1827,14 @@ async function createIntegrationUser(
 
   const requestedIds = uniqueGroupIds(groupIds, groupId);
   if (!requestedIds.length) {
-    throw new Error("At least one group is required.");
+    throw new Error("At least one group / channel is required.");
   }
 
   const selectedGroups = await directoryRepo.getGroupsByPks(requestedIds);
   if (selectedGroups.length !== requestedIds.length) {
     const have = new Set(selectedGroups.map((g) => String(g.pk)));
     const missing = requestedIds.filter((id) => !have.has(String(id)));
-    if (missing.length) throw new Error("Selected group not found.");
+    if (missing.length) throw new Error("Selected group / channel not found.");
   }
 
   const name = username;
@@ -2801,13 +2801,13 @@ async function resolveAuthentikGroupPksForAssignment(groupIds) {
   if (missing.length) {
     const sample = missing.slice(0, 5).join(", ");
     throw new Error(
-      `Unknown group id(s): ${sample}${missing.length > 5 ? "…" : ""}`
+      `Unknown group / channel id(s): ${sample}${missing.length > 5 ? "…" : ""}`
     );
   }
   if (unsynced.length) {
     const sample = unsynced.slice(0, 8).join(", ");
     throw new Error(
-      `Cannot assign group(s) still syncing to Authentik: ${sample}${
+      `Cannot assign group(s) / channel(s) still syncing to Authentik: ${sample}${
         unsynced.length > 8 ? "…" : ""
       }. Wait for sync status, then retry.`
     );
@@ -3544,7 +3544,7 @@ async function syncUsersForBulkTemplateGroupDelta({
   const normalizedAction = String(action || "").trim().toLowerCase() === "remove" ? "remove" : "add";
   const normalizedGroupName = String(groupName || "").trim();
   if (!normalizedGroupName) {
-    throw new Error("Group name is required.");
+    throw new Error("Group / Channel name is required.");
   }
 
   const list = (Array.isArray(templates) ? templates : [])
@@ -3577,7 +3577,7 @@ async function syncUsersForBulkTemplateGroupDelta({
   );
   const targetGroupId = syncCtx.byName.get(normalizedGroupName.toLowerCase()) || "";
   if (!targetGroupId) {
-    throw new Error(`Group not found: ${normalizedGroupName}`);
+    throw new Error(`Group / Channel not found: ${normalizedGroupName}`);
   }
   const targetGroupIdStr = String(targetGroupId);
 

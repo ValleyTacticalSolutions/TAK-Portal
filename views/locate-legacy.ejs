@@ -23,7 +23,7 @@
         Locate Status
         <select id="locateEnabledSelect" aria-label="Locate mode">
           <option value="disabled">Disabled</option>
-          <option value="group_only">Enabled — Group Only</option>
+          <option value="group_only">Enabled — Group / Channel Only</option>
           <option value="data_sync">Enabled — Data Sync</option>
         </select>
       </label>
@@ -36,7 +36,7 @@
       </label>
 
       <label id="locateGroupWrap" class="locate-field-grow" style="display: none;">
-        Notification Group
+        Notification Group / Channel
         <select id="locateGroupSelect"></select>
       </label>
 
@@ -492,7 +492,7 @@
       throw new Error("Invalid response from mission-groups.");
     }
     if (!res.ok || !data.ok) {
-      throw new Error((data && data.error) || "Failed to load groups for mission.");
+      throw new Error((data && data.error) || "Failed to load groups / channels for mission.");
     }
     if (data.missionNotFound && data.warning) {
       return { groups: [], warning: data.warning };
@@ -523,7 +523,7 @@
       throw new Error("Invalid response from /api/locate-legacy/tak-channel-groups.");
     }
     if (!res.ok || !data.ok) {
-      throw new Error((data && data.error) || text.slice(0, 600) || "Failed to load TAK channel groups.");
+      throw new Error((data && data.error) || text.slice(0, 600) || "Failed to load TAK groups / channels.");
     }
     cachedAllTakShorts = Array.isArray(data.groups) ? data.groups.slice() : [];
     if (data.warning) {
@@ -620,7 +620,7 @@
           groupSelect.disabled = true;
           setMsg(
             (mgErr && mgErr.message ? mgErr.message : String(mgErr)) +
-              " Locate is still enabled on the TAK Server; pick a valid mission or switch to Group only.",
+              " Locate is still enabled on the TAK Server; pick a valid mission or switch to Group / Channel only.",
             "error"
           );
         }
@@ -684,7 +684,7 @@
     var group = String(groupSelect.value || "").trim();
     var mission = String(missionSelect.value || "").trim();
     if (mode === "group_only" && !group) {
-      setMsg("Select a notification group.", "error");
+      setMsg("Select a notification group / channel.", "error");
       return;
     }
     if (mode === "data_sync") {
@@ -693,7 +693,7 @@
         return;
       }
       if (!group || groupSelect.disabled) {
-        setMsg("Select a notification group for that mission (or fix mission groups on Data Sync).", "error");
+        setMsg("Select a notification group / channel for that mission (or fix mission groups / channels on Data Sync).", "error");
         return;
       }
     }
@@ -775,7 +775,7 @@
         cachedAllTakShorts = [];
         warnings.push(
           (eGroups && eGroups.message ? eGroups.message : String(eGroups)) +
-            " (group dropdown may be empty until TAK groups load.)"
+            " (group / channel dropdown may be empty until TAK groups / channels load.)"
         );
         console.warn("Locate: could not load TAK channel groups", eGroups);
       }

@@ -315,7 +315,7 @@ router.post("/", async (req, res) => {
     const name = ensureTakPrefix(rawName);
     const nameWithoutTak = stripTakPrefix(name);
     if (!rawName) {
-      return res.status(400).json({ error: "Group name is required" });
+      return res.status(400).json({ error: "Group / Channel name is required" });
     }
 
     const authUser = req.authentikUser || null;
@@ -328,7 +328,7 @@ router.post("/", async (req, res) => {
       : undefined;
 
     if (!access.isGlobalAdmin && hasPrivate) {
-      return res.status(403).json({ error: "You do not have permission to set group privacy." });
+      return res.status(403).json({ error: "You do not have permission to set group / channel privacy." });
     }
 
     const allAgencies = agencies.load();
@@ -364,7 +364,7 @@ router.post("/", async (req, res) => {
       if (!allowedSuffixes.length) {
         return res
           .status(403)
-          .json({ error: "You do not have permission to create groups." });
+          .json({ error: "You do not have permission to create groups / channels." });
       }
 
       const managedNames = allAgencies
@@ -391,7 +391,7 @@ router.post("/", async (req, res) => {
 
     if (matchedAgency && !agencies.isAgencyActive(matchedAgency)) {
       return res.status(403).json({
-        error: `Agency "${matchedAgency.name || matchedAgency.suffix}" is disabled. Enable the agency before creating groups for it.`,
+        error: `Agency "${matchedAgency.name || matchedAgency.suffix}" is disabled. Enable the agency before creating groups / channels for it.`,
       });
     }
 
@@ -401,7 +401,7 @@ router.post("/", async (req, res) => {
       if (lower.startsWith(MUTUAL_AID_GROUP_PREFIX)) {
         return res.status(400).json({
           error:
-            'Global groups cannot start with "MA -". Create mutual aid groups from the Mutual Aid page.',
+            'Global groups cannot start with "MA -". Create mutual aid groups / channels from the Mutual Aid page.',
         });
       }
     }
@@ -493,7 +493,7 @@ router.patch("/:groupId", async (req, res) => {
     const name = ensureTakPrefix(rawName);
     const nameWithoutTak = stripTakPrefix(name);
     if (!name) {
-      return res.status(400).json({ error: "Group name is required" });
+      return res.status(400).json({ error: "Group / Channel name is required" });
     }
 
     const authUser = req.authentikUser || null;
@@ -506,7 +506,7 @@ router.patch("/:groupId", async (req, res) => {
       : undefined;
 
     if (!access.isGlobalAdmin && hasPrivate) {
-      return res.status(403).json({ error: "You do not have permission to set group privacy." });
+      return res.status(403).json({ error: "You do not have permission to set group / channel privacy." });
     }
 
     // Optional: description update
@@ -535,10 +535,10 @@ router.patch("/:groupId", async (req, res) => {
 
     const before = await groups.getGroupById(req.params.groupId).catch(() => null);
     if (!before) {
-      return res.status(404).json({ error: "Group not found" });
+      return res.status(404).json({ error: "Group / Channel not found" });
     }
     if (!accessSvc.canUserModifyGroup(authUser, before)) {
-      return res.status(403).json({ error: "You do not have permission to edit this group." });
+      return res.status(403).json({ error: "You do not have permission to edit this group / channel." });
     }
 
     const allAgencies = agencies.load();
@@ -563,7 +563,7 @@ router.patch("/:groupId", async (req, res) => {
           managedNames.some((n) => n.toLowerCase() === String(groupTypeDetail).toLowerCase());
         if (!detailOk) {
           return res.status(403).json({
-            error: "You may only assign groups to your own agency.",
+            error: "You may only assign groups / channels to your own agency.",
           });
         }
       }
@@ -576,7 +576,7 @@ router.patch("/:groupId", async (req, res) => {
           ) || null;
         if (matchedAgency && !agencies.isAgencyActive(matchedAgency)) {
           return res.status(403).json({
-            error: `Agency "${matchedAgency.name || matchedAgency.suffix}" is disabled. Enable the agency before assigning groups to it.`,
+            error: `Agency "${matchedAgency.name || matchedAgency.suffix}" is disabled. Enable the agency before assigning groups / channels to it.`,
           });
         }
       }
@@ -589,7 +589,7 @@ router.patch("/:groupId", async (req, res) => {
       ) {
         if (!groupTypeDetail) {
           return res.status(400).json({
-            error: `${groupType} groups require a ${groupType.toLowerCase()} detail.`,
+            error: `${groupType} groups / channels require a ${groupType.toLowerCase()} detail.`,
           });
         }
       }
@@ -599,7 +599,7 @@ router.patch("/:groupId", async (req, res) => {
         if (lower.startsWith(MUTUAL_AID_GROUP_PREFIX)) {
           return res.status(400).json({
             error:
-              'Global groups cannot start with "MA -". Create mutual aid groups from the Mutual Aid page.',
+              'Global groups cannot start with "MA -". Create mutual aid groups / channels from the Mutual Aid page.',
           });
         }
       }
@@ -642,7 +642,7 @@ router.patch("/:groupId", async (req, res) => {
             );
           if (!sameDetail && !managedOk) {
             return res.status(403).json({
-              error: "You may only assign groups to your own agency.",
+              error: "You may only assign groups / channels to your own agency.",
             });
           }
         }
@@ -1061,17 +1061,17 @@ router.get("/:groupId/admin-access", async (req, res) => {
   try {
     const access = accessSvc.getAgencyAccess(req.authentikUser || null);
     if (!access.isGlobalAdmin) {
-      return res.status(403).json({ error: "Only global admins can manage group admin access." });
+      return res.status(403).json({ error: "Only global admins can manage group / channel admin access." });
     }
 
     const groupId = String(req.params.groupId || "").trim();
-    if (!groupId) return res.status(400).json({ error: "Group id is required" });
+    if (!groupId) return res.status(400).json({ error: "Group / Channel id is required" });
 
     let group;
     try {
       group = await groups.getGroupById(groupId);
     } catch (_) {
-      return res.status(404).json({ error: "Group not found" });
+      return res.status(404).json({ error: "Group / Channel not found" });
     }
 
     const groupName = String(group?.name || "").trim();
@@ -1106,17 +1106,17 @@ router.put("/:groupId/admin-access", async (req, res) => {
   try {
     const access = accessSvc.getAgencyAccess(req.authentikUser || null);
     if (!access.isGlobalAdmin) {
-      return res.status(403).json({ error: "Only global admins can manage group admin access." });
+      return res.status(403).json({ error: "Only global admins can manage group / channel admin access." });
     }
 
     const groupId = String(req.params.groupId || "").trim();
-    if (!groupId) return res.status(400).json({ error: "Group id is required" });
+    if (!groupId) return res.status(400).json({ error: "Group / Channel id is required" });
 
     let group;
     try {
       group = await groups.getGroupById(groupId);
     } catch (_) {
-      return res.status(404).json({ error: "Group not found" });
+      return res.status(404).json({ error: "Group / Channel not found" });
     }
 
     const groupName = String(group?.name || "").trim();
@@ -1171,7 +1171,7 @@ router.put("/:groupId/admin-access", async (req, res) => {
         agenciesUpdated: updated,
         selectedAgencyIndices: Array.from(selected),
         selectedAgencyNames,
-        summary: `Updated which agencies can manage group "${groupName}" (${updated} agency record(s) changed).`,
+        summary: `Updated which agencies can manage group / channel "${groupName}" (${updated} agency record(s) changed).`,
       },
     });
 

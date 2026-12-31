@@ -98,7 +98,7 @@ async function syncDataFeedFilterGroups({ dataFeedName, nextGroupNames }) {
     return {
       updated: false,
       skipped: true,
-      warning: `Data feed "${dataFeedName}" was not found on TAK Server, so filter groups were not updated.`,
+      warning: `Data feed "${dataFeedName}" was not found on TAK Server, so filter groups / channels were not updated.`,
     };
   }
 
@@ -538,7 +538,7 @@ router.post("/", async (req, res) => {
         groups: groupNames,
         certBundleReady: true,
         summary: `Created integration user ${result?.user?.username || ""}${
-          groupLabel ? ` in group${groupNames.length > 1 ? "s" : ""} ${groupLabel}` : ""
+          groupLabel ? ` in ${groupNames.length > 1 ? "groups / channels" : "group / channel"} ${groupLabel}` : ""
         }. Client certificate bundle was prepared successfully.`,
       },
     });
@@ -699,12 +699,12 @@ router.put("/:userId/group", async (req, res) => {
     }
     const requestedIds = uniqueRequestedGroupIds(req.body || {});
     if (!requestedIds.length) {
-      return res.status(400).json({ error: "At least one group is required." });
+      return res.status(400).json({ error: "At least one group / channel is required." });
     }
 
     const selectedGroups = await require("../services/directoryRepo.service").getGroupsByPks(requestedIds);
     if (selectedGroups.length !== requestedIds.length) {
-      throw new Error("Selected group not found.");
+      throw new Error("Selected group / channel not found.");
     }
     const groupNames = selectedGroups.map((g) => g.name).filter(Boolean);
 
@@ -714,7 +714,7 @@ router.put("/:userId/group", async (req, res) => {
     if (dataFeedName) {
       if (!takSvc.isTakConfigured()) {
         dataFeedWarning =
-          "TAK Server is not configured, so the data feed filter groups were not updated.";
+          "TAK Server is not configured, so the data feed filter groups / channels were not updated.";
       } else {
         try {
           const feedSync = await syncDataFeedFilterGroups({
@@ -726,7 +726,7 @@ router.put("/:userId/group", async (req, res) => {
         } catch (feedErr) {
           return res.status(400).json({
             error:
-              "Groups were not changed because updating the TAK data feed failed: " +
+              "Groups / Channels were not changed because updating the TAK data feed failed: " +
               toErrorPayload(feedErr),
           });
         }
@@ -760,13 +760,13 @@ router.put("/:userId/group", async (req, res) => {
         groups: groupNames,
         dataFeedName: dataFeedName || undefined,
         dataFeedUpdated: dataFeedName ? dataFeedUpdated : undefined,
-        summary: `Changed integration user ${user?.username || userId} to Authentik group${
-          requestedIds.length > 1 ? "s" : ""
+        summary: `Changed integration user ${user?.username || userId} to Authentik ${
+          requestedIds.length > 1 ? "groups / channels" : "group / channel"
         } ${groupLabel}.${
           dataFeedUpdated
-            ? ` Updated data feed "${dataFeedName}" filter groups.`
+            ? ` Updated data feed "${dataFeedName}" filter groups / channels.`
             : dataFeedName
-              ? " Data feed filter groups were not changed."
+              ? " Data feed filter groups / channels were not changed."
               : ""
         }`,
       },

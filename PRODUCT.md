@@ -8,16 +8,16 @@ web
 
 ## Users
 - **Global admins** run a county, regional or state TAK program: they manage every agency, server settings, integrations, certificates and the CloudTAK/ATAK plugin catalogs.
-- **Agency admins** at fire, law enforcement, EMS, emergency management and SAR agencies manage their own agency's users, groups and templates.
+- **Agency admins** at fire, law enforcement, EMS, emergency management and SAR agencies manage their own agency's users, groups / channels and templates.
 - **End users** reach a few public pages: request access, set up my device (enrollment QR), locator share links and MOU signing.
 
-The usage scene is field-heavy: phones and tablets during incidents matter as much as a desktop in an office. Typical jobs under pressure: create or enroll a responder, reset or disable an account, hand out an enrollment QR, stand up a mutual-aid deployment, patch channels, locate a person.
+The usage scene is field-heavy: phones and tablets during incidents matter as much as a desktop in an office. Typical jobs under pressure: create or enroll a responder, reset or disable an account, hand out an enrollment QR, stand up a mutual-aid deployment, patch groups / channels, locate a person.
 
 ## Product Purpose
-TAK Portal is a self-hosted Docker app that sits between Authentik (identity) and TAK Server (situational awareness). It gives public-safety and government agencies one admin UI for user and certificate lifecycle, agency/group/template administration, client enrollment and device setup, and operational features (mutual aid, data sync, data packages, channel patching, locate, MOU, live map, plugin catalogs). Success: an admin finishes the task quickly and correctly, on whatever device is at hand, without touching Authentik or TAK Server directly.
+TAK Portal is a self-hosted Docker app that sits between Authentik (identity) and TAK Server (situational awareness). It gives public-safety and government agencies one admin UI for user and certificate lifecycle, agency, group / channel and template administration, client enrollment and device setup, and operational features (mutual aid, data sync, data packages, channel patching, locate, MOU, live map, plugin catalogs). Success: an admin finishes the task quickly and correctly, on whatever device is at hand, without touching Authentik or TAK Server directly.
 
 ## Positioning
-The admin layer purpose-built for TAK on Authentik: agency-scoped administration (agency admins see only their agency), TAK-native concepts (callsigns, channels, data packages, ATAK/iTAK/CloudTAK clients, certificate enrollment) and operational incident features in the same tool. Deployed with InfraTAK or onto existing stacks. Free and AGPL-3.0.
+The admin layer purpose-built for TAK on Authentik: agency-scoped administration (agency admins see only their agency), TAK-native concepts (callsigns, groups / channels, data packages, ATAK/iTAK/CloudTAK clients, certificate enrollment) and operational incident features in the same tool. Deployed with InfraTAK or onto existing stacks. Free and AGPL-3.0.
 
 ## Operating Context
 - Runs behind Caddy + Authentik forward auth; roles come from Authentik group names.

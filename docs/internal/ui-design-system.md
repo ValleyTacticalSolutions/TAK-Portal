@@ -15,6 +15,7 @@ Airport wayfinding for an admin console: you always know where you are and what 
 - **Status legend, one meaning per colour everywhere:** green active/on, amber pending/warning, red disabled/revoked/destructive, blue info, grey inactive/off. State colour sits in text, dots, borders and chips. Rows and panels are never tinted.
 - **Flat:** no glass (`backdrop-filter`), no gradients, no shadows on cards. Only floating layers (modals, popovers) cast a shadow (`--elevate-lg`).
 - **Hierarchy by size and weight**, not boxes. Radii: `--radius-sm` 3px chips, `--radius` 4px controls, `--radius-lg` 6px cards and modals.
+- **"Group / Channel" wording:** the two words mean the same thing, so visible text says "Group / Channel" or "Groups / Channels" (lowercase mid-sentence). Exceptions: admin (role) groups, "Channel Patch(ing)", "Users & Groups", group type names ("Agency-Specific Group"), CSV headers, and the Live Map "Channels" tab (no room in the 320px panel). One-way patch sides are "Side A" / "Side B". Never reword stored values or API keys. Test: `tests/groupChannelWording.test.js`.
 
 ## Tokens (`public/styles.css`, top)
 

@@ -276,10 +276,10 @@
             </div>
 
             <div class="manualGroupsWrap" id="manualGroupsWrap" style="display:none; grid-column: 1 / -1;">
-              <h3 style="margin-top:0;">Manual Groups</h3>
+              <h3 style="margin-top:0;">Manual Groups / Channels</h3>
               <label style="display:block;">
-                Groups
-                <input id="groupFilter" class="groupFilter" placeholder="Search groups..." />
+                Groups / Channels
+                <input id="groupFilter" class="groupFilter" placeholder="Search groups / channels..." />
                 <div class="row" style="gap:10px; margin-top:8px;">
                   <button class="btn" id="selectAllBtn" type="button">Select All</button>
                   <button class="btn" id="clearAllBtn" type="button">Clear</button>
@@ -442,12 +442,12 @@
           : sorted;
         if (!groupsCache.length) {
           groupsInner.innerHTML =
-            '<p class="muted" style="margin:0;padding:8px;">No groups found.</p>';
+            '<p class="muted" style="margin:0;padding:8px;">No groups / channels found.</p>';
           return;
         }
         if (!filtered.length) {
           groupsInner.innerHTML =
-            '<p class="muted" style="margin:0;padding:8px;">No matching groups.</p>';
+            '<p class="muted" style="margin:0;padding:8px;">No matching groups / channels.</p>';
           return;
         }
         groupsInner.innerHTML = filtered.map((g) => {
@@ -524,7 +524,7 @@
         templatesCache = [manual, ...rest];
 
         templateSelect.innerHTML = templatesCache
-          .map((t) => '<option value="' + esc(t.name) + '">' + esc(t.name) + "</option>")
+          .map((t) => '<option value="' + esc(t.name) + '">' + (t === manual ? "Manual Group / Channel Selection" : esc(t.name)) + "</option>")
           .join("");
 
         let defaultName = "Manual Group Selection";
@@ -649,8 +649,8 @@
           if (!ids.length) {
             setMsg(
               groupsCache.length
-                ? "Select at least one manual group."
-                : "No groups available for this agency. Try again shortly, or approve from the Dashboard.",
+                ? "Select at least one manual group / channel."
+                : "No groups / channels available for this agency. Try again shortly, or approve from the Dashboard.",
               false
             );
             return;

@@ -930,7 +930,7 @@
 
     let channelRows = "";
     if (!addedChannels.length) {
-      channelRows = '<p class="map-geofence-hint">No channels added yet.</p>';
+      channelRows = '<p class="map-geofence-hint">No groups / channels added yet.</p>';
     } else {
       channelRows =
         '<div class="map-geofence-action-list">' +
@@ -949,7 +949,7 @@
               '">' +
               escapeHtml(label) +
               "</span>" +
-              '<button type="button" class="map-geofence-remove-btn" data-gf-remove-channel title="Remove channel" aria-label="Remove channel">×</button>' +
+              '<button type="button" class="map-geofence-remove-btn" data-gf-remove-channel title="Remove group / channel" aria-label="Remove group / channel">×</button>' +
               "</div>" +
               '<div class="map-geofence-action-row-acts">' +
               phaseActionSelectHtml("data-gf-enter-action", enterAct, "On enter") +
@@ -991,7 +991,7 @@
 
     const channelPicker =
       '<div class="map-geofence-picker" data-gf-channel-picker>' +
-      '<input type="search" class="map-geofence-picker-search" data-gf-picker-search placeholder="Search channels to add…" autocomplete="off" />' +
+      '<input type="search" class="map-geofence-picker-search" data-gf-picker-search placeholder="Search groups / channels to add…" autocomplete="off" />' +
       '<div class="map-geofence-picker-results" data-gf-picker-results hidden></div>' +
       "</div>";
 
@@ -1038,7 +1038,7 @@
       "</div>" +
       "</div>" +
       '<div class="map-geofence-section map-geofence-section-scroll">' +
-      "<h3>Channels</h3>" +
+      "<h3>Groups / Channels</h3>" +
       channelPicker +
       channelRows +
       "</div>" +

@@ -403,7 +403,7 @@ router.post("/:id/packet/email", (req, res, next) => {
     const text =
       (item
         ? `Deployment packet for ${item.type} — ${item.title}
-Group: ${item.groupName}
+Group / Channel: ${item.groupName}
 Username: ${item.username}
 
 Attached: ${filename}

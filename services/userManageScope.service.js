@@ -89,7 +89,7 @@ function groupChangeRefusal(authUser, group) {
     return "Only a Global Admin can add or remove admin groups. Use Permissions to change a role.";
   }
   if (!accessSvc.canUserModifyGroup(authUser, group)) {
-    return `You cannot add or remove the group "${group?.name || group?.pk}".`;
+    return `You cannot add or remove the group / channel "${group?.name || group?.pk}".`;
   }
   return null;
 }
@@ -148,7 +148,7 @@ async function checkGroupChange(authUser, user, change = {}) {
   ];
   for (const key of changed) {
     const g = byKey.get(key);
-    if (!g) return deny(400, `Group not found: ${key.replace(/^\?/, "")}`);
+    if (!g) return deny(400, `Group / Channel not found: ${key.replace(/^\?/, "")}`);
     const why = groupChangeRefusal(authUser, g);
     if (why) return deny(403, why);
   }
@@ -166,7 +166,7 @@ async function checkAssignableGroupIds(authUser, groupIds) {
 function checkCanChangeGroupMembers(authUser, group) {
   const access = accessSvc.getAgencyAccess(authUser);
   if (access.isGlobalAdmin) return { ok: true };
-  if (!group) return deny(404, "Group not found.");
+  if (!group) return deny(404, "Group / Channel not found.");
   const why = groupChangeRefusal(authUser, group);
   return why ? deny(403, why) : { ok: true };
 }

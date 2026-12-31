@@ -59,9 +59,9 @@
       </div>
 
       <div style="grid-column:1/-1;">
-        <label>Groups
+        <label>Groups / Channels
           <div class="row" style="gap:10px; align-items:center;">
-            <input id="groupSearch" placeholder="Search groups..." style="flex:1; min-width:0;" />
+            <input id="groupSearch" placeholder="Search groups / channels..." style="flex:1; min-width:0;" />
             <button class="btn" type="button" id="selectAllBtn">Select All</button>
             <button class="btn" type="button" id="clearAllBtn">Clear</button>
           </div>
@@ -117,7 +117,7 @@
             <th class="sortable" data-key="color">Color <span class="sortIndicator"></span></th>
             <th class="sortable" data-key="role">Role <span class="sortIndicator"></span></th>
             <th class="sortable" data-key="default">Default <span class="sortIndicator"></span></th>
-            <th class="sortable" data-key="groups">Groups <span class="sortIndicator"></span></th>
+            <th class="sortable" data-key="groups">Groups / Channels <span class="sortIndicator"></span></th>
             <th>Users</th>
             <th>Actions</th>
           </tr>
@@ -188,9 +188,9 @@
         </div>
 
         <div class="editTemplateGroupsSection">
-          <label>Groups
+          <label>Groups / Channels
             <div class="row" style="gap:10px; margin-top:8px; align-items:center;">
-              <input id="editGroupSearch" placeholder="Search groups..." style="flex:1; min-width:0;" />
+              <input id="editGroupSearch" placeholder="Search groups / channels..." style="flex:1; min-width:0;" />
               <button class="btn" type="button" id="editSelectAllBtn">Select All</button>
               <button class="btn" type="button" id="editClearAllBtn">Clear</button>
             </div>
@@ -304,7 +304,7 @@ function stableSort(arr, key, dir){
 
 function formatGroupsCount(groups){
   const count = Array.isArray(groups) ? groups.length : 0;
-  return count === 1 ? "1 Group" : `${count} Groups`;
+  return count === 1 ? "1 Group / Channel" : `${count} Groups / Channels`;
 }
 
 function renderTemplates(list){
@@ -319,7 +319,7 @@ function renderTemplates(list){
       <td class="tplColorCell">${t.colorOverride ? esc(t.colorOverride) : "Default"}</td>
       <td class="tplRoleCell" data-label="Role" title="${esc(t.role || "Team Member")}">${esc(atakRoleAbbreviation(t.role || "Team Member"))}</td>
       <td class="tplDefaultCell">${t.isDefault ? "✓" : ""}</td>
-      <td class="tplGroupsCell" data-label="Groups">${esc(formatGroupsCount(t.groups))}</td>
+      <td class="tplGroupsCell" data-label="Groups / Channels">${esc(formatGroupsCount(t.groups))}</td>
       <td class="tplUsersCell" data-label="Users">${templateUserCountForRow(t)}</td>
       <td class="tplActionsCell cardActionsCell">
         <div class="actionsCell cardActionsRow">
@@ -532,7 +532,7 @@ function formatTemplateSyncStatus(sync) {
   const updated = Number(s.updated || 0);
   const groupsUpdated = Number(s.groupsUpdated || 0);
   const templateAttrUpdated = Number(s.templateAttrUpdated || 0);
-  return `Users matched: ${matched}, updated: ${updated}, groups updated: ${groupsUpdated}, template tag updated: ${templateAttrUpdated}.`;
+  return `Users matched: ${matched}, updated: ${updated}, groups / channels updated: ${groupsUpdated}, template tag updated: ${templateAttrUpdated}.`;
 }
 
 function esc(s){
@@ -581,7 +581,7 @@ function renderGroups(filterText = "", which = "create"){
   if (!inner) return;
 
   if (groupsLoadingForAgency && !allGroups.length) {
-    inner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">Loading groups…</p>';
+    inner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">Loading groups / channels…</p>';
     return;
   }
 
@@ -596,7 +596,7 @@ function renderGroups(filterText = "", which = "create"){
   names.sort((a, b) => a.localeCompare(b));
 
   if (!names.length) {
-    inner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">No groups found.</p>';
+    inner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">No groups / channels found.</p>';
     return;
   }
 
@@ -608,7 +608,7 @@ function renderGroups(filterText = "", which = "create"){
     : names;
 
   if (!list.length) {
-    inner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">No matching groups.</p>';
+    inner.innerHTML = '<p class="muted" style="margin:0;padding:8px;">No matching groups / channels.</p>';
     return;
   }
 
@@ -694,7 +694,7 @@ async function loadGroups(options = {}){
   try {
     const res = await fetch("/api/groups");
     const out = await res.json();
-    if (!res.ok) throw new Error(out.error || "Failed to load groups");
+    if (!res.ok) throw new Error(out.error || "Failed to load groups / channels");
 
     allGroups = Array.isArray(out) ? out : (Array.isArray(out.groups) ? out.groups : []);
 
@@ -918,7 +918,7 @@ window.cloneTemplate = async (idx) => {
 clearCloneBtn.onclick = setCreateMode;
 
 window.deleteTemplate = async (idx) => {
-  if(!confirm("Delete this template?\n\nThis will also unlink existing users currently tied to this template for current template tracking, and they will be treated as Manual Group Selection.")) return;
+  if(!confirm("Delete this template?\n\nThis will also unlink existing users currently tied to this template for current template tracking, and they will be treated as Manual Group / Channel Selection.")) return;
   setListMsg("");
 
   const res = await fetch("/api/templates/" + idx, { method:"DELETE" });
@@ -1071,7 +1071,7 @@ form.onsubmit = async (e) => {
 
   if (!payload.name) return setMsg("Template name is required", false);
   if (!payload.groups.length) {
-    return setMsg("Select at least one group", false);
+    return setMsg("Select at least one group / channel", false);
   }
 
   submitBtn.disabled = true;
@@ -1119,7 +1119,7 @@ if (editForm) {
 
     if (!payload.name) return setEditMsg("Template name is required", false);
     if (!payload.groups.length) {
-      return setEditMsg("Select at least one group", false);
+      return setEditMsg("Select at least one group / channel", false);
     }
 
     if (editSubmitBtn) editSubmitBtn.disabled = true;

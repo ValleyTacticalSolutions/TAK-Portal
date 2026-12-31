@@ -32,7 +32,7 @@
       <% if (isGlobalAdmin) { %>
         <button class="segBtn" type="button" data-mode="agency_admins">Agency Admins</button>
       <% } %>
-      <button class="segBtn" type="button" data-mode="groups">Groups</button>
+      <button class="segBtn" type="button" data-mode="groups">Groups / Channels</button>
       <button class="segBtn" type="button" data-mode="users">Users</button>
       <% if (isGlobalAdmin) { %>
         <button class="segBtn" type="button" data-mode="all" id="emailAllModeBtn">All Users</button>
@@ -63,9 +63,9 @@
 
     <!-- Groups: dropdown with checkboxes -->
     <div id="emailGroupsPane" style="display:none;">
-      <label class="email-dropdown-label">Groups</label>
+      <label class="email-dropdown-label">Groups / Channels</label>
       <div id="emailGroupDropdown" class="email-dropdown filter-multiselect">
-        <button type="button" class="btn filter-toggle email-dropdown-toggle" id="emailGroupToggle">Select groups</button>
+        <button type="button" class="btn filter-toggle email-dropdown-toggle" id="emailGroupToggle">Select groups / channels</button>
         <div class="filter-menu email-dropdown-menu">
           <div class="filter-menu-inner">
             <input type="text" id="emailGroupSearch" class="email-dropdown-search" placeholder="Search..." />
@@ -357,7 +357,7 @@ function escHtml(s) {
       }
       if (emailGroupToggle) {
         const n = selectedGroupIdsSet.size;
-        emailGroupToggle.textContent = n ? n + " group" + (n === 1 ? "" : " groups") + " selected" : "Select groups";
+        emailGroupToggle.textContent = n ? n + (n === 1 ? " group / channel" : " groups / channels") + " selected" : "Select groups / channels";
       }
       if (emailUserToggle) {
         const n = selectedUsernamesSet.size;
@@ -452,7 +452,7 @@ function escHtml(s) {
           })
           .join("") ||
         `<div style="padding:10px; color: var(--muted);">${
-          (groupsCache || []).length ? "No matching groups." : "No groups found."
+          (groupsCache || []).length ? "No matching groups / channels." : "No groups / channels found."
         }</div>`;
       updateEmailDropdownLabels();
     }
@@ -593,7 +593,7 @@ function escHtml(s) {
         if (payload.groupIds.length === 0) {
           if (emailStatus) {
             emailStatus.className = "msg bad";
-            emailStatus.textContent = "Select at least one group.";
+            emailStatus.textContent = "Select at least one group / channel.";
           }
           return;
         }

@@ -46,7 +46,7 @@ async function ensureAgencyAdminGroupExists(agency) {
 // Agency admin groups still need an exact name lookup against local Postgres.
 async function getGroupByNameUnfiltered(groupName) {
   const name = String(groupName || "").trim();
-  if (!name) throw new Error("Group name is required");
+  if (!name) throw new Error("Group / Channel name is required");
   return directoryRepo.getGroupById(name);
 }
 
@@ -304,7 +304,7 @@ router.get("/:index/access-groups", (req, res) => {
 router.put("/:index/access-groups", (req, res) => {
   const access = accessSvc.getAgencyAccess(req.authentikUser || null);
   if (!access.isGlobalAdmin) {
-    return res.status(403).json({ error: "Only global admins can set agency access groups." });
+    return res.status(403).json({ error: "Only global admins can set agency access groups / channels." });
   }
   const idx = Number(req.params.index);
   const agencies = store.load();
@@ -331,7 +331,7 @@ router.put("/:index/access-groups", (req, res) => {
       afterCount: list.length,
       beforeGroupIds: before,
       afterGroupIds: list,
-      summary: `Updated extra admin-access groups for agency ${agency?.name || agency?.suffix || ""}.`,
+      summary: `Updated extra admin-access groups / channels for agency ${agency?.name || agency?.suffix || ""}.`,
     },
   });
   return res.json({ allowedAdminGroupIds: list });

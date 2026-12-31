@@ -50,9 +50,9 @@
       </div>
       <div id="createManualGroupsWrap">
         <label>
-          Groups
+          Groups / Channels
           <div class="groupFilterRow">
-            <input id="createGroupFilter" placeholder="Search groups..." />
+            <input id="createGroupFilter" placeholder="Search groups / channels..." />
             <div class="groupFilterActions">
               <button class="btn" id="createSelectAllBtn" type="button">Select All</button>
               <button class="btn" id="createClearAllBtn" type="button">Clear All</button>
@@ -94,7 +94,7 @@
       <thead>
         <tr>
           <th data-sort="username" data-type="text">Username</th>
-          <th data-sort="group" data-type="text">Groups</th>
+          <th data-sort="group" data-type="text">Groups / Channels</th>
           <th data-sort="dataFeed" data-type="text">Data Feed</th>
           <th data-sort="port" data-type="number">Port</th>
           <th data-sort="status" data-type="text">Status</th>
@@ -116,11 +116,11 @@
     </div>
     <div class="modalBody">
       <div class="card" style="margin: 0;">
-        <h2 style="margin-top: 0;">Edit Group Assignments</h2>
+        <h2 style="margin-top: 0;">Edit Group / Channel Assignments</h2>
         <div class="editUserGroupsSection" style="margin-top: 12px;">
-          <h3 style="margin: 0 0 8px;">Groups</h3>
+          <h3 style="margin: 0 0 8px;">Groups / Channels</h3>
           <div class="groupFilterRow">
-            <input id="editGroupFilter" placeholder="Search groups..." />
+            <input id="editGroupFilter" placeholder="Search groups / channels..." />
             <div class="groupFilterActions">
               <button class="btn" id="editSelectAllBtn" type="button">Select All</button>
               <button class="btn" id="editClearAllBtn" type="button">Clear All</button>
@@ -220,7 +220,7 @@
           </div>
 
           <div class="row" style="margin-top: 12px;">
-             <label style="flex: 1; min-width: 200px;">Anonymous Group
+             <label style="flex: 1; min-width: 200px;">Anonymous Group / Channel
               <select name="anongroup" style="width: 100%;">
                 <option value="true">True</option>
                 <option value="false" selected>False</option>
@@ -488,8 +488,8 @@
     });
     if (!filtered.length) {
       innerEl.innerHTML = groupsCache.length
-        ? "<p class=\"muted\" style=\"margin:0;padding:8px;\">No groups match your search.</p>"
-        : "<p class=\"muted\" style=\"margin:0;padding:8px;\">No groups loaded</p>";
+        ? "<p class=\"muted\" style=\"margin:0;padding:8px;\">No groups / channels match your search.</p>"
+        : "<p class=\"muted\" style=\"margin:0;padding:8px;\">No groups / channels loaded</p>";
       return;
     }
     innerEl.innerHTML = filtered.map(function (g) {
@@ -516,7 +516,7 @@
     // assigned to integration certs / data feeds (same as Email / Data Sync).
     const res = await fetch("/api/groups?includeMutualAid=1");
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Failed to load groups");
+    if (!res.ok) throw new Error(data.error || "Failed to load groups / channels");
     groupsCache = Array.isArray(data) ? data : (Array.isArray(data.groups) ? data.groups : []);
     renderCreateGroups();
     renderEditGroups();
@@ -623,13 +623,13 @@
 
         return "<tr class=\"" + rowStatusClass + "\">" +
           "<td class=\"cardTitleCell\"><div class=\"cardTitleText\">" + esc(u.username) + "</div></td>" +
-          "<td class=\"intGroupCell\" data-label=\"Groups\">" + esc(groupDisplay) + "</td>" +
+          "<td class=\"intGroupCell\" data-label=\"Groups / Channels\">" + esc(groupDisplay) + "</td>" +
           "<td class=\"intFeedCell\" data-label=\"Data Feed\">" + dataFeedButtonHtml + "</td>" +
           "<td class=\"intPortCell\" data-label=\"Port\">" + portCell + "</td>" +
           "<td class=\"intStatusCell\" data-label=\"Status\">" + statusPill + "</td>" +
           "<td class=\"cardActionsCell\"><div class=\"row cardActionsRow\" style=\"gap:8px; flex-wrap:wrap;\">" +
           "<button class=\"btn success\" type=\"button\" data-action=\"download-certs\" data-pk=\"" + esc(u.pk) + "\" data-username=\"" + esc(u.username) + "\">Download Certs</button>" +
-          "<button class=\"btn btn-edit\" type=\"button\" data-action=\"edit\" data-pk=\"" + esc(u.pk) + "\" data-username=\"" + esc(u.username) + "\" data-integration-title=\"" + esc(u.integrationTitle || "") + "\">Edit Groups</button>" +
+          "<button class=\"btn btn-edit\" type=\"button\" data-action=\"edit\" data-pk=\"" + esc(u.pk) + "\" data-username=\"" + esc(u.username) + "\" data-integration-title=\"" + esc(u.integrationTitle || "") + "\">Edit Groups / Channels</button>" +
           "<button class=\"btn danger\" type=\"button\" data-action=\"delete\" data-pk=\"" + esc(u.pk) + "\" data-username=\"" + esc(u.username) + "\">Delete</button>" +
           "</div></td>" +
           "</tr>";
@@ -969,7 +969,7 @@
     editIntegrationSaveBtn.addEventListener("click", function () {
       var groupIds = Array.from(editPickedGroupIds);
       if (!editCurrentPk || !groupIds.length) {
-        setEditMsg("Please select at least one group.", false);
+        setEditMsg("Please select at least one group / channel.", false);
         return;
       }
       setEditMsg("Saving…", true);
@@ -990,7 +990,7 @@
             if (out.dataFeedWarning) {
               setTableMsg(out.dataFeedWarning, false);
             } else if (out.dataFeedUpdated) {
-              setTableMsg("Groups saved. Data feed filter groups were updated.", true);
+              setTableMsg("Groups / Channels saved. Data feed filter groups / channels were updated.", true);
             }
           });
         })
@@ -1010,7 +1010,7 @@
     const title = createForm.title.value.trim();
     const groupIds = Array.from(createPickedGroupIds);
     if (!groupIds.length) {
-      setCreateMsg("Please select at least one group.", false);
+      setCreateMsg("Please select at least one group / channel.", false);
       return;
     }
     if (type === "agency" && !agencySelect.value) {

@@ -202,7 +202,7 @@ async function putActiveForceGroups(username, groups) {
     .filter(Boolean);
 
   if (!payload.length) {
-    const err = new Error("No groups to apply.");
+    const err = new Error("No groups / channels to apply.");
     err.status = 400;
     throw err;
   }
@@ -385,7 +385,7 @@ async function setClientGroupActive(clientId, authUser, { groupName, accessMode,
   const current = await fetchGroupsForUser(ctx.username);
   const collapsedCurrent = collapseGroupsForDisplay(current);
   if (collapsedCurrent.length === 1 && active === false) {
-    const err = new Error("The only assigned group cannot be disabled.");
+    const err = new Error("The only assigned group / channel cannot be disabled.");
     err.status = 400;
     throw err;
   }
@@ -398,7 +398,7 @@ async function setClientGroupActive(clientId, authUser, { groupName, accessMode,
   });
 
   if (!found) {
-    const err = new Error("Group not found for this user.");
+    const err = new Error("Group / Channel not found for this user.");
     err.status = 404;
     throw err;
   }
@@ -464,7 +464,7 @@ async function ensureMissionGroupChannelActive(clientId, authUser, missionGroupN
   const collapsed = collapseGroupsForDisplay(rawGroups);
   const group = findCollapsedGroupForMission(collapsed, missionGroupName);
   if (!group) {
-    const err = new Error(`Group "${missionGroupName}" is not assigned to this user.`);
+    const err = new Error(`Group / Channel "${missionGroupName}" is not assigned to this user.`);
     err.status = 404;
     throw err;
   }
@@ -532,7 +532,7 @@ async function sendClientDataSyncInvite(clientId, authUser, { missionName }) {
   const mission = dataSyncAccess.unwrapMission(missionRaw);
   const groupName = dataSyncAccess.missionSingleGroupName(mission);
   if (!groupName) {
-    const err = new Error("Mission does not have a single assigned group.");
+    const err = new Error("Mission does not have a single assigned group / channel.");
     err.status = 400;
     throw err;
   }

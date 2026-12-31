@@ -80,6 +80,6 @@ console.log("groupsEditType.test.js: ok");
 // Ops #288: detail-only PATCH must not let agency admins reassign a group to another agency.
 assert.match(
   patchFn,
-  /if \(hasGroupTypeDetail\) \{\s*if \(!access\.isGlobalAdmin\) \{[\s\S]*?You may only assign groups to your own agency[\s\S]*?renameOpts\.groupTypeDetail = groupTypeDetail;/,
+  /if \(hasGroupTypeDetail\) \{\s*if \(!access\.isGlobalAdmin\) \{[\s\S]*?You may only assign groups \/ channels to your own agency[\s\S]*?renameOpts\.groupTypeDetail = groupTypeDetail;/,
   "detail-only edits by non-global admins must be checked against managed agencies"
 );

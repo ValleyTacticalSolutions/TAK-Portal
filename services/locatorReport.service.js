@@ -519,7 +519,7 @@ function renderPdf(doc, payload) {
   sectionHeading(doc, "Locator");
   kvGrid(doc, [
     { label: "Status", value: locatorStatusLabel(locator) },
-    { label: "Assigned channel", value: locator?.channelDisplay || locator?.channel || "—" },
+    { label: "Assigned group / channel", value: locator?.channelDisplay || locator?.channel || "—" },
     { label: "Data sync mission", value: locator?.mission || "None" },
     { label: "Marker Color", value: locator?.color || "—" },
     { label: "Interval", value: intervalLabel(locator?.pingIntervalSeconds) },

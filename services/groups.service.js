@@ -31,7 +31,7 @@ function isGroupActionLocked(groupName) {
 async function assertGroupNotActionLocked(groupId, { ignoreLocks } = {}) {
   const group = await getGroupById(groupId);
   if (!ignoreLocks && isGroupActionLocked(group?.name)) {
-    throw new Error(`Actions are locked for group ${group?.name || groupId}`);
+    throw new Error(`Actions are locked for group / channel ${group?.name || groupId}`);
   }
   return group;
 }
@@ -58,7 +58,7 @@ async function enqueueGroupMembershipOutbox(group, kind, users, client) {
   if (!groupPk) {
     const label = String(group?.name || group?.uuid || group?.id || "unknown").trim();
     throw new Error(
-      `Group "${label}" is not synced to Authentik yet; wait for sync status before changing members.`
+      `Group / Channel "${label}" is not synced to Authentik yet; wait for sync status before changing members.`
     );
   }
   return authentikOutbox.enqueue(
@@ -86,7 +86,7 @@ const GROUP_NAME_SEPARATORS_RE = /[;|,]/;
 
 function assertGroupNameHasNoSeparator(name) {
   if (GROUP_NAME_SEPARATORS_RE.test(String(name || ""))) {
-    throw new Error('Group names cannot contain ";", "|" or ",".');
+    throw new Error('Group / Channel names cannot contain ";", "|" or ",".');
   }
 }
 
@@ -368,7 +368,7 @@ async function getGroupMembersMultiAgencyPaged(
   const gid = normalizeId(groupId);
   const abbrs = normalizeAgencyAbbreviations(agencyAbbreviations);
   if (!gid || !abbrs.length) {
-    throw new Error("Group id and agency abbreviations are required");
+    throw new Error("Group / Channel id and agency abbreviations are required");
   }
 
   const safePage = Math.max(1, Number(page) || 1);
@@ -507,9 +507,9 @@ async function getGroupMembersMultiAgencyPaged(
 
 async function getGroupById(groupId) {
   const id = normalizeId(groupId);
-  if (!id) throw new Error("Group id is required");
+  if (!id) throw new Error("Group / Channel id is required");
   const g = await directoryRepo.getGroupById(id);
-  if (!g) throw new Error("Group not found");
+  if (!g) throw new Error("Group / Channel not found");
   return g;
 }
 
@@ -533,7 +533,7 @@ async function getAllUsersRaw() {
 // Fetch one page of users in a group via Authentik filtering.
 async function getUsersByGroupIdPagedRaw({ groupId, agencyAbbreviation, page = 1, pageSize = 100, q } = {}) {
   const gid = normalizeId(groupId);
-  if (!gid) throw new Error("Group id is required");
+  if (!gid) throw new Error("Group / Channel id is required");
   return directoryRepo.getGroupMembersPaged(gid, {
     page,
     pageSize,
@@ -547,7 +547,7 @@ async function createGroup(name, opts = {}) {
   const raw = String(name || "").trim();
 
   const n = resolveAuthentikGroupName(raw);
-  if (!n) throw new Error("Group name is required");
+  if (!n) throw new Error("Group / Channel name is required");
   assertGroupNameHasNoSeparator(n);
 
   const payload = { name: n };
@@ -576,7 +576,7 @@ async function createGroup(name, opts = {}) {
   // that relied on Authentik "already exists" do not leave orphan pending rows (#141).
   const existing = await directoryRepo.getGroupById(n);
   if (existing && !existing.pending_delete) {
-    throw new Error(`Group "${n}" already exists`);
+    throw new Error(`Group / Channel "${n}" already exists`);
   }
 
   const outboxId = await db.withTransaction(async (c) => {
@@ -600,9 +600,9 @@ async function createGroup(name, opts = {}) {
 
 async function deleteGroup(groupId) {
   const id = normalizeId(groupId);
-  if (!id) throw new Error("Group id is required");
+  if (!id) throw new Error("Group / Channel id is required");
   const g = await directoryRepo.getGroupById(id);
-  if (!g) throw new Error("Group not found");
+  if (!g) throw new Error("Group / Channel not found");
   const outboxId = await db.withTransaction(async (c) => {
     await c.query("UPDATE groups SET pending_delete = true WHERE id = $1", [g.uuid || g.id]);
     return authentikOutbox.enqueue(
@@ -633,17 +633,17 @@ function takGroupNameChanged(before, name, attributes) {
  */
 async function renameGroup(groupId, newName, opts = {}) {
   const id = normalizeId(groupId);
-  if (!id) throw new Error("Group id is required");
+  if (!id) throw new Error("Group / Channel id is required");
 
   // Block protected groups unless explicitly overridden
   const current = await assertGroupNotActionLocked(id, opts);
 
   const n = ensureTakPrefix(String(newName || "").trim());
-  if (!n) throw new Error("Group name is required");
+  if (!n) throw new Error("Group / Channel name is required");
 
   // Need old name so we can update templates that reference it
   const oldName = String(current?.name || "").trim();
-  if (!oldName) throw new Error("Could not determine existing group name");
+  if (!oldName) throw new Error("Could not determine existing group / channel name");
   // Only a real name change is checked, so editing the description/type of an existing
   // group that already has one of these characters keeps working.
   if (n !== oldName) assertGroupNameHasNoSeparator(n);
@@ -656,7 +656,7 @@ async function renameGroup(groupId, newName, opts = {}) {
       clash && !clash.pending_delete &&
       String(clash.uuid || clash.id) !== String(current.uuid || current.id)
     ) {
-      throw new Error(`Group "${n}" already exists`);
+      throw new Error(`Group / Channel "${n}" already exists`);
     }
   }
 
@@ -772,14 +772,14 @@ async function renameGroup(groupId, newName, opts = {}) {
  */
 async function patchGroupNameAndCn(groupId, newName, opts = {}) {
   const id = normalizeId(groupId);
-  if (!id) throw new Error("Group id is required");
+  if (!id) throw new Error("Group / Channel id is required");
 
   const current = opts.skipActionLock
     ? await getGroupById(id)
     : await assertGroupNotActionLocked(id, opts);
 
   const n = resolveAuthentikGroupName(newName);
-  if (!n) throw new Error("Group name is required");
+  if (!n) throw new Error("Group / Channel name is required");
 
   const existingAttrs =
     current && typeof current.attributes === "object" && current.attributes
@@ -877,7 +877,7 @@ function rewriteTakGroupNamePrefix(groupName, oldPrefix, newPrefix) {
 // ---------- impact + cleanup ----------
 async function getDeleteImpact(groupId) {
   const id = normalizeId(groupId);
-  if (!id) throw new Error("Group id is required");
+  if (!id) throw new Error("Group / Channel id is required");
 
   // Group name matters because templates store names, not IDs
   const group = await getGroupById(id);
@@ -918,7 +918,7 @@ async function getDeleteImpact(groupId) {
 
 async function deleteGroupWithCleanup(groupId, opts = {}) {
   const id = normalizeId(groupId);
-  if (!id) throw new Error("Group id is required");
+  if (!id) throw new Error("Group / Channel id is required");
 
   // Block protected groups unless explicitly overridden
   await assertGroupNotActionLocked(id, opts);
@@ -976,7 +976,7 @@ async function deleteGroupWithCleanup(groupId, opts = {}) {
 // ---------- bulk helpers (group-centric membership updates) ----------
 async function bulkAddUsersToGroup(groupId, userPks, { preloadedGroup } = {}) {
   const id = normalizeId(groupId);
-  if (!id) throw new Error("Group id is required");
+  if (!id) throw new Error("Group / Channel id is required");
 
   const toAdd = normalizeIdList(userPks);
   if (!toAdd.length) return { matched: 0, changed: 0 };
@@ -1011,7 +1011,7 @@ async function bulkAddUsersToGroup(groupId, userPks, { preloadedGroup } = {}) {
 
 async function bulkRemoveUsersFromGroup(groupId, userPks, { preloadedGroup } = {}) {
   const id = normalizeId(groupId);
-  if (!id) throw new Error("Group id is required");
+  if (!id) throw new Error("Group / Channel id is required");
 
   const toRemove = new Set(
     normalizeIdList(userPks).map(String)
@@ -1126,7 +1126,7 @@ async function massAssignUsersToGroup({ groupId, suffixes, sourceGroupIds, userI
   };
 
   const gid = normalizeId(groupId);
-  if (!gid) throw new Error("Target group is required");
+  if (!gid) throw new Error("Target group / channel is required");
 
   // Block protected groups
   await assertGroupNotActionLocked(gid);
@@ -1201,7 +1201,7 @@ async function massAssignUsersToGroup({ groupId, suffixes, sourceGroupIds, userI
 
 async function getGroupMembersPaged(groupId, { authUser, agencyAbbreviation, agencyAbbreviations, page = 1, pageSize = 100, q } = {}) {
   const gid = normalizeId(groupId);
-  if (!gid) throw new Error("Group id is required");
+  if (!gid) throw new Error("Group / Channel id is required");
 
   const abbrs = normalizeAgencyAbbreviations(agencyAbbreviations, agencyAbbreviation);
   if (abbrs.length > 1) {
@@ -1248,7 +1248,7 @@ async function massUnassignUsersFromGroup({ groupId, suffixes, sourceGroupIds, u
   };
 
   const gid = normalizeId(groupId);
-  if (!gid) throw new Error("Target group is required");
+  if (!gid) throw new Error("Target group / channel is required");
 
   // Block protected groups
   await assertGroupNotActionLocked(gid);

@@ -124,7 +124,7 @@
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="auto-create-groups">
           <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
-          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Auto Create Groups / Channels</span><span class="settings-hub-card-desc">Groups made with each new agency</span></span>
+          <span class="settings-hub-card-main"><span class="settings-hub-card-title">Auto Create Groups / Channels</span><span class="settings-hub-card-desc">Groups / Channels made with each new agency</span></span>
         </div>
         <div class="settings-hub-card" role="button" tabindex="0" data-open-settings-modal="auto-create-data-sync">
           <span class="settings-hub-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></span>
@@ -573,9 +573,9 @@
               </div>
             </label>
             <% renderField("USERS_HIDDEN_PREFIXES","Hidden User Prefixes","Comma-separated prefixes of usernames to hide from the UI."); %>
-            <% renderField("GROUPS_HIDDEN_PREFIXES","Hidden Group Prefixes","Comma-separated prefixes of groups to hide from the UI."); %>
+            <% renderField("GROUPS_HIDDEN_PREFIXES","Hidden Group / Channel Prefixes","Comma-separated prefixes of groups / channels to hide from the UI."); %>
             <% renderField("USERS_ACTIONS_HIDDEN_PREFIXES","User Action-Lock Prefixes","Users whose name starts with these prefixes cannot be modified from the portal."); %>
-            <% renderField("GROUPS_ACTIONS_HIDDEN_PREFIXES","Group Action-Lock Prefixes","Groups whose name starts with these prefixes cannot be modified from the portal."); %>
+            <% renderField("GROUPS_ACTIONS_HIDDEN_PREFIXES","Group / Channel Action-Lock Prefixes","Groups / Channels whose name starts with these prefixes cannot be modified from the portal."); %>
             <% renderField("DASHBOARD_AUTHENTIK_STATS_REFRESH_SECONDS","Dashboard Authentik Stats Refresh (seconds)","How often the server refreshes cached Authentik dashboard stats in the background. Server restart required for changes to take effect."); %>
           </div>
         
@@ -912,7 +912,7 @@
         <div class="modalBody settings-body">
           <div class="grid2">
             <% renderField("EMAIL_ENABLED","Email Enabled","Whether email notifications are enabled."); %>
-            <% renderField("EMAIL_GROUP_CHANGES_ENABLED","Send Group-Change Emails","When enabled, group edits trigger user group-change email notifications.","true"); %>
+            <% renderField("EMAIL_GROUP_CHANGES_ENABLED","Send Group / Channel Change Emails","When enabled, group / channel edits trigger change notification emails to users.","true"); %>
             <% renderField("EMAIL_PROVIDER","Email Provider","Currently only 'smtp' is supported."); %>
             <% renderField("SMTP_HOST","SMTP Host","SMTP server hostname."); %>
             <% renderField("SMTP_PORT","SMTP Port","SMTP port, e.g. 587."); %>
@@ -1004,7 +1004,7 @@
         "user_reenabled.html": "User Re-Enabled (existing password)",
         "device_links.html": "Device Setup Links",
         "agency_username_changed.html": "Agency Username Identifier Changed",
-        "groups_updated.html": "Groups Updated",
+        "groups_updated.html": "Groups / Channels Updated",
         "password_changed.html": "Password Changed by Admin",
         "mutual_aid_created.html": "Mutual Aid",
         "bulk_email.html": "Bulk Email",
@@ -1683,7 +1683,7 @@
                     setMsg(
                       msgEl,
                       renamed
-                        ? "Region renamed (" + renamed + " group" + (renamed === 1 ? "" : "s") + " updated)."
+                        ? "Region renamed (" + renamed + (renamed === 1 ? " group / channel" : " groups / channels") + " updated)."
                         : "Region renamed.",
                       true
                     );
@@ -1718,8 +1718,7 @@
                       groupsDeleted
                         ? "Region deleted (" +
                             groupsDeleted +
-                            " group" +
-                            (groupsDeleted === 1 ? "" : "s") +
+                            (groupsDeleted === 1 ? " group / channel" : " groups / channels") +
                             " removed)."
                         : "Region deleted.",
                       true
@@ -2822,7 +2821,7 @@
               <div class="settings-auto-create-body" data-acg-body>
                 <div class="settings-auto-create-titles" data-acg-titles></div>
                 <div class="settings-auto-create-actions">
-                  <button type="button" class="btn" data-acg-add>Add Additional Groups</button>
+                  <button type="button" class="btn" data-acg-add>Add Additional Groups / Channels</button>
                 </div>
               </div>
             </div>
@@ -2835,7 +2834,7 @@
               <div class="settings-auto-create-body" data-acg-body>
                 <div class="settings-auto-create-titles" data-acg-titles></div>
                 <div class="settings-auto-create-actions">
-                  <button type="button" class="btn" data-acg-add>Add Additional Groups</button>
+                  <button type="button" class="btn" data-acg-add>Add Additional Groups / Channels</button>
                 </div>
               </div>
             </div>
@@ -2848,7 +2847,7 @@
               <div class="settings-auto-create-body" data-acg-body>
                 <div class="settings-auto-create-titles" data-acg-titles></div>
                 <div class="settings-auto-create-actions">
-                  <button type="button" class="btn" data-acg-add>Add Additional Groups</button>
+                  <button type="button" class="btn" data-acg-add>Add Additional Groups / Channels</button>
                 </div>
               </div>
             </div>
@@ -2861,7 +2860,7 @@
               <div class="settings-auto-create-body" data-acg-body>
                 <div class="settings-auto-create-titles" data-acg-titles></div>
                 <div class="settings-auto-create-actions">
-                  <button type="button" class="btn" data-acg-add>Add Additional Groups</button>
+                  <button type="button" class="btn" data-acg-add>Add Additional Groups / Channels</button>
                 </div>
               </div>
             </div>
@@ -2932,7 +2931,7 @@
               function makeBehaviorSelect(value) {
                 var sel = document.createElement('select');
                 sel.setAttribute('data-acg-behavior', '1');
-                sel.setAttribute('aria-label', 'Channel behavior');
+                sel.setAttribute('aria-label', 'Group / Channel behavior');
                 [
                   { value: 'both', label: 'BOTH - Send and Receive (default)' },
                   { value: 'read', label: 'READ - Receive Only' },
@@ -2977,7 +2976,7 @@
 
                 var input = document.createElement('input');
                 input.type = 'text';
-                input.placeholder = 'Group title';
+                input.placeholder = 'Group / Channel title';
                 input.value = conf.title || '';
                 input.setAttribute('data-acg-title', '1');
 
@@ -3160,7 +3159,7 @@
             <h2 id="settingsModalTitle-auto-create-data-sync">Auto Create Data Sync Missions</h2>
             <span class="settings-help-tip">
               <button type="button" class="settings-help-btn" aria-label="Help" aria-expanded="false">?</button>
-              <span class="settings-help-popover">When an agency is created, optionally create one Data Sync mission per Agency/County/State, linked to an Auto Create Groups / Channels title. County/State missions are created once and are not recreated if renamed or deleted. Requires the matching Groups scope to be enabled.</span>
+              <span class="settings-help-popover">When an agency is created, optionally create one Data Sync mission per Agency/County/State, linked to an Auto Create Groups / Channels title. County/State missions are created once and are not recreated if renamed or deleted. Requires the matching Groups / Channels scope to be enabled.</span>
             </span>
           </div>
           <button type="button" class="btn settings-modal-close" data-close-settings-modal aria-label="Close">Close</button>
@@ -3387,7 +3386,7 @@
                   if (!titles.length) {
                     var opt = document.createElement('option');
                     opt.value = '1';
-                    opt.textContent = '(No group titles configured)';
+                    opt.textContent = '(No group / channel titles configured)';
                     groupSelect.appendChild(opt);
                   } else {
                     titles.forEach(function (item) {

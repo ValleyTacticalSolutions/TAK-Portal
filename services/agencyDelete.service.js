@@ -505,7 +505,7 @@ async function deleteGroupsInPlan(groups) {
       .map((f) => `${f.groupName || f.groupId}: ${f.error}`)
       .join(" | ");
     throw new Error(
-      `Failed to delete ${failures.length} group(s). ${detail}${
+      `Failed to delete ${failures.length} group(s) / channel(s). ${detail}${
         failures.length > 5 ? " | …" : ""
       }`
     );

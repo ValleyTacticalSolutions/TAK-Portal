@@ -3969,7 +3969,7 @@
     if (elExpandLeft) {
       elExpandLeft.classList.toggle("is-active", !collapsed);
       elExpandLeft.setAttribute("aria-expanded", collapsed ? "false" : "true");
-      elExpandLeft.title = collapsed ? "Show channels" : "Hide channels";
+      elExpandLeft.title = collapsed ? "Show groups / channels" : "Hide groups / channels";
       elExpandLeft.setAttribute("aria-label", elExpandLeft.title);
     }
     if (!opts || opts.persist !== false) {
@@ -5803,7 +5803,7 @@
       '<section class="map-client-panel map-client-groups-panel" hidden>' +
       '<h3 class="map-client-panel-title">Group / Channel Control</h3>' +
       '<div class="map-client-panel-msg" data-groups-msg hidden></div>' +
-      '<div class="map-client-panel-loading" data-groups-loading hidden>Loading groups…</div>' +
+      '<div class="map-client-panel-loading" data-groups-loading hidden>Loading groups / channels…</div>' +
       '<div class="map-client-groups-list" data-groups-list></div>' +
       "</section>" +
       '<section class="map-client-panel map-client-callsign-panel" hidden>' +
@@ -5925,7 +5925,7 @@
     for (let i = 0; i < groupNodes.length; i++) {
       groupNodes[i].classList.toggle("is-client-action", !!connected);
       if (connected) {
-        groupNodes[i].setAttribute("title", "Toggle this user's groups");
+        groupNodes[i].setAttribute("title", "Toggle this user's groups / channels");
         groupNodes[i].setAttribute("role", "button");
         groupNodes[i].setAttribute("tabindex", "0");
       } else {
@@ -6008,7 +6008,7 @@
       signal: wrap._clientFetchAbort && wrap._clientFetchAbort.signal,
     })
       .then(function (res) {
-        return parsePortalJson(res, "Failed to load groups");
+        return parsePortalJson(res, "Failed to load groups / channels");
       })
       .then(function (data) {
         if (loadingEl) loadingEl.hidden = true;
@@ -6018,7 +6018,7 @@
       .catch(function (err) {
         if (isAbortErr(err)) return;
         if (loadingEl) loadingEl.hidden = true;
-        setClientPanelMsg(msgEl, err.message || "Failed to load groups", "error");
+        setClientPanelMsg(msgEl, err.message || "Failed to load groups / channels", "error");
         throw err;
       });
   }
@@ -6029,7 +6029,7 @@
     if (row.getAttribute("data-locked") === "true" && !active) {
       setClientPanelMsg(
         wrap.querySelector("[data-groups-msg]"),
-        "The only assigned group cannot be disabled.",
+        "The only assigned group / channel cannot be disabled.",
         "error"
       );
       return;
@@ -6054,7 +6054,7 @@
     })
       .then(function (res) {
         return res.json().then(function (body) {
-          if (!res.ok) throw new Error((body && body.error) || "Failed to update group");
+          if (!res.ok) throw new Error((body && body.error) || "Failed to update group / channel");
           return body;
         });
       })
@@ -6067,7 +6067,7 @@
         row.classList.toggle("is-off", !previous);
         setClientPanelMsg(
           wrap.querySelector("[data-groups-msg]"),
-          err.message || "Failed to update group",
+          err.message || "Failed to update group / channel",
           "error"
         );
       })
@@ -6323,7 +6323,7 @@
     } else {
       kvRows.push(
         detailKvRow(
-          groups.length === 1 ? "Group" : "Groups",
+          groups.length === 1 ? "Group / Channel" : "Groups / Channels",
           '<span data-detail-key="groups">' + (groupHtml || "—") + "</span>",
           "map-chips",
           "groups"
@@ -6883,7 +6883,7 @@
     });
 
     if (!items.length) {
-      elLayerList.innerHTML = '<div class="map-detail-empty">No channels match.</div>';
+      elLayerList.innerHTML = '<div class="map-detail-empty">No groups / channels match.</div>';
       return;
     }
 
@@ -6900,7 +6900,7 @@
       toggleBtn.setAttribute("data-group", g.name);
       toggleBtn.setAttribute("aria-pressed", checked ? "true" : "false");
       toggleBtn.setAttribute("aria-label", (checked ? "Hide " : "Show ") + label);
-      toggleBtn.title = checked ? "Hide channel" : "Show channel";
+      toggleBtn.title = checked ? "Hide group / channel" : "Show group / channel";
 
       const name = document.createElement("span");
       name.className = "map-layer-name";
@@ -7434,7 +7434,7 @@
         btn.classList.toggle("is-on", checked);
         btn.classList.toggle("is-off", !checked);
         btn.setAttribute("aria-pressed", checked ? "true" : "false");
-        btn.title = checked ? "Hide channel" : "Show channel";
+        btn.title = checked ? "Hide group / channel" : "Show group / channel";
       }
       row.classList.toggle("is-on", checked);
     });

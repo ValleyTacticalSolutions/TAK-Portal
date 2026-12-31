@@ -321,7 +321,7 @@ async function rejects(p, status) {
     /id="maDataSyncMode">\s*<option value="none" selected>None<\/option>\s*<option value="new">Create New Data Sync<\/option>\s*<option value="existing">Use Existing Data Sync<\/option>/
   );
   assert.match(view, /id="maExistingDataSync"/);
-  assert.match(view, /<optgroup label="Mutual Aid Groups">/, "MA groups offered under Use Existing Group");
+  assert.match(view, /<optgroup label="Mutual Aid Groups \/ Channels">/, "MA groups offered under Use Existing Group");
   // The Create New Data Sync option carries the name, not a line under the form.
   assert.match(view, /`Create New Data Sync: \$\{maDataSyncNameForTitle\(t\)\}`/);
   assert.match(view, /maDataSyncMode\?\.querySelector\('option\[value="new"\]'\)/);

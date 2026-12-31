@@ -87,7 +87,7 @@ async function resolveChannelAndMission(req, channelRaw, missionRaw) {
   const { channels, allowedChannelKeys } = await locatorAccess.listChannelsForUser(authUser);
   const raw = String(channelRaw || "").trim();
   if (!raw) {
-    const err = new Error("Channel is required.");
+    const err = new Error("Group / Channel is required.");
     err.status = 400;
     throw err;
   }
@@ -99,7 +99,7 @@ async function resolveChannelAndMission(req, channelRaw, missionRaw) {
       locatorAccess.channelKeyOf(c.name) === locatorAccess.channelKeyOf(raw)
   );
   if (!match) {
-    const err = new Error("Channel is required.");
+    const err = new Error("Group / Channel is required.");
     err.status = 400;
     throw err;
   }
@@ -274,7 +274,7 @@ router.post("/locators", async (req, res) => {
         channel: loc.channelDisplay,
         mission: loc.mission || undefined,
         pingIntervalSeconds: loc.pingIntervalSeconds,
-        summary: `Created live locator "${loc.title}" (slug "${loc.slug}") on channel "${loc.channelDisplay}".`,
+        summary: `Created live locator "${loc.title}" (slug "${loc.slug}") on group / channel "${loc.channelDisplay}".`,
       },
     });
     res.json({ ok: true, locator: loc });

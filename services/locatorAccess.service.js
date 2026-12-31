@@ -97,7 +97,7 @@ function assertChannelInScope(access, channel, allowedKeys) {
   if (access?.isGlobalAdmin) return;
   const key = channelKeyOf(channel);
   if (!key || key === mapMeta.UNASSIGNED_CHANNEL_KEY || !allowedKeys || !allowedKeys.has(key)) {
-    const err = new Error("Channel not in your agency scope.");
+    const err = new Error("Group / Channel not in your agency scope.");
     err.status = 403;
     throw err;
   }
@@ -209,7 +209,7 @@ async function assertMissionOnChannel(authUser, missionName, channelName) {
   const keys = missionGroupKeys(raw);
   const channelKey = channelKeyOf(channelName);
   if (!channelKey || !keys.has(channelKey)) {
-    const err = new Error("Data Sync is not on the selected channel.");
+    const err = new Error("Data Sync is not on the selected group / channel.");
     err.status = 400;
     throw err;
   }

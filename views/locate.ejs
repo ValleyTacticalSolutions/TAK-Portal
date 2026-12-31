@@ -19,7 +19,7 @@
       <label class="loc-field loc-field-title">Locator Title
         <input id="locTitle" type="text" maxlength="120" placeholder="e.g. Missing Person" />
       </label>
-      <label class="loc-field">Assigned Channel
+      <label class="loc-field">Assigned Group / Channel
         <select id="locChannel">
           <option value="">Select…</option>
         </select>
@@ -78,7 +78,7 @@
         <thead>
           <tr>
             <th>Title</th>
-            <th>Channel</th>
+            <th>Group / Channel</th>
             <th>Color</th>
             <th>Status</th>
             <th>Last Fix</th>
@@ -102,7 +102,7 @@
           <thead>
             <tr>
               <th>Title</th>
-              <th>Channel</th>
+              <th>Group / Channel</th>
               <th>Color</th>
               <th>Status</th>
               <th>Last Fix</th>
@@ -622,7 +622,7 @@
         tdTitle.setAttribute("data-label", "Title");
         tdTitle.textContent = loc.title || "";
         var tdCh = document.createElement("td");
-        tdCh.setAttribute("data-label", "Channel");
+        tdCh.setAttribute("data-label", "Group / Channel");
         tdCh.textContent = loc.channelDisplay || loc.channel || "";
         var tdColor = document.createElement("td");
         tdColor.setAttribute("data-label", "Color");
@@ -682,7 +682,7 @@
         tdTitle.setAttribute("data-label", "Title");
         tdTitle.textContent = loc.title || "";
         var tdCh = document.createElement("td");
-        tdCh.setAttribute("data-label", "Channel");
+        tdCh.setAttribute("data-label", "Group / Channel");
         tdCh.textContent = loc.channelDisplay || loc.channel || "";
         var tdColor = document.createElement("td");
         tdColor.setAttribute("data-label", "Color");

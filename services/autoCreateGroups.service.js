@@ -261,7 +261,7 @@ async function ensureAgencyTitleGroup(agency, slot, actor) {
       };
     }
     throw new Error(
-      `Authentik group "${name}" already exists and is not owned by this agency`
+      `Authentik group / channel "${name}" already exists and is not owned by this agency`
     );
   }
 }

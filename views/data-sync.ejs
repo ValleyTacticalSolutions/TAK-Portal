@@ -31,7 +31,7 @@
       <div style="grid-column: 1 / -1;">
         <label>Assigned Groups / Channels
           <div class="groupFilterRow">
-            <input id="createGroupFilter" placeholder="Search groups..." autocomplete="off" />
+            <input id="createGroupFilter" placeholder="Search groups / channels..." autocomplete="off" />
             <div class="groupFilterActions">
               <button class="btn" id="createSelectAllGroupsBtn" type="button">Select All</button>
               <button class="btn" id="createClearAllGroupsBtn" type="button">Clear All</button>
@@ -90,7 +90,7 @@
             <th>Name</th>
             <th>Description</th>
             <th>Default Role</th>
-            <th>Channels</th>
+            <th>Groups / Channels</th>
             <th>Password</th>
             <th>Created</th>
             <th style="min-width: 340px;">Actions</th>
@@ -115,7 +115,7 @@
                 <input type="checkbox" id="archivedSelectAllChk" aria-label="Select all archived missions" />
               </th>
               <th>Name</th>
-              <th>Group</th>
+              <th>Group / Channel</th>
               <th>Size</th>
               <th>Last Updated</th>
               <th style="min-width: 220px;">Actions</th>
@@ -184,7 +184,7 @@
               </div>
             </div>
             <p id="editGroupsSummary" class="msg"></p>
-            <input id="editGroupsSearch" placeholder="Search groups..." autocomplete="off" />
+            <input id="editGroupsSearch" placeholder="Search groups / channels..." autocomplete="off" />
             <div id="editGroupsBox" class="groupsBox editDataSyncListBox">
               <div id="editGroupsInner" class="groupsInner"></div>
             </div>
@@ -949,7 +949,7 @@
   function formatChannelsCellHtml(channelNames) {
     var names = Array.isArray(channelNames) ? channelNames : [];
     if (!names.length) return "";
-    var label = names.length === 1 ? "1 Channel" : names.length + " Channels";
+    var label = names.length === 1 ? "1 Group / Channel" : names.length + " Groups / Channels";
     return '<span title="' + esc(names.join(", ")) + '">' + label + "</span>";
   }
 
@@ -1007,7 +1007,7 @@
     if (!names.length) {
       createGroupsInner.innerHTML =
         '<p class="muted" style="margin:0;padding:8px;">' +
-        (groupsCache.length ? "No matching groups." : "No groups found.") +
+        (groupsCache.length ? "No matching groups / channels." : "No groups / channels found.") +
         "</p>";
       return;
     }
@@ -1058,14 +1058,13 @@
     var lockedCount = Object.keys(editLockedGroupKeys).length;
     if (editGroupsSummary) {
       var text = count
-        ? (count === 1 ? "1 group selected" : count + " groups selected")
-        : "No groups selected";
+        ? (count === 1 ? "1 group / channel selected" : count + " groups / channels selected")
+        : "No groups / channels selected";
       if (lockedCount) {
         text +=
           " · " +
           lockedCount +
-          " channel" +
-          (lockedCount === 1 ? "" : "s") +
+          (lockedCount === 1 ? " group / channel" : " groups / channels") +
           " locked by active patch";
       }
       editGroupsSummary.textContent = text;
@@ -1079,7 +1078,7 @@
     if (!names.length) {
       editGroupsInner.innerHTML =
         '<p class="muted" style="margin:0;padding:8px;">' +
-        (groupsCache.length ? "No matching groups." : "No groups found.") +
+        (groupsCache.length ? "No matching groups / channels." : "No groups / channels found.") +
         "</p>";
       updateEditGroupsSummary();
       return;
@@ -1152,7 +1151,7 @@
   async function loadGroups() {
     var res = await fetch(API + "/groups" + debugQuerySuffix());
     var j = await res.json();
-    if (!res.ok) throw new Error((j && j.error) || "Failed to load groups");
+    if (!res.ok) throw new Error((j && j.error) || "Failed to load groups / channels");
     logDataSyncDebug("groups", j);
     groupsCache = normalizeGroupNames(j);
     renderGroupPickers();
@@ -1267,7 +1266,7 @@
       "<td class=\"cardTitleCell\"><div class=\"cardTitleText\">" + esc(name) + "</div>" + nameSubLines + "</td>" +
       "<td class=\"dsDescCell\" data-label=\"Description\" style=\"max-width:220px;font-size:13px;\">" + esc(desc) + "</td>" +
       "<td class=\"dsRoleCell\" data-label=\"Default Role\" style=\"font-size:13px;white-space:nowrap;\">" + esc(defaultRoleLabel) + "</td>" +
-      "<td class=\"dsGroupCell\" data-label=\"Channels\" style=\"font-size:13px;\">" + formatChannelsCellHtml(channelNames) + "</td>" +
+      "<td class=\"dsGroupCell\" data-label=\"Groups / Channels\" style=\"font-size:13px;\">" + formatChannelsCellHtml(channelNames) + "</td>" +
       "<td class=\"dsPasswordCell\" data-label=\"Password\">" + esc(pw) + "</td>" +
       "<td class=\"dsCreatedCell\" data-label=\"Created\" style=\"font-size:12px;white-space:nowrap;\">" + esc(ct) + "</td>" +
       "<td></td>";
@@ -1375,7 +1374,7 @@
     tr.innerHTML =
       "<td class=\"dsCheckCell\" style=\"width:42px;\"><input type=\"checkbox\" class=\"ds-row-chk\" data-archived=\"true\" data-hash=\"" + esc(hash) + "\" data-filename=\"" + esc(filename || "") + "\" aria-label=\"Select archived mission\" /></td>" +
       "<td class=\"cardTitleCell\"><div class=\"cardTitleText\">" + esc(filename || "(unnamed)") + "</div></td>" +
-      "<td class=\"dsGroupCell\" data-label=\"Group\" style=\"font-size:13px;\">" + esc(groupLabel) + "</td>" +
+      "<td class=\"dsGroupCell\" data-label=\"Group / Channel\" style=\"font-size:13px;\">" + esc(groupLabel) + "</td>" +
       "<td class=\"dsSizeCell\" data-label=\"Size\" style=\"white-space:nowrap;\">" + esc(fmtSize(size)) + "</td>" +
       "<td class=\"dsUpdatedCell\" data-label=\"Last Updated\" style=\"font-size:12px;white-space:nowrap;\">" + esc(created) + "</td>" +
       "<td></td>";
@@ -1544,7 +1543,7 @@
     try {
       var groups = parsePackageGroupsField(firstVal(pkg, ["groups", "Groups", "group", "Group"]));
       if (groups.length !== 1) {
-        throw new Error("Restore requires exactly one group on the archived file entry.");
+        throw new Error("Restore requires exactly one group / channel on the archived file entry.");
       }
 
       var payload = {
@@ -1884,7 +1883,7 @@
       renderEditGroupsList();
       if (mSaveHint) {
         mSaveHint.textContent = locked.length
-          ? "Patched channels stay selected and cannot be changed while the patch is active."
+          ? "Patched groups / channels stay selected and cannot be changed while the patch is active."
           : "";
       }
 
