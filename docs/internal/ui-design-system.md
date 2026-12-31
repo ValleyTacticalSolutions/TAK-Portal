@@ -11,7 +11,7 @@ Airport wayfinding for an admin console: you always know where you are and what 
 ## Rules
 
 - **Signage accent (`--btn`, default blue `#1971c2`, white text) marks "you are here"** (active sidebar link, segmented control selection) **and the primary action** (`.btn.success`). Operators override it with Settings → Branding → Primary Button Color. (Changed from signage yellow to blue at Justin's request; a per-user accent is planned later.)
-- **One exception:** on the Users table the enrollment pair keeps colour, quietly: both show a drawn QR mark in accent text; Enroll QR (`.userEnrollQrBtn`) adds an accent tint and hairline, Pref QR (`.userPrefQrBtn`) stays on the row fill. No solid accent in rows.
+- **One exception:** on the Users table the enrollment pair keeps colour, quietly: both show a drawn QR mark in accent text; Enroll QR (`.userEnrollQrBtn`) adds an accent tint and hairline, Pref QR (`.userPrefQrBtn`) stays on the row fill. The Mutual Aid row button "QR / Packet" (`.qrPacketBtn`) shares the Enroll QR colours. No solid accent in rows.
 - **Status legend, one meaning per colour everywhere:** green active/on, amber pending/warning, red disabled/revoked/destructive, blue info, grey inactive/off. State colour sits in text, dots, borders and chips. Rows and panels are never tinted.
 - **Flat:** no glass (`backdrop-filter`), no gradients, no shadows on cards. Only floating layers (modals, popovers) cast a shadow (`--elevate-lg`).
 - **Hierarchy by size and weight**, not boxes. Radii: `--radius-sm` 3px chips, `--radius` 4px controls, `--radius-lg` 6px cards and modals.
@@ -48,7 +48,7 @@ Every legacy token name (`--glass-border`, `--elevate`, `--btn-shadow`, …) sta
 | `.btn.warning`, `.btn.caution` | reversible risk (Disable, Skip) | amber outline and text |
 | `.btn.qr`, `.btn-access` | legacy one-off colours | secondary |
 
-**Row actions are one family** (`td`, `.cardActionsRow`, `.userActionsRow`): same size, borderless, quiet neutral fill; meaning shows in text colour (red `.danger`, amber `.warning`/`.caution`). The fill is the solid `--btn-quiet` token (not a translucent overlay), so buttons look the same on cards and on the darker phone list rows. Only the Users enrollment pair carries the accent (see the exception above). Page `<style>` blocks that recolour buttons are overridden with `body …` selectors (same pattern as `body .pagination .btn`); leftover one-off colours (`.qrEmail`, `.btn-grey` → secondary; `.maAddUser`, `.qrPacketBtn`, `.mouSignMethodButton.is-active` → primary) are mapped there too.
+**Row actions are one family** (`td`, `.cardActionsRow`, `.userActionsRow`): same size, borderless, quiet neutral fill; meaning shows in text colour (red `.danger`, amber `.warning`/`.caution`). The fill is the solid `--btn-quiet` token (not a translucent overlay), so buttons look the same on cards and on the darker phone list rows. Only the Users enrollment pair and Mutual Aid "QR / Packet" carry the accent (see the exception above). Page `<style>` blocks that recolour buttons are overridden with `body …` selectors (same pattern as `body .pagination .btn`); leftover one-off colours (`.qrEmail`, `.btn-grey` → secondary; `.maAddUser`, `.mouSignMethodButton.is-active` → primary) are mapped there too.
 
 ## Other shared components
 

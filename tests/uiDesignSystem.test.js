@@ -66,6 +66,8 @@ assert.doesNotMatch(styles, /(linear|radial)-gradient\(/, "no gradient fills");
 // for the page's primary action.
 assert.match(styles, /\.userActionsRow \.btn\.userEnrollQrBtn\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--btn\) 16%/, "Enroll QR is an accent tint");
 assert.doesNotMatch(styles, /\.userActionsRow \.btn\.userEnrollQrBtn\s*\{[^}]*background:\s*var\(--btn\)\s*;/, "Enroll QR is not solid accent");
+assert.match(styles, /body \.cardActionsRow \.btn\.qrPacketBtn,\s*body \.userActionsRow \.btn\.userEnrollQrBtn \{\s*color: var\(--accent\);/, "Mutual Aid QR / Packet matches Enroll QR");
+assert.match(styles, /body \.cardActionsRow \.btn\.qrPacketBtn:hover:not\(:disabled\),\s*body \.userActionsRow \.btn\.userEnrollQrBtn:hover/, "and matches it on hover");
 assert.match(styles, /\.btn\.userPrefQrBtn::before \{[^}]*--icon-qr/, "QR buttons show a drawn QR mark");
 // Row buttons use a solid quiet fill so they read the same on cards and phone list rows.
 assert.match(styles, /--btn-quiet:/, "--btn-quiet token defined");

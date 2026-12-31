@@ -4633,14 +4633,12 @@ body .msg.progress {
     color: var(--pending-text);
 }
 
-/* Mutual Aid row "QR / Packet": same quiet QR button as the Users QR pair. */
+/* Mutual Aid row "QR / Packet": QR mark here, Enroll QR colours with the
+   Users QR pair below. */
 body .btn.qrPacketBtn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border-color: transparent;
-    background: var(--btn-quiet);
-    color: var(--accent);
 }
 
 body .btn.qrPacketBtn::before {
@@ -5383,7 +5381,6 @@ body .btn.btn-grey:hover:not(:disabled) {
    bookmarks, ATAK plugin downloads) and older one-off accent buttons. */
 body .btn.btn-accent,
 body .btn.maAddUser,
-body .btn.qrPacketBtn,
 body .mouSignMethodButton.is-active {
     background: var(--btn);
     border-color: var(--btn);
@@ -5392,8 +5389,7 @@ body .mouSignMethodButton.is-active {
 }
 
 body .btn.btn-accent:hover:not(:disabled),
-body .btn.maAddUser:hover:not(:disabled),
-body .btn.qrPacketBtn:hover:not(:disabled) {
+body .btn.maAddUser:hover:not(:disabled) {
     background: color-mix(in srgb, var(--btn) 85%, #000 15%);
     border-color: color-mix(in srgb, var(--btn) 85%, #000 15%);
     filter: none;
@@ -5401,8 +5397,8 @@ body .btn.qrPacketBtn:hover:not(:disabled) {
 
 /* Row actions (tables and card action strips): one family. Same size,
    borderless, quiet neutral fill; meaning carried by text colour (red
-   destructive, amber reversible risk). Only the Users enrollment pair carries
-   the accent: Enroll QR solid, Pref QR tinted. Page <style> blocks size these
+   destructive, amber reversible risk). Only the enrollment buttons carry the
+   accent: Users Enroll QR and Mutual Aid QR / Packet tinted, Pref QR text only. Page <style> blocks size these
    buttons too, so the body-prefixed selectors here win. */
 body td .btn,
 body .cardActionsRow .btn,
@@ -5548,11 +5544,14 @@ body .userActionsRow .btn.userPrefQrBtn::before {
     mask: var(--icon-qr) center / contain no-repeat;
 }
 
+body .cardActionsRow .btn.qrPacketBtn,
 body .userActionsRow .btn.userEnrollQrBtn {
+    color: var(--accent);
     background: color-mix(in srgb, var(--btn) 16%, var(--card));
     border-color: color-mix(in srgb, var(--btn) 45%, transparent);
 }
 
+body .cardActionsRow .btn.qrPacketBtn:hover:not(:disabled),
 body .userActionsRow .btn.userEnrollQrBtn:hover:not(:disabled) {
     background: color-mix(in srgb, var(--btn) 26%, var(--card));
     border-color: color-mix(in srgb, var(--btn) 65%, transparent);
