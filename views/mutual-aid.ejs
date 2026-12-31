@@ -45,8 +45,8 @@
         <label id="maDataSyncWrap" class="createMaField" style="display:none;">Data Sync
           <select id="maDataSyncMode">
             <option value="none" selected>None</option>
-            <option value="new">Create New</option>
-            <option value="existing">Use Existing</option>
+            <option value="new">Create New Data Sync</option>
+            <option value="existing">Use Existing Data Sync</option>
           </select>
         </label>
 
@@ -1386,8 +1386,8 @@ body.noScroll .main {
         <label id="editDataSyncWrap" style="display:none;">Data Sync
           <select id="editDataSyncMode">
             <option value="none">None</option>
-            <option value="new">Create New</option>
-            <option value="existing">Use Existing</option>
+            <option value="new">Create New Data Sync</option>
+            <option value="existing">Use Existing Data Sync</option>
           </select>
           <span id="editDataSyncHint" class="muted createMaHint"></span>
         </label>
@@ -2328,10 +2328,10 @@ async function loadDataSyncOptions() {
   updateCreateDataSyncUi();
 }
 
-// The "Create New" option carries the name it will be saved as.
+// The "Create New Data Sync" option carries the name it will be saved as.
 function createNewDataSyncLabel(title) {
   const t = String(title || "").trim();
-  return t ? `Create New: ${maDataSyncNameForTitle(t)}` : "Create New";
+  return t ? `Create New Data Sync: ${maDataSyncNameForTitle(t)}` : "Create New Data Sync";
 }
 
 function updateCreateDataSyncUi() {
