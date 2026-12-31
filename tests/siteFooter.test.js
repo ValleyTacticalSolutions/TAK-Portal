@@ -17,7 +17,7 @@ assert.match(
   /include\(["']\.\/site-footer["']\)/,
   "sidebar must include ./site-footer (relative to partials/, not partials/site-footer)"
 );
-assert.match(footer, /© 2026 Valley Tactical Solutions/);
+assert.match(footer, /© 2027 Valley Tactical Solutions, LLC/);
 assert.match(footer, /GNU AGPL v3/);
 assert.doesNotMatch(footer, /<a\b/, "footer must not link the AGPL text");
 assert.doesNotMatch(footer, /gnu\.org/, "footer must not include a GNU license URL");
