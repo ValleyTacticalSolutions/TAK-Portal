@@ -5044,8 +5044,8 @@ function renderMutualAidRow(it, opts = {}) {
       <td class="maActionsCell cardActionsCell">
         <div class="maActionsRow cardActionsRow">
           ${canEdit ? `<button class="btn btn-edit" type="button" data-act="edit" data-id="${esc(it.id)}">Edit</button>` : ""}
-          ${isSub ? "" : `<button class="btn btn-access btn-members" type="button" data-act="members" data-id="${esc(it.id)}">Members</button>`}
           <button class="btn qrPacketBtn" type="button" data-act="qr" data-id="${esc(it.id)}">QR / Packet</button>
+          ${isSub ? "" : `<button class="btn btn-access btn-members" type="button" data-act="members" data-id="${esc(it.id)}">Members</button>`}
           ${canCreateSub ? `<button class="btn maAddUser" type="button" data-act="adduser" data-id="${esc(it.id)}">${esc(CREATE_ADDITIONAL_USER_LABEL)}</button>` : ""}
           ${canEdit ? `<button class="btn danger" type="button" data-act="del" data-id="${esc(it.id)}">Delete</button>` : ""}
         </div>

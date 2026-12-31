@@ -274,6 +274,9 @@ async function rejects(p, status) {
   assert.match(phone, /\.cardActionsRow \.btn\.maAddUser,[\s\S]*?grid-column: 1 \/ -1;/);
   assert.match(phone, /tbody tr\.ma-status-active \{\s*background:/, "tint fills the whole card");
 
+  const qrBtn = view.indexOf('data-act="qr" data-id=');
+  assert.ok(qrBtn > 0 && qrBtn < view.indexOf('data-act="members" data-id='), "Members comes after QR / Packet");
+
   const routes = fs.readFileSync(path.join(__dirname, "..", "routes", "mutualAid.routes.js"), "utf8");
   assert.match(routes, /permsSvc\.can\(eff, "page\.data_sync"\)/, "gated on the Data Sync permission");
   assert.match(routes, /router\.get\("\/data-sync\/options"/);
