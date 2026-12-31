@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
-### v2.1.17 - IN PROGRESS
+### v2.1.17 - 12/31/26
 🎉 `New Feature` - Mutual aid can create or link a Data Sync<br>
 ✨ `Enhancement` - Enroll QR sets callsign, team and role in one scan (TAK Aware) (#342)<br>
 ✨ `Enhancement` - Groups and channels now read "Group / Channel" across the portal<br>
