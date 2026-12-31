@@ -263,47 +263,6 @@ router.post("/clients/:clientId/send-data-sync-invite", async (req, res) => {
   }
 });
 
-router.get("/clients/:clientId/alerts", async (req, res) => {
-  const user = requireTakAdmin(req, res);
-  if (!user) return;
-
-  try {
-    res.set("Cache-Control", "no-store");
-    return res.json(await takGroupControl.getClientAlerts(req.params.clientId, user));
-  } catch (err) {
-    return takRouteError(res, err);
-  }
-});
-
-router.post("/clients/:clientId/clear-alerts", async (req, res) => {
-  const user = requireTakAdmin(req, res);
-  if (!user) return;
-
-  try {
-    const out = await takGroupControl.clearClientAlerts(req.params.clientId, user);
-    if (out.cleared.length) {
-      const types = out.cleared.map((a) => a.type).join(", ");
-      auditSvc.logEvent({
-        actor: user,
-        request: { method: req.method, path: req.originalUrl || req.path, ip: req.ip },
-        action: "REMOTE_CLEAR_CLIENT_ALERT",
-        targetType: "tak_client",
-        targetId: out.clientUid || String(req.params.clientId || ""),
-        details: {
-          summary: `Cleared active alert (${types}) for ${out.callsign || out.username}.`,
-          username: out.username,
-          callsign: out.callsign,
-          clientUid: out.clientUid,
-          alertUids: out.cleared.map((a) => a.uid),
-        },
-      });
-    }
-    return res.json(out);
-  } catch (err) {
-    return takRouteError(res, err);
-  }
-});
-
 router.get("/clients/:clientId/live-marker", async (req, res) => {
   const user = requireTakAdmin(req, res);
   if (!user) return;

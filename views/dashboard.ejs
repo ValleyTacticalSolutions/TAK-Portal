@@ -981,11 +981,6 @@
                 '</div>' +
                 '<div class="client-modal-controls-pane">' +
                 '<div id="clientGroupsError" class="msg error" style="display:none; margin-bottom:10px;"></div>' +
-                '<div id="clientAlertSection" class="client-alert" style="display:none;">' +
-                  '<span id="clientAlertText" class="client-alert-text"></span>' +
-                  '<button type="button" class="btn danger" id="clientAlertClearBtn">Clear Alert</button>' +
-                '</div>' +
-                '<div id="clientAlertStatus" class="pref-config-status client-alert-status" role="status" style="display:none;"></div>' +
                 '<h3 class="connected-user-section-title">Group / Channel Control</h3>' +
                 '<div id="clientGroupsLoading" class="muted" style="display:none;">Loading groups…</div>' +
                 '<div class="group-control-table-wrap" id="clientGroupsTableWrap">' +
@@ -1094,12 +1089,6 @@
         var dataSyncLoadingEl = document.getElementById("dataSyncLoading");
         var dataSyncFormEl = document.getElementById("dataSyncForm");
         var dataSyncSendInFlight = false;
-        var clientAlertSectionEl = document.getElementById("clientAlertSection");
-        var clientAlertTextEl = document.getElementById("clientAlertText");
-        var clientAlertClearBtn = document.getElementById("clientAlertClearBtn");
-        var clientAlertStatusEl = document.getElementById("clientAlertStatus");
-        var clientAlertClearInFlight = false;
-        var clientAlertSeq = 0;
 
         function isAbortErr(err) {
           return !!(err && (err.name === "AbortError" || err.code === 20));
@@ -1389,63 +1378,6 @@
             });
         }
 
-        function showAlertStatus(msg, kind) {
-          if (!clientAlertStatusEl) return;
-          clientAlertStatusEl.textContent = msg || "";
-          clientAlertStatusEl.style.display = msg ? "block" : "none";
-          clientAlertStatusEl.className = "pref-config-status client-alert-status" + (kind ? " " + kind : "");
-        }
-
-        // The Clear Alert button only exists on screen while this user has an active alert.
-        function renderClientAlerts(alerts) {
-          var list = Array.isArray(alerts) ? alerts : [];
-          if (clientAlertTextEl) {
-            clientAlertTextEl.textContent = list.length
-              ? "Active alert: " + list.map(function (a) { return a.type; }).join(", ")
-              : "";
-          }
-          if (clientAlertSectionEl) clientAlertSectionEl.style.display = list.length ? "flex" : "none";
-        }
-
-        function loadClientAlerts(clientId, signal) {
-          if (!clientId || clientAlertClearInFlight) return Promise.resolve();
-          var seq = ++clientAlertSeq;
-          return portalJsonFetch("/api/tak/clients/" + encodeURIComponent(clientId) + "/alerts", {
-            signal: signal
-          }).then(function (data) {
-            if (isCurrentClient(clientId) && seq === clientAlertSeq) renderClientAlerts(data.alerts);
-          });
-        }
-
-        function clearClientAlerts(clientId) {
-          if (!clientId || clientAlertClearInFlight) return;
-          if (!confirm("Clear this user's active alert? Make sure the emergency is resolved first.")) return;
-          clientAlertClearInFlight = true;
-          clientAlertSeq++; // drop any list request already on its way
-          clientAlertClearBtn.disabled = true;
-          clientAlertClearBtn.textContent = "Clearing…";
-          showAlertStatus("");
-          portalJsonFetch("/api/tak/clients/" + encodeURIComponent(clientId) + "/clear-alerts", { method: "POST" })
-            .then(function (data) {
-              if (!isCurrentClient(clientId)) return;
-              renderClientAlerts(data.remaining);
-              if (data.remaining && data.remaining.length) {
-                showAlertStatus("Alert is still active. The device may be re-sending it.", "error");
-              } else {
-                showAlertStatus("Alert cleared. A cancel was sent to devices.", "success");
-              }
-            })
-            .catch(function (err) {
-              if (!isCurrentClient(clientId)) return;
-              showAlertStatus(err.message || "Failed to clear alert", "error");
-            })
-            .finally(function () {
-              clientAlertClearInFlight = false;
-              clientAlertClearBtn.disabled = false;
-              clientAlertClearBtn.textContent = "Clear Alert";
-            });
-        }
-
         function showGroupControlError(msg) {
           if (!errorEl) return;
           if (msg) {
@@ -1526,8 +1458,6 @@
           }
           abortClientLoads();
           currentGroupControlClientId = null;
-          renderClientAlerts([]);
-          showAlertStatus("");
           showGroupControlError("");
           showPrefConfigStatus("");
           showDataSyncStatus("");
@@ -1567,9 +1497,6 @@
 
           overlay.style.display = "flex";
 
-          renderClientAlerts([]);
-          showAlertStatus("");
-          loadClientAlerts(clientId, loadSignal).catch(function () {});
           loadGroupControlState(clientId, { signal: loadSignal }).catch(function () {});
           if (canPreferenceConfig) {
             loadPreferenceConfig(clientId, loadSignal).catch(function () {});
@@ -1580,9 +1507,7 @@
 
           if (groupControlRefreshTimer) clearInterval(groupControlRefreshTimer);
           groupControlRefreshTimer = setInterval(function () {
-            if (!currentGroupControlClientId) return;
-            loadClientAlerts(currentGroupControlClientId, clientLoadAbort && clientLoadAbort.signal).catch(function () {});
-            if (groupToggleInFlight) return;
+            if (!currentGroupControlClientId || groupToggleInFlight) return;
             loadGroupControlState(currentGroupControlClientId, {
               showLoading: false,
               silent: true,
@@ -1668,11 +1593,6 @@
           prefConfigSendBtn.addEventListener("click", function () {
             if (!currentGroupControlClientId) return;
             sendPreferenceConfig(currentGroupControlClientId);
-          });
-        }
-        if (clientAlertClearBtn) {
-          clientAlertClearBtn.addEventListener("click", function () {
-            clearClientAlerts(currentGroupControlClientId);
           });
         }
         if (dataSyncSendBtn) {
@@ -2151,18 +2071,6 @@
   .group-control-row-active:hover { background: rgba(67, 160, 71, 0.3); }
   .group-control-row-inactive:hover { background: rgba(229, 57, 53, 0.26); }
   #clientGroupsError.error { color: var(--danger, #e53935); }
-  .client-alert {
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 10px;
-    padding: 10px 12px;
-    border: 1px solid var(--danger, #e53935);
-    border-radius: var(--radius);
-  }
-  .client-alert-text { flex: 1 1 160px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-  .client-alert-status { margin: 0 0 10px; }
   #prefConfigSection { min-height: 168px; }
   #dataSyncSection { min-height: 112px; }
   .pref-config-form { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; align-items: end; min-height: 132px; }
@@ -2197,7 +2105,6 @@
   }
   @media (max-width: 640px) {
     .pref-config-form { grid-template-columns: 1fr; }
-    .pref-config-actions .btn.success,
-    .client-alert .btn { width: 100%; }
+    .pref-config-actions .btn.success { width: 100%; }
   }
 </style>

@@ -12,8 +12,6 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.17 - IN PROGRESS
-✨ `Enhancement` - Clear Alert also sends a cancel to devices<br>
-✨ `Enhancement` - Clear a connected user's active alert from the dashboard<br>
 
 ### v2.1.16 - 12/30/26
 ✨ `Enhancement` - Update password requirement text<br>
