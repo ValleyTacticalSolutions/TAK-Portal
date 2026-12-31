@@ -18,7 +18,10 @@
   %>
 
   <div class="card createFormCard">
-    <h2>Create New Template</h2>
+    <div class="templateCreateHead">
+      <h2>Create New Template</h2>
+      <button class="btn caution" type="button" id="clearCloneBtn" title="Clear the cloned template" style="display:none;">Clear</button>
+    </div>
 
     <form id="form" class="templatesGrid createForm" autocomplete="off">
       <div class="templateTopRow <%= singleAgencyTemplatesAdmin ? 'agency-admin-locked' : '' %>">
@@ -433,6 +436,7 @@ const groupSearch = document.getElementById("groupSearch");
 const groupsBox = document.getElementById("groupsBox");
 const selectAllBtn = document.getElementById("selectAllBtn");
 const clearAllBtn = document.getElementById("clearAllBtn");
+const clearCloneBtn = document.getElementById("clearCloneBtn");
 const groupsInner = document.getElementById("groupsInner");
 
 const editTemplateOverlay = document.getElementById("editTemplateOverlay");
@@ -825,6 +829,7 @@ async function loadTemplates(){
 
 function setCreateMode(){
   setMsg("");
+  clearCloneBtn.style.display = "none";
 
   nameEl.value = "";
   agencyEl.value = (!IS_GLOBAL_ADMIN && IS_AGENCY_ADMIN && AGENCY_ADMIN_SUFFIX) ? AGENCY_ADMIN_SUFFIX : "";
@@ -905,9 +910,12 @@ window.cloneTemplate = async (idx) => {
   groupSearch.value = "";
   replacePicked(pickedGroupNames, t.groups || []);
   renderGroups("", "create");
+  clearCloneBtn.style.display = "";
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
+
+clearCloneBtn.onclick = setCreateMode;
 
 window.deleteTemplate = async (idx) => {
   if(!confirm("Delete this template?\n\nThis will also unlink existing users currently tied to this template for current template tracking, and they will be treated as Manual Group Selection.")) return;
@@ -1199,6 +1207,25 @@ if (exportTemplatesCsvBtn) {
 </script>
 
 <style>
+.templateCreateHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.templateCreateHead h2 {
+  margin: 0;
+  min-width: 0;
+}
+
+/* Negative margin: showing the button must not push the form down. */
+.templateCreateHead .btn {
+  flex: 0 0 auto;
+  margin-block: -8px;
+}
+
 .pagination {
   margin: 12px 0 6px;
   display: flex;
