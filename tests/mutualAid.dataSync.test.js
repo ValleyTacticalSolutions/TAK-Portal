@@ -272,7 +272,10 @@ async function rejects(p, status) {
   assert.match(phone, /body \.listCardTable\.maListTable \.cardActionsRow \{\s*display: grid;\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);\s*grid-auto-flow: row dense;/);
   assert.match(phone, /\.cardActionsRow \.btn \{\s*width: 100% !important;\s*min-height: 44px;/);
   assert.match(phone, /\.cardActionsRow \.btn\.maAddUser,[\s\S]*?grid-column: 1 \/ -1;/);
-  assert.match(phone, /tbody tr\.ma-status-active \{\s*background:/, "tint fills the whole card");
+  // Status is a legend chip, never a tinted row (DESIGN.md).
+  assert.doesNotMatch(view, /ma-status-(active|inactive)/, "no status row tint");
+  assert.match(view, /<span class="maStatusChip\$\{it\.certStatus === "active" \? " is-active" : ""\}">/);
+  assert.match(view, /\.maStatusChip\.is-active::before \{\s*background: var\(--success\);/);
 
   const qrBtn = view.indexOf('data-act="qr" data-id=');
   assert.ok(qrBtn > 0 && qrBtn < view.indexOf('data-act="members" data-id='), "Members comes after QR / Packet");

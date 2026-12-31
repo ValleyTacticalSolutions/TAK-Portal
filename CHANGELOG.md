@@ -13,11 +13,6 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.17 - IN PROGRESS
 🎉 `New Feature` - Mutual aid can create or link a Data Sync<br>
-✨ `Enhancement` - Mutual aid: name in Create New option; usable phone card buttons<br>
-✨ `Enhancement` - Mutual aid: Members button after QR / Packet<br>
-✨ `Enhancement` - Mutual aid create form: visible fields fill the full row<br>
-✨ `Enhancement` - Mutual aid form polish: phone rows, edit modal Data Sync layout<br>
-✨ `Enhancement` - Mutual aid create form: grid rows like Users create<br>
 🐛 `Bug Fix` - Fix CodeQL alerts in mutual aid Data Sync<br>
 🔒 `Security` - Agency admins can only see live markers of their own agencies<br>
 🔒 `Security` - CSV import now respects agency scope for non-admins<br>

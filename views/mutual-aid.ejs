@@ -122,13 +122,40 @@
   .btn.qrEmail:hover { filter: brightness(0.95); }
   .btn.qrEmail:disabled { opacity: 0.6; }
 
+  /* Status legend (DESIGN.md): a bordered chip with a dot, never a tinted
+     row. Green active, grey inactive; unknown shows a plain dash. */
+  .maStatusChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 9px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .maStatusChip::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    background: var(--muted);
+  }
+  .maStatusChip.is-active {
+    border-color: color-mix(in srgb, var(--success) 60%, transparent);
+    color: var(--ok-text);
+  }
+  .maStatusChip.is-active::before {
+    background: var(--success);
+  }
+
   /* Linked mutual aid deployments (shared channel) */
-  .maListTable tbody tr.ma-status-inactive td {
-    background: rgba(120, 124, 130, 0.38);
-  }
-  .maListTable tbody tr.ma-status-active td {
-    background: rgba(34, 160, 70, 0.38);
-  }
   .ma-unit-master td {
     border-top: 1px solid var(--line);
   }
@@ -583,16 +610,6 @@
     color: var(--muted);
   }
 
-  .listCardTable tbody tr.ma-status-inactive {
-    background: rgba(120, 124, 130, 0.45);
-  }
-  .listCardTable tbody tr.ma-status-active {
-    background: rgba(34, 160, 70, 0.42);
-  }
-  .maListTable tr.ma-status-inactive td,
-  .maListTable tr.ma-status-active td {
-    background: transparent;
-  }
   .ma-unit-master td {
     border-top: none;
   }
@@ -602,12 +619,6 @@
   .ma-unit-child .maTitleCell {
     padding-left: 20px;
     border-left: 3px solid var(--line);
-  }
-  .ma-status-inactive.ma-unit-child .maTitleCell {
-    border-left-color: rgba(160, 160, 160, 0.85);
-  }
-  .ma-status-active.ma-unit-child .maTitleCell {
-    border-left-color: rgba(34, 160, 70, 0.95);
   }
   .ma-unit-child td {
     border-top: none;
@@ -654,8 +665,7 @@
    cannot wrap, which overflows Mutual Aid's five buttons. Use a two-column
    strip of full tap targets instead: the long "Create Additional One Time
    User(s)" takes its own row, Delete back-fills the slot beside QR / Packet,
-   and a lone last button spans the row. The status tint fills the whole card
-   so the shared card padding and column gap don't show as dark strips. */
+   and a lone last button spans the row. */
 @media (max-width: 640px) {
   body .listCardTable.maListTable .cardActionsRow {
     display: grid;
@@ -680,16 +690,6 @@
   body .listCardTable.maListTable .cardActionsCell {
     padding-top: 10px;
     padding-bottom: 8px;
-  }
-  body .listCardTable.maListTable tbody tr.ma-status-inactive {
-    background: rgba(120, 124, 130, 0.38);
-  }
-  body .listCardTable.maListTable tbody tr.ma-status-active {
-    background: rgba(34, 160, 70, 0.38);
-  }
-  body .listCardTable.maListTable tbody tr.ma-status-inactive td,
-  body .listCardTable.maListTable tbody tr.ma-status-active td {
-    background: transparent;
   }
 }
 
@@ -5009,18 +5009,15 @@ function renderMutualAidRow(it, opts = {}) {
   const typeLabel = formatMutualAidTypeLabel(it.type);
   const displayTitle = displayTitleForRow(it, master);
   const isAnchor = !!(groupAnchor && String(groupAnchor.id) === String(it.id));
-  const statusClass =
-    it.certStatus === "active"
-      ? "ma-status-active"
-      : it.certStatus === "inactive"
-        ? "ma-status-inactive"
-        : "";
-  const statusLabel = String(it.certStatusLabel || "").trim() || "—";
+  const statusLabel = String(it.certStatusLabel || "").trim();
+  const statusKnown = it.certStatus === "active" || it.certStatus === "inactive";
+  const statusHtml = statusKnown && statusLabel
+    ? `<span class="maStatusChip${it.certStatus === "active" ? " is-active" : ""}">${esc(statusLabel)}</span>`
+    : "—";
   const rowClass = [
     isAnchor && !isSub ? "ma-unit-master" : "",
     isChild || isSub ? "ma-unit-child" : "",
     (isChild || isSub) && isLastChild ? "ma-unit-child-last" : "",
-    statusClass,
   ]
     .filter(Boolean)
     .join(" ");
@@ -5040,7 +5037,7 @@ function renderMutualAidRow(it, opts = {}) {
         ${it.expireEnabled && it.expireAt ? `<div class="muted" style="font-size: 12px;">Expires: ${esc(new Date(it.expireAt).toLocaleString())}</div>` : ""}
       </td>
       <td class="maCreatedByCell">${formatCreatedByHtml(it)}</td>
-      <td class="maStatusCell">${esc(statusLabel)}</td>
+      <td class="maStatusCell">${statusHtml}</td>
       <td class="maActionsCell cardActionsCell">
         <div class="maActionsRow cardActionsRow">
           ${canEdit ? `<button class="btn btn-edit" type="button" data-act="edit" data-id="${esc(it.id)}">Edit</button>` : ""}
