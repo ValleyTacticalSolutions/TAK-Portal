@@ -21,10 +21,10 @@ takSvc.isTakConfigured = () => true;
 channelPatchDataSync.ensureLockedGroupsInMissionBody = (_n, body) => body;
 dataSyncAccess.detachMissionFromGeofences = () => {};
 
-let missions = {};
+let missions = Object.create(null);
 let calls = [];
 function resetTak(initial) {
-  missions = JSON.parse(JSON.stringify(initial || {}));
+  missions = Object.assign(Object.create(null), JSON.parse(JSON.stringify(initial || {})));
   calls = [];
 }
 function notFound() {
@@ -242,6 +242,15 @@ async function rejects(p, status) {
   const routes = fs.readFileSync(path.join(__dirname, "..", "routes", "mutualAid.routes.js"), "utf8");
   assert.match(routes, /permsSvc\.can\(eff, "page\.data_sync"\)/, "gated on the Data Sync permission");
   assert.match(routes, /router\.get\("\/data-sync\/options"/);
+
+  // CodeQL hardening: no innerHTML for mission names, no user text in log format strings.
+  assert.doesNotMatch(view, /selectEl\.innerHTML\s*=/, "data sync select is built with DOM nodes");
+  const svcSrc = fs.readFileSync(path.join(__dirname, "..", "services", "mutualAid.service.js"), "utf8");
+  assert.match(svcSrc, /"\[MUTUAL AID\] data sync cleanup failed for %s:"/);
+  assert.ok(!Object.prototype.hasOwnProperty.call(Object.prototype, "polluted"));
+  dataSyncSvc.putMission("__proto__", { groups: [] });
+  assert.strictEqual(Object.getPrototypeOf({}), Object.prototype);
+  assert.strictEqual({}.groups, undefined, "__proto__ mission name must not touch Object.prototype");
 
   console.log("mutualAid.dataSync ok");
 })().catch((e) => {

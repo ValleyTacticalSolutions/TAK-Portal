@@ -2254,9 +2254,13 @@ function renderDataSyncSelect(selectEl, keepName) {
   const names = (maDataSyncOptions.missions || []).slice();
   if (current && !names.some((n) => n.toLowerCase() === current.toLowerCase())) names.push(current);
   names.sort((a, b) => a.localeCompare(b));
-  selectEl.innerHTML = [`<option value="">-- Select A Data Sync --</option>`]
-    .concat(names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`))
-    .join("");
+  selectEl.textContent = "";
+  for (const [value, label] of [["", "-- Select A Data Sync --"]].concat(names.map((n) => [n, n]))) {
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = label;
+    selectEl.appendChild(opt);
+  }
   if (current) selectEl.value = current;
 }
 

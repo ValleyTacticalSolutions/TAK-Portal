@@ -1569,7 +1569,8 @@ async function remove({ id }) {
     } catch (e) {
       dataSyncResult = "failed";
       console.error(
-        `[MUTUAL AID] data sync cleanup failed for "${item.dataSyncName}":`,
+        "[MUTUAL AID] data sync cleanup failed for %s:",
+        JSON.stringify(String(item.dataSyncName)),
         e?.message || e
       );
     }
