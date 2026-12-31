@@ -7,6 +7,7 @@ const {
   isExcludedConnectedUserSubscription,
 } = require("./takMetrics.service");
 const accessSvc = require("./access.service");
+const cotStream = require("./cotStream.service");
 const tokensSvc = require("./authentikTokens.service");
 const usersSvc = require("./users.service");
 const prefPkgSvc = require("./preferencePackage.service");
@@ -705,41 +706,112 @@ async function fetchAlertsForClient(clientUid) {
       uid: safeStr(a.uid).trim(),
       type: safeStr(a.repeatType).trim() || safeStr(a.cotType).trim() || "Alert",
       activatedAt: a.dateTimeActivated || null,
+      callsign: safeStr(a.callsign).trim(),
+      xml: safeStr(a.xml),
     }));
 }
 
 async function getClientAlerts(clientId, authUser) {
   const ctx = await resolveSubscriptionForControl(clientId, authUser);
-  return { alerts: await fetchAlertsForClient(ctx.clientUid) };
+  return { alerts: (await fetchAlertsForClient(ctx.clientUid)).map(publicAlert) };
+}
+
+function publicAlert({ uid, type, activatedAt }) {
+  return { uid, type, activatedAt };
+}
+
+/** The event a TAK client sends when its user cancels an emergency: same uid, b-a-o-can. */
+function buildAlertCancelEventJs(alert, { clientUid, callsign, now = new Date() }) {
+  const tag = (name) => alert.xml?.match(new RegExp(`<${name}\\b[^>]*>`, "i"))?.[0] || "";
+  const attr = (el, name) => el.match(new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, "i"))?.[1] || "";
+  const point = tag("point");
+  const coord = (name, fallback) => {
+    const raw = attr(point, name).trim();
+    return raw && Number.isFinite(Number(raw)) ? raw : fallback;
+  };
+  const name = safeStr(alert.callsign).trim() || safeStr(callsign).trim() || clientUid;
+  const t = now.toISOString();
+  return {
+    event: {
+      _attributes: {
+        version: "2.0",
+        uid: alert.uid,
+        type: "b-a-o-can",
+        how: "h-e",
+        time: t,
+        start: t,
+        stale: new Date(now.getTime() + 60000).toISOString(),
+      },
+      point: {
+        _attributes: {
+          lat: coord("lat", "0.0"),
+          lon: coord("lon", "0.0"),
+          hae: coord("hae", "9999999.0"),
+          ce: coord("ce", "9999999.0"),
+          le: coord("le", "9999999.0"),
+        },
+      },
+      detail: {
+        link: { _attributes: { uid: clientUid, type: "a-f-G-U-C", relation: "p-p" } },
+        contact: { _attributes: { callsign: name } },
+        emergency: { _attributes: { cancel: true }, _text: name },
+      },
+    },
+  };
+}
+
+/** Tell devices to drop the alerts. No <marti> dest: it goes to every channel the portal's cert writes to. */
+async function sendAlertCancels(alerts, ctx) {
+  const mod = await import("@tak-ps/node-cot");
+  const CoT = mod.default || mod.CoT;
+  const cots = alerts.map((a) => new CoT(buildAlertCancelEventJs(a, ctx)));
+  cotStream.ensureBridgeStarted();
+  const sent = cotStream.isBridgeConnected() && (await cotStream.writeCot(cots, { stripFlow: true }));
+  if (!sent) {
+    const err = new Error("The portal's TAK stream is not connected, so devices can't be told. Try again shortly.");
+    err.status = 503;
+    throw err;
+  }
 }
 
 /**
- * Remove every active alert raised by this device, then re-list to confirm.
+ * Cancel every active alert raised by this device: tell devices first (Marti's
+ * remove only stops the re-sending), then remove it and re-list to confirm.
+ * Nothing is removed when the cancel can't be sent, so the admin can retry.
  * `remaining` is non-empty when TAK Server still has one (or the device re-sent it).
  */
 async function clearClientAlerts(clientId, authUser) {
   const ctx = await resolveSubscriptionForControl(clientId, authUser);
   const alerts = await fetchAlertsForClient(ctx.clientUid);
+  if (alerts.length) await sendAlertCancels(alerts, ctx);
   const client = buildTakAxios();
+  let removeError = null;
   for (const alert of alerts) {
-    // Marti uses GET for this removal.
-    await client.get(`/api/repeater/remove/${encodeURIComponent(alert.uid)}`, {
-      headers: { Accept: "application/json" },
-    });
+    try {
+      // Marti uses GET for this removal.
+      await client.get(`/api/repeater/remove/${encodeURIComponent(alert.uid)}`, {
+        headers: { Accept: "application/json" },
+      });
+    } catch (err) {
+      // The cancel may already have removed it; the re-list below decides.
+      removeError = err;
+    }
   }
   const remaining = alerts.length ? await fetchAlertsForClient(ctx.clientUid) : [];
+  if (removeError && remaining.length) throw removeError;
   const left = new Set(remaining.map((a) => a.uid));
   return {
     clientUid: ctx.clientUid,
     username: ctx.username,
     callsign: ctx.callsign,
-    cleared: alerts.filter((a) => !left.has(a.uid)),
-    remaining,
+    cleared: alerts.filter((a) => !left.has(a.uid)).map(publicAlert),
+    remaining: remaining.map(publicAlert),
   };
 }
 
 module.exports = {
   isAlertFromClient,
+  buildAlertCancelEventJs,
   getClientAlerts,
   clearClientAlerts,
   fetchGroupsForUser,

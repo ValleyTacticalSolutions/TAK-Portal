@@ -1432,7 +1432,7 @@
               if (data.remaining && data.remaining.length) {
                 showAlertStatus("Alert is still active. The device may be re-sending it.", "error");
               } else {
-                showAlertStatus("Alert cleared on TAK Server.", "success");
+                showAlertStatus("Alert cleared. A cancel was sent to devices.", "success");
               }
             })
             .catch(function (err) {
