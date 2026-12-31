@@ -671,7 +671,77 @@ async function sendClientPreferenceConfig(clientId, authUser, { callsign, teamLa
   };
 }
 
+/**
+ * True when an active TAK alert was raised by this device: its uid is the device
+ * uid (optionally "-<suffix>", e.g. "<uid>-9-1-1") or its <link> names the device.
+ * Never match on callsign; two users can share one.
+ */
+function isAlertFromClient(alert, clientUid) {
+  const uid = safeStr(clientUid).trim();
+  if (!uid || !alert) return false;
+  const alertUid = safeStr(alert.uid).trim();
+  if (alertUid === uid || alertUid.startsWith(`${uid}-`)) return true;
+  for (const link of safeStr(alert.xml).match(/<link\b[^>]*>/gi) || []) {
+    const m = link.match(/\suid\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    if (m && (m[1] ?? m[2]).trim() === uid) return true;
+  }
+  return false;
+}
+
+/** Alerts TAK Server is re-sending for this device (Marti repeater, needs ROLE_ADMIN). */
+async function fetchAlertsForClient(clientUid) {
+  if (!isTakConfigured() || isTakBypassed()) {
+    const err = new Error("TAK is not configured or is bypassed.");
+    err.status = 503;
+    throw err;
+  }
+  const res = await buildTakAxios().get("/api/repeater/list", {
+    headers: { Accept: "application/json" },
+  });
+  const list = Array.isArray(res.data?.data) ? res.data.data : [];
+  return list
+    .filter((a) => safeStr(a?.uid).trim() && isAlertFromClient(a, clientUid))
+    .map((a) => ({
+      uid: safeStr(a.uid).trim(),
+      type: safeStr(a.repeatType).trim() || safeStr(a.cotType).trim() || "Alert",
+      activatedAt: a.dateTimeActivated || null,
+    }));
+}
+
+async function getClientAlerts(clientId, authUser) {
+  const ctx = await resolveSubscriptionForControl(clientId, authUser);
+  return { alerts: await fetchAlertsForClient(ctx.clientUid) };
+}
+
+/**
+ * Remove every active alert raised by this device, then re-list to confirm.
+ * `remaining` is non-empty when TAK Server still has one (or the device re-sent it).
+ */
+async function clearClientAlerts(clientId, authUser) {
+  const ctx = await resolveSubscriptionForControl(clientId, authUser);
+  const alerts = await fetchAlertsForClient(ctx.clientUid);
+  const client = buildTakAxios();
+  for (const alert of alerts) {
+    // Marti uses GET for this removal.
+    await client.get(`/api/repeater/remove/${encodeURIComponent(alert.uid)}`, {
+      headers: { Accept: "application/json" },
+    });
+  }
+  const remaining = alerts.length ? await fetchAlertsForClient(ctx.clientUid) : [];
+  const left = new Set(remaining.map((a) => a.uid));
+  return {
+    clientUid: ctx.clientUid,
+    username: ctx.username,
+    callsign: ctx.callsign,
+    cleared: alerts.filter((a) => !left.has(a.uid)),
+    remaining,
+  };
+}
+
 module.exports = {
+  isAlertFromClient,
+  getClientAlerts,
+  clearClientAlerts,
   fetchGroupsForUser,
   getClientGroupControlState,
   setClientGroupActive,
