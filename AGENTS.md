@@ -8,6 +8,10 @@
 - **Always commit and push directly to `main`, nothing else.** Never create, switch to, commit on, or push `agent/*` (or any other) branches, and don't open PRs. If Justin wants a branch/PR workflow, he will say so explicitly in the current message. Run `npm run verify` first; the pre-push hook runs it too, so never bypass it with `--no-verify`.
 - **Releases are Justin's, by hand.** Agents never tag or release
 
+## Before building: interview Justin
+
+When asked to build, add or change something and how it should work is still open (who uses it, what triggers it, edge cases, what happens on failure, defaults, permissions/agency scope, UI placement, whether it replaces existing behavior), stop after the docs research and ask before writing code. Ask a few focused questions at a time, each with a recommended answer, until the operating behavior is settled. Then sum up the agreed behavior in one short list and start. Don't ask what the code, the docs or an obvious convention already answer, and don't interview for small or clear-cut fixes.
+
 ## Categories
 
 One per item: `type:bug`, `type:enhancement`, `type:new-feature`, `type:dependency`, `type:question`.
