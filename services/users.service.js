@@ -2175,7 +2175,7 @@ async function importUsersFromCsvBuffer(buffer, opts = {}) {
       } else {
         agencySuffix = String(agency.suffix || "").trim();
 
-        if (allowedAgencySuffixes && allowedAgencySuffixes.length) {
+        if (allowedAgencySuffixes) {
           const sfxLower = String(agencySuffix || "").trim().toLowerCase();
           if (!allowedAgencySuffixes.includes(sfxLower)) {
             rowErrors.push(`You do not have access to agency "${agencyRaw}"`);
