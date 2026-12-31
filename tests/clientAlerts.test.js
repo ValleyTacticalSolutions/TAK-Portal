@@ -112,6 +112,10 @@ const admin = { isGlobalAdmin: true };
   await assert.rejects(svc.clearClientAlerts("ANDROID-12", agencyAdmin));
   assert.deepStrictEqual(removed, []);
 
+  // Only plain ids may reach the Marti remove path (CodeQL js/request-forgery).
+  assert.ok(svc.SAFE_ALERT_UID.test("ANDROID-12-9-1-1"));
+  for (const bad of ["", "a@evil.com", "a?b", "a#b", "a b"]) assert.ok(!svc.SAFE_ALERT_UID.test(bad), bad);
+
   const view = fs.readFileSync(path.join(__dirname, "../views/dashboard.ejs"), "utf8");
   assert.match(view, /id="clientAlertSection"[^>]*style="display:none;"/, "hidden until an alert is found");
   assert.match(view, /clientAlertSectionEl\.style\.display = list\.length \? "flex" : "none"/);

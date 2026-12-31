@@ -760,6 +760,8 @@ function buildAlertCancelEventJs(alert, { clientUid, callsign, now = new Date() 
   };
 }
 
+const SAFE_ALERT_UID = /^[A-Za-z0-9._:/-]{1,200}$/;
+
 /** Tell devices to drop the alerts. No <marti> dest: it goes to every channel the portal's cert writes to. */
 async function sendAlertCancels(alerts, ctx) {
   const mod = await import("@tak-ps/node-cot");
@@ -788,7 +790,8 @@ async function clearClientAlerts(clientId, authUser) {
   let removeError = null;
   for (const alert of alerts) {
     try {
-      // Marti uses GET for this removal.
+      // Marti uses GET for this removal. The uid comes from TAK Server's reply, so only a plain id may go in the path.
+      if (!SAFE_ALERT_UID.test(alert.uid)) throw new Error("Refusing to remove an alert with an unexpected uid.");
       await client.get(`/api/repeater/remove/${encodeURIComponent(alert.uid)}`, {
         headers: { Accept: "application/json" },
       });
@@ -810,6 +813,7 @@ async function clearClientAlerts(clientId, authUser) {
 }
 
 module.exports = {
+  SAFE_ALERT_UID,
   isAlertFromClient,
   buildAlertCancelEventJs,
   getClientAlerts,
