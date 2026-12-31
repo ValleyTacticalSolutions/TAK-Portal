@@ -101,10 +101,10 @@ router.post("/enroll-qr", async (req, res) => {
       }
       qrContent = itakPayload;
     } else {
-      enrollUrl = qrSvc.buildEnrollUrl({
-        username: user.username,
-        token: key,
-      });
+      // Carries callsign, team and role so TAK Aware needs one scan (#342).
+      enrollUrl = user.localUser
+        ? usersSvc.buildEnrollUrlForUser({ ...user.localUser, username: user.username }, key)
+        : qrSvc.buildEnrollUrl({ username: user.username, token: key });
       qrContent = enrollUrl;
     }
 

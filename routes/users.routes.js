@@ -1755,7 +1755,7 @@ router.post("/enroll-qr", async (req, res) => {
       });
 
     const canonicalUsername = String(targetUser.username || "").trim();
-    const enrollUrl = qrSvc.buildEnrollUrl({ username: canonicalUsername, token: key });
+    const enrollUrl = users.buildEnrollUrlForUser(targetUser, key);
     const qrCode = await qrSvc.generateDisplayQrDataUrl(enrollUrl);
 
     // Picker formats: what the target user's agency may use (Supported TAK Clients).

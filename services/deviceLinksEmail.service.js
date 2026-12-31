@@ -152,7 +152,7 @@ async function sendDeviceLinksEmail({ targetUser, enroll = true, pref = true } =
       username,
       userId: String(targetUser.pk),
     });
-    const enrollUrl = qrSvc.buildEnrollUrl({ username, token: key });
+    const enrollUrl = usersSvc.buildEnrollUrlForUser(targetUser, key);
     let entries = enrollFormatEntries({
       settings: settingsSvc.getSettings() || {},
       viewer: { agencySuffix: accessSvc.resolveAgencySuffixFromUser(targetUser) || "", isGlobalAdmin: false },

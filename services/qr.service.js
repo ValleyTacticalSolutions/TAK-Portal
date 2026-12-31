@@ -44,7 +44,30 @@ function getTakHost() {
   }
 }
 
-function buildEnrollUrl({ username, token }) {
+/**
+ * Callsign, team and role as enroll-link parameters (#342), so TAK Aware sets them on
+ * the same scan. TAK Aware takes preference-link parameters in the enroll link; both the
+ * plain form (locationCallsign=X) and the preference link's key/type/value form are sent,
+ * so either reading works. Apps that don't know them (ATAK) ignore extra parameters.
+ */
+function enrollPreferenceParams(preferences) {
+  if (!preferences) return "";
+  const entries = [
+    ["locationCallsign", preferences.callsign],
+    ["locationTeam", preferences.teamLabel],
+    ["atakRoleType", preferences.roleLabel],
+  ]
+    .map(([key, v]) => [key, String(v || "").trim()])
+    .filter(([, v]) => v);
+  const plain = entries.map(([key, v]) => `&${key}=${encodeURIComponent(v)}`);
+  const keyed = entries.map(
+    ([key, v], i) =>
+      `&key${i + 1}=${key}&type${i + 1}=string&value${i + 1}=${encodeURIComponent(v)}`
+  );
+  return plain.join("") + keyed.join("");
+}
+
+function buildEnrollUrl({ username, token, preferences }) {
   const u = String(username || "").trim();
   const t = String(token || "").trim();
   if (!u || !t) return null;
@@ -56,7 +79,8 @@ function buildEnrollUrl({ username, token }) {
     `tak://com.atakmap.app/enroll?` +
     `host=${host}` +
     `&username=${encodeURIComponent(u)}` +
-    `&token=${encodeURIComponent(t)}`
+    `&token=${encodeURIComponent(t)}` +
+    enrollPreferenceParams(preferences)
   );
 }
 

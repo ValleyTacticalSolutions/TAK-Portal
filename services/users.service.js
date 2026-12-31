@@ -619,6 +619,26 @@ async function buildPreferenceQrForUser(targetUser) {
   };
 }
 
+/**
+ * Enroll link for a known user, carrying their callsign, team and role (#342) so a
+ * TAK Aware scan sets them without the separate preference QR. Falls back to the
+ * plain link if the preference data can't be read.
+ */
+function buildEnrollUrlForUser(targetUser, token) {
+  const qrSvc = require("./qr.service");
+  let preferences = null;
+  try {
+    if (targetUser) preferences = getPreferenceDataForUser(targetUser);
+  } catch (err) {
+    console.warn("[users] enroll link preferences failed:", err?.message || err);
+  }
+  return qrSvc.buildEnrollUrl({
+    username: String(targetUser?.username || "").trim(),
+    token,
+    preferences,
+  });
+}
+
 function getTakPortalPublicUrl() {
   try {
     const settings = settingsSvc.getSettings ? settingsSvc.getSettings() || {} : {};
@@ -4437,6 +4457,7 @@ module.exports = {
   // preference data / QR (Users page + setup-my-device)
   getPreferenceDataForUser,
   buildPreferenceQrForUser,
+  buildEnrollUrlForUser,
   buildUserAccountWelcomeEmailVars,
 
   // user ops
