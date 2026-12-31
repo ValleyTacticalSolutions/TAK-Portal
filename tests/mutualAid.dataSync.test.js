@@ -210,14 +210,33 @@ async function rejects(p, status) {
   const dsIdx = view.indexOf('id="maDataSyncMode"');
   assert.ok(dsIdx > 0, "create form has a Data Sync select");
   assert.ok(dsIdx < view.indexOf('id="maExpireWrap"'), "Data Sync comes before Expires");
-  assert.match(view, /createMaFields--second/, "form breaks into a second row");
+  const firstRow = view.indexOf('<div class="createMaFields">');
+  const secondRow = view.indexOf('<div class="createMaFields">', firstRow + 1);
+  assert.ok(firstRow > 0 && secondRow > firstRow, "form breaks into two field rows");
+  assert.ok(dsIdx > secondRow, "Data Sync starts the second row");
+  assert.ok(
+    view.indexOf('class="row createMaActions"') > secondRow,
+    "Create button sits in its own actions row"
+  );
+  assert.match(view, /\.createMaFields \{\s*display: grid;\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
+  assert.match(
+    view,
+    /@media \(max-width: 990px\) \{\s*\.createMaFields \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/,
+    "two columns on tablets/phones"
+  );
+  assert.match(
+    view,
+    /@media \(max-width: 640px\) \{\s*\.createMaActions #maCreateBtn \{\s*flex: 1 1 100%;\s*width: 100%;/,
+    "full-width Create button on phones"
+  );
+  assert.match(view, /id="maExistingDataSyncWrap"[^>]*>\s*Link Existing Data Sync/);
+  assert.match(view, /id="editExistingDataSyncWrap"[^>]*>Link Existing Data Sync/);
   assert.match(
     view,
     /id="maDataSyncMode">\s*<option value="none" selected>None<\/option>\s*<option value="new">Create New<\/option>\s*<option value="existing">Use Existing<\/option>/
   );
   assert.match(view, /id="maExistingDataSync"/);
   assert.match(view, /id="editDataSyncMode"/, "edit modal can change the data sync");
-  assert.match(view, /\.createMaField--dataSync,\s*\.createMaField--existingDataSync,/, "stacks on mobile");
   assert.match(view, /\/api\/mutual-aid\/data-sync\/options/);
 
   const routes = fs.readFileSync(path.join(__dirname, "..", "routes", "mutualAid.routes.js"), "utf8");
