@@ -21,7 +21,7 @@
           </select>
         </label>
 
-        <label class="createMaField">Title
+        <label class="createMaField createMaField--wide">Title
           <input
             id="maTitle"
             placeholder="Title (ex. County Fair, Search, etc...)"
@@ -35,7 +35,7 @@
           </select>
         </label>
 
-        <label id="maExistingGroupWrap" class="createMaField" style="display:none;">
+        <label id="maExistingGroupWrap" class="createMaField createMaField--wide" style="display:none;">
           Existing Group
           <select id="maExistingGroup"></select>
         </label>
@@ -50,7 +50,7 @@
           </select>
         </label>
 
-        <label id="maExistingDataSyncWrap" class="createMaField" style="display:none;">
+        <label id="maExistingDataSyncWrap" class="createMaField createMaField--wide" style="display:none;">
           Link Existing Data Sync
           <select id="maExistingDataSync"></select>
         </label>
@@ -62,7 +62,7 @@
           </select>
         </label>
 
-        <label id="maExpireAtWrap" class="createMaField" style="display:none;">Expire At
+        <label id="maExpireAtWrap" class="createMaField createMaField--wide" style="display:none;">Expire At
           <input id="maExpireAt" type="datetime-local" />
         </label>
       </div>
@@ -501,6 +501,11 @@
   }
 }
 @media (max-width: 640px) {
+  /* Fields with long values (titles, group and data sync names, date/time)
+     take the full row; the short dropdowns still pair up. */
+  body .createFormCard .createForm .createMaField--wide {
+    flex-basis: 100%;
+  }
   .createMaActions #maCreateBtn {
     flex: 1 1 100%;
     width: 100%;
@@ -2286,7 +2291,7 @@ function updateCreateDataSyncUi() {
   if (maDataSyncSavedAs) {
     const title = String(maTitle?.value || "").trim();
     maDataSyncSavedAs.style.display = mode === "new" && title ? "" : "none";
-    maDataSyncSavedAs.textContent = `Saved as: ${maDataSyncNameForTitle(title)}`;
+    maDataSyncSavedAs.textContent = `Data Sync will be saved as: ${maDataSyncNameForTitle(title)}`;
   }
 }
 
@@ -3506,17 +3511,16 @@ function editDataSyncModeFor(item) {
 
 function updateEditDataSyncUi() {
   const mode = String(editDataSyncMode?.value || "none");
-  if (editExistingDataSyncWrap) editExistingDataSyncWrap.style.display = mode === "existing" ? "block" : "none";
+  if (editExistingDataSyncWrap) editExistingDataSyncWrap.style.display = mode === "existing" ? "" : "none";
   if (!editDataSyncHint) return;
   const linked = String(activeItem?.dataSyncName || "");
   const keepsCreated = mode === "new" && activeItem?.dataSyncCreated === true;
-  if (mode === "new" && !keepsCreated) {
-    editDataSyncHint.textContent = `Saved as: ${maDataSyncNameForTitle(editName?.value || "")}`;
-  } else if (linked) {
-    editDataSyncHint.textContent = `Linked: ${linked}`;
-  } else {
-    editDataSyncHint.textContent = "";
-  }
+  let hint = "";
+  if (keepsCreated) hint = `Linked: ${linked}`;
+  else if (mode === "new") hint = `Saved as: ${maDataSyncNameForTitle(editName?.value || "")}`;
+  else if (mode === "none" && linked) hint = `Unlinks ${linked} on save.`;
+  editDataSyncHint.textContent = hint;
+  editDataSyncHint.style.display = hint ? "" : "none";
 }
 
 if (editDataSyncMode) editDataSyncMode.onchange = updateEditDataSyncUi;
@@ -3598,7 +3602,7 @@ function openEdit(item){
   }
 
   const showDataSync = !sub && maDataSyncOptions.available;
-  if (editDataSyncWrap) editDataSyncWrap.style.display = showDataSync ? "block" : "none";
+  if (editDataSyncWrap) editDataSyncWrap.style.display = showDataSync ? "" : "none";
   if (editDataSyncMode) editDataSyncMode.value = editDataSyncModeFor(item);
   renderDataSyncSelect(
     editExistingDataSync,

@@ -236,8 +236,21 @@ async function rejects(p, status) {
   );
   assert.match(
     view,
-    /@media \(max-width: 640px\) \{\s*\.createMaActions #maCreateBtn \{\s*flex: 1 1 100%;\s*width: 100%;/,
+    /@media \(max-width: 640px\) \{[\s\S]*?\.createMaActions #maCreateBtn \{\s*flex: 1 1 100%;\s*width: 100%;/,
     "full-width Create button on phones"
+  );
+  assert.match(
+    view,
+    /@media \(max-width: 640px\) \{[^}]*\.createMaField--wide \{\s*flex-basis: 100%;/,
+    "long-value fields take a full row on phones"
+  );
+  for (const id of ["maExistingGroupWrap", "maExistingDataSyncWrap", "maExpireAtWrap"]) {
+    assert.match(view, new RegExp(`id="${id}" class="createMaField createMaField--wide"`), id);
+  }
+  assert.doesNotMatch(
+    view,
+    /editDataSyncWrap\.style\.display = showDataSync \? "block"/,
+    "edit labels keep their flex column (block put the label beside the select)"
   );
   assert.match(view, /id="maExistingDataSyncWrap"[^>]*>\s*Link Existing Data Sync/);
   assert.match(view, /id="editExistingDataSyncWrap"[^>]*>Link Existing Data Sync/);

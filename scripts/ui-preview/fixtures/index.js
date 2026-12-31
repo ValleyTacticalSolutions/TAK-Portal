@@ -244,6 +244,7 @@ function api(req) {
   if (p === "/api/integrations") return { integrations: [] };
   if (p === "/api/tak/metrics") return { ok: true, connected: 18, cpu: 22, memory: 41 };
   if (p === "/api/tak/subscriptions") return { subscriptions: [] };
+  if (p === "/api/mutual-aid/data-sync/options") return { available: true, missions: ["County Ops", "HOG Search Area", "MA - County Fair"] };
   if (p === "/dashboard/mutual-aid-banners") return { activeIncidents: 1, activeEvents: 2, incidentUsers: 14, eventUsers: 22 };
   return undefined;
 }
