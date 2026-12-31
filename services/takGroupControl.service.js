@@ -672,6 +672,7 @@ async function sendClientPreferenceConfig(clientId, authUser, { callsign, teamLa
 }
 
 module.exports = {
+  resolveSubscriptionForControl,
   fetchGroupsForUser,
   getClientGroupControlState,
   setClientGroupActive,

@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ## Version History
 
 ### v2.1.17 - IN PROGRESS
+🔒 `Security` - Agency admins can only see live markers of their own agencies<br>
 
 ### v2.1.16 - 12/30/26
 ✨ `Enhancement` - Update password requirement text<br>
