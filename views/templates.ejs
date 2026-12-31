@@ -321,7 +321,7 @@ function renderTemplates(list){
       <td class="tplActionsCell cardActionsCell">
         <div class="actionsCell cardActionsRow">
           <button class="btn btn-edit" type="button" onclick="editTemplate(${idx})">Edit</button>
-          <button class="btn btn-duplicate" type="button" onclick="duplicateTemplate(${idx})">Duplicate</button>
+          <button class="btn btn-clone" type="button" onclick="cloneTemplate(${idx})">Clone</button>
           <button class="btn danger" type="button" onclick="deleteTemplate(${idx})">Delete</button>
         </div>
       </td>
@@ -887,7 +887,7 @@ window.editTemplate = (idx) => {
   openEditModal();
 };
 
-window.duplicateTemplate = async (idx) => {
+window.cloneTemplate = async (idx) => {
   const t = findTemplateByIndex(idx);
   if (!t) return;
 
@@ -1399,16 +1399,6 @@ th.sortable:hover{
   white-space: nowrap;
   word-break: normal;
   overflow-wrap: normal;
-}
-
-.btn-duplicate {
-  background: #7c3aed;
-  border-color: #7c3aed;
-  color: #fff;
-}
-
-.btn-duplicate:hover {
-  filter: brightness(0.95);
 }
 
 #editTemplateOverlay {
