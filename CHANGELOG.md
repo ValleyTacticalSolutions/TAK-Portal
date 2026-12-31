@@ -13,11 +13,6 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.17 - IN PROGRESS
 🎉 `New Feature` - Mutual aid can create or link a Data Sync<br>
-✨ `Enhancement` - Mutual aid: say "Data Sync" in the Data Sync dropdown options<br>
-✨ `Enhancement` - Footer: 2027 and Valley Tactical Solutions, LLC<br>
-✨ `Enhancement` - Templates: rename Duplicate to Clone with the Groups copy icon<br>
-✨ `Enhancement` - Templates: Clear button on the create card after Clone<br>
-✨ `Enhancement` - Mutual aid: QR / Packet button matches Users Enroll QR colours<br>
 ✨ `Enhancement` - Enroll QR sets callsign, team and role in one scan (TAK Aware) (#342)<br>
 ✨ `Enhancement` - Groups and channels now read "Group / Channel" across the portal<br>
 🐛 `Bug Fix` - Fix CodeQL alerts in mutual aid Data Sync<br>
