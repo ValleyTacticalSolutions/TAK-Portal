@@ -205,6 +205,68 @@ async function rejects(p, status) {
     groupsSvc.deleteGroupWithCleanup = origDeleteGroup;
   }
 
+  // ---- "Use Existing Group": other MA groups allowed, within admin scope
+  const accessSvc = require("../services/access.service");
+  const origAccess = accessSvc.getAgencyAccess;
+  const origManaged = accessSvc.getUserManagedAgencySuffixes;
+  const origModify = accessSvc.canUserModifyGroup;
+  const scopeLoad = store.load;
+  store.load = () => [
+    { id: "a", type: "INCIDENT", groupId: "gA", groupName: "MA - Alpha", groupMode: "new", groupWasCreated: true,
+      createdBy: { role: "agency_admin", agencySuffixes: ["hog"] } },
+    { id: "b", type: "INCIDENT", groupId: "gB", groupName: "MA - Bravo", groupMode: "new", groupWasCreated: true,
+      createdBy: { role: "agency_admin", agencySuffixes: ["mom"] } },
+  ];
+  const agencyAdmin = { username: "hogadmin", isGlobalAdmin: false };
+  accessSvc.getAgencyAccess = (u) => ({ isGlobalAdmin: !!u?.isGlobalAdmin });
+  accessSvc.getUserManagedAgencySuffixes = () => ["hog"];
+  accessSvc.canUserModifyGroup = (_u, g) => g.name === "HOG - Main";
+  try {
+    const useGroup = maSvc._assertCanUseExistingGroup;
+    useGroup(agencyAdmin, { pk: "gA", name: "MA - Alpha" }); // own agency's MA group
+    useGroup(agencyAdmin, { pk: "gX", name: "HOG - Main" }); // regular in-scope group
+    useGroup({ isGlobalAdmin: true }, { pk: "gB", name: "MA - Bravo" }); // global admin: any
+    assert.throws(() => useGroup(agencyAdmin, { pk: "gB", name: "MA - Bravo" }), (e) => e.status === 403,
+      "another agency's MA group is out of scope");
+    assert.throws(() => useGroup(agencyAdmin, { pk: "gY", name: "MOM - Main" }), (e) => e.status === 403);
+  } finally {
+    store.load = scopeLoad;
+    accessSvc.getAgencyAccess = origAccess;
+    accessSvc.getUserManagedAgencySuffixes = origManaged;
+    accessSvc.canUserModifyGroup = origModify;
+  }
+
+  // Deleting an MA deployment also cleans up the data sync of a deployment
+  // that reused its group (it is removed with the group).
+  {
+    const l = store.load, sv = store.save, du = usersSvc.deleteUser, dg = groupsSvc.deleteGroupWithCleanup;
+    const gm = dataSyncSvc.getMission;
+    let r = [
+      { ...maItem, dataSyncName: null, dataSyncCreated: false, dataSyncGroupName: null },
+      { id: "reuser", type: "EVENT", title: "Reuse", groupId: "g1", groupName: "MA - Search", groupMode: "existing",
+        groupWasCreated: false, username: "ma-reuse", userId: "2", createdAt: "2026-01-02T00:00:00Z",
+        dataSyncName: "MA - Reuse", dataSyncCreated: true, dataSyncGroupName: "MA - Search" },
+    ];
+    store.load = () => r;
+    store.save = (n) => { r = n; };
+    usersSvc.deleteUser = async () => {};
+    groupsSvc.deleteGroupWithCleanup = async () => {};
+    dataSyncSvc.getMission = async (name) => {
+      const m = missions[name.toLowerCase()];
+      if (!m) throw notFound();
+      return { data: m };
+    };
+    resetTak({ "ma - reuse": { name: "MA - Reuse", groups: [{ name: "MA - Search" }] } });
+    try {
+      await maSvc.remove({ id: "ma1" });
+      assert.deepStrictEqual(calls, [["archive", "MA - Reuse"]]);
+      assert.deepStrictEqual(r, []);
+    } finally {
+      store.load = l; store.save = sv; usersSvc.deleteUser = du; groupsSvc.deleteGroupWithCleanup = dg;
+      dataSyncSvc.getMission = gm;
+    }
+  }
+
   // ---- view + route wiring
   const view = fs.readFileSync(path.join(__dirname, "..", "views", "mutual-aid.ejs"), "utf8");
   const dsIdx = view.indexOf('id="maDataSyncMode"');
@@ -259,6 +321,7 @@ async function rejects(p, status) {
     /id="maDataSyncMode">\s*<option value="none" selected>None<\/option>\s*<option value="new">Create New<\/option>\s*<option value="existing">Use Existing<\/option>/
   );
   assert.match(view, /id="maExistingDataSync"/);
+  assert.match(view, /<optgroup label="Mutual Aid Groups">/, "MA groups offered under Use Existing Group");
   // The Create New option carries the name, not a line under the form.
   assert.match(view, /`Create New: \$\{maDataSyncNameForTitle\(t\)\}`/);
   assert.match(view, /maDataSyncMode\?\.querySelector\('option\[value="new"\]'\)/);
@@ -272,8 +335,6 @@ async function rejects(p, status) {
   assert.match(phone, /body \.listCardTable\.maListTable \.cardActionsRow \{\s*display: grid;\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);\s*grid-auto-flow: row dense;/);
   assert.match(phone, /\.cardActionsRow \.btn \{\s*width: 100% !important;\s*min-height: 44px;/);
   assert.match(phone, /\.cardActionsRow \.btn\.maAddUser,[\s\S]*?grid-column: 1 \/ -1;/);
-  // One-time user titles line up with their deployment's (no indent or edge bar).
-  assert.doesNotMatch(view, /\.ma-unit-child \.maTitleCell \{/, "no sub-user title indent");
   // Status is a legend chip, never a tinted row (DESIGN.md).
   assert.doesNotMatch(view, /ma-status-(active|inactive)/, "no status row tint");
   assert.match(view, /<span class="maStatusChip\$\{it\.certStatus === "active" \? " is-active" : ""\}">/);

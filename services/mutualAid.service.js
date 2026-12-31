@@ -1019,22 +1019,29 @@ function parseExpireAt(value) {
   return d.toISOString();
 }
 
-function assertNotMutualAidChannelGroup(group, { allowMutualAidGroup = false } = {}) {
-  if (allowMutualAidGroup || !group) return;
-  const gid = String(group.pk || "").trim();
-  // Only block groups created by the MA workflow. A normal existing group may
-  // be reused by more than one standalone mutual aid deployment.
-  if (gid && store.getCreatedGroupIdSet().has(gid)) {
-    throw new Error(
-      "Mutual aid channels cannot be selected as an existing group. Use Create Additional One Time User(s) on an existing deployment instead."
-    );
-  }
-  const raw = String(group.name || "").trim().toLowerCase();
+/** A group the MA workflow created (or an "MA - ..." channel group). */
+function isMutualAidChannelGroup(group) {
+  const gid = String(group?.pk || "").trim();
+  if (gid && store.getCreatedGroupIdSet().has(gid)) return true;
+  const raw = String(group?.name || "").trim().toLowerCase();
   const withoutTak = raw.startsWith("tak_") ? raw.slice(4) : raw;
-  if (withoutTak.startsWith("ma -") || withoutTak.startsWith("ma-")) {
-    throw new Error(
-      "Mutual aid channels cannot be selected as an existing group. Use Create Additional One Time User(s) on an existing deployment instead."
-    );
+  return withoutTak.startsWith("ma -") || withoutTak.startsWith("ma-");
+}
+
+/**
+ * "Use Existing Group" scope: an MA channel group needs a deployment on it the
+ * admin can manage (owner agency or delegated); any other group needs agency
+ * group scope. Global admins may use any group.
+ */
+function assertCanUseExistingGroup(authUser, group) {
+  if (!authUser || accessSvc.getAgencyAccess(authUser).isGlobalAdmin) return;
+  const allowed = isMutualAidChannelGroup(group)
+    ? userCanModifyMutualAidGroup(authUser, group.pk)
+    : accessSvc.canUserModifyGroup(authUser, group);
+  if (!allowed) {
+    const err = new Error("You do not have permission to use that group for mutual aid.");
+    err.status = 403;
+    throw err;
   }
 }
 
@@ -1101,18 +1108,8 @@ async function create({
     if (!gid) throw new Error("Existing group is required when using an existing group");
     group = await groupsSvc.getGroupById(gid);
     if (!group || !group.pk) throw new Error("Group not found");
-    assertNotMutualAidChannelGroup(group, { allowMutualAidGroup });
-    // Agency admins may only attach to groups in their scope (not MA channel groups via this path).
-    if (!allowMutualAidGroup && authUser) {
-      const access = accessSvc.getAgencyAccess(authUser);
-      if (!access.isGlobalAdmin && !accessSvc.canUserModifyGroup(authUser, group)) {
-        const err = new Error(
-          "You do not have permission to use that group for mutual aid."
-        );
-        err.status = 403;
-        throw err;
-      }
-    }
+    // Other deployments' MA groups may be reused too, within the admin's scope.
+    if (!allowMutualAidGroup) assertCanUseExistingGroup(authUser, group);
   } else {
     // 1) Create group (hidden from normal portal lists via tak_portal_hidden)
     const { markHiddenAttributes } = require("./portalHidden.util");
@@ -1562,18 +1559,23 @@ async function remove({ id }) {
   // Data Sync: drop the MA channel, archive the mission if nothing else is left.
   // A reused group is shared, so its mission stays as is. Never block the delete
   // (expiry must still remove the users when TAK is down).
+  // Every removed deployment's link is cleaned up: one that reused this
+  // deployment's MA group goes too when the group is deleted with it.
   let dataSyncResult = "none";
-  if (item.dataSyncName) {
+  for (const entry of cascade) {
+    if (!entry.dataSyncName) continue;
+    let result;
     try {
-      dataSyncResult = await maDataSync.unlink(item, { ownsGroup: deleteSharedGroup });
+      result = await maDataSync.unlink(entry, { ownsGroup: deleteSharedGroup });
     } catch (e) {
-      dataSyncResult = "failed";
+      result = "failed";
       console.error(
         "[MUTUAL AID] data sync cleanup failed for %s:",
-        JSON.stringify(String(item.dataSyncName)),
+        JSON.stringify(String(entry.dataSyncName)),
         e?.message || e
       );
     }
+    if (String(entry.id) === String(item.id)) dataSyncResult = result;
   }
 
   // Delete linked deployment users first, then remove shared group once.
@@ -1777,6 +1779,7 @@ function startCertStatusScheduler() {
 
 module.exports = {
   _handleExpirationFire: handleExpirationFire,
+  _assertCanUseExistingGroup: assertCanUseExistingGroup,
   _expirationTimers: expirationTimers,
   initExpirationScheduler,
   startCertStatusScheduler,

@@ -13,7 +13,6 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ### v2.1.17 - IN PROGRESS
 🎉 `New Feature` - Mutual aid can create or link a Data Sync<br>
-✨ `Enhancement` - Mutual aid: one-time user titles line up with their deployment<br>
 🐛 `Bug Fix` - Fix CodeQL alerts in mutual aid Data Sync<br>
 🔒 `Security` - Agency admins can only see live markers of their own agencies<br>
 🔒 `Security` - CSV import now respects agency scope for non-admins<br>

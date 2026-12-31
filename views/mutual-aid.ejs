@@ -165,6 +165,9 @@
   .ma-unit-child td {
     border-top: 1px dashed rgba(255, 255, 255, 0.08);
   }
+  .ma-unit-child .maTitleCell {
+    padding-left: 28px;
+  }
   .ma-unit-child-last td {
     border-bottom: 2px solid var(--line);
   }
@@ -612,6 +615,10 @@
   }
   .ma-unit-child {
     margin-left: 0;
+  }
+  .ma-unit-child .maTitleCell {
+    padding-left: 20px;
+    border-left: 3px solid var(--line);
   }
   .ma-unit-child td {
     border-top: none;
@@ -2209,20 +2216,14 @@ maType.onchange = updateCreateExpireUi;
 maExpireEnabled.onchange = updateCreateExpireUi;
 updateCreateExpireUi();
 
-// Groups created by the MA workflow — excluded from "Use Existing Group" picker.
-// Normal existing groups stay selectable even if another mutual aid already uses them.
+// "Use Existing Group" picker: regular groups from /api/groups (agency-scoped;
+// it hides MA groups), plus the MA groups of deployments this admin can see
+// (the list API is already scoped). The server re-checks both scopes.
 let mutualAidExcludedGroupIds = new Set();
 
 function refreshMutualAidExcludedGroupIds() {
   mutualAidExcludedGroupIds = new Set(
-    (allItems || [])
-      .filter((it) => {
-        if (it?.groupWasCreated === true) return true;
-        if (isSubMutualAidType(it?.type)) return false;
-        return String(it?.groupMode || "new").toLowerCase() !== "existing";
-      })
-      .map((it) => String(it?.groupId || "").trim())
-      .filter(Boolean)
+    mutualAidGroupsForExistingSelect().map((g) => g.pk)
   );
 }
 
@@ -2230,6 +2231,19 @@ function isMutualAidGroupName(name) {
   const raw = String(name || "").trim().toLowerCase();
   const withoutTak = raw.startsWith("tak_") ? raw.slice(4) : raw;
   return withoutTak.startsWith("ma -") || withoutTak.startsWith("ma-");
+}
+
+function mutualAidGroupsForExistingSelect() {
+  const byId = new Map();
+  for (const it of allItems || []) {
+    if (isSubMutualAidType(it?.type)) continue;
+    const created =
+      it?.groupWasCreated === true || String(it?.groupMode || "new").toLowerCase() !== "existing";
+    const id = String(it?.groupId || "").trim();
+    if (!created || !id || byId.has(id)) continue;
+    byId.set(id, { pk: id, name: String(it?.groupName || "") });
+  }
+  return [...byId.values()];
 }
 
 function groupsForExistingSelect() {
@@ -2244,18 +2258,18 @@ function groupsForExistingSelect() {
 function renderExistingGroupSelect() {
   if (!maExistingGroup) return;
   const current = String(maExistingGroup.value || "");
-  const items = groupsForExistingSelect()
-    .slice()
-    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+  const byName = (a, b) => displayGroupName(a.name).localeCompare(displayGroupName(b.name));
+  const optionFor = (g) => `<option value="${esc(String(g.pk))}">${esc(displayGroupName(String(g.name || "")))}</option>`;
+  const regular = groupsForExistingSelect().slice().sort(byName);
+  const maGroups = mutualAidGroupsForExistingSelect().sort(byName);
 
-  const opts = [`<option value="">-- Select A Group --</option>`].concat(
-    items.map((g) => {
-      const id = String(g.pk);
-      const rawName = String(g.name || "");
-      const label = displayGroupName(rawName);
-      return `<option value="${esc(id)}">${esc(label)}</option>`;
-    })
-  );
+  const opts = [`<option value="">-- Select A Group --</option>`];
+  if (maGroups.length) {
+    opts.push(`<optgroup label="Groups">${regular.map(optionFor).join("")}</optgroup>`);
+    opts.push(`<optgroup label="Mutual Aid Groups">${maGroups.map(optionFor).join("")}</optgroup>`);
+  } else {
+    opts.push(...regular.map(optionFor));
+  }
 
   maExistingGroup.innerHTML = opts.join("");
   if (current) maExistingGroup.value = current;
