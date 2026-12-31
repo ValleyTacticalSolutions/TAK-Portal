@@ -270,8 +270,22 @@ router.get("/clients/:clientId/live-marker", async (req, res) => {
   try {
     cotStream.ensureBridgeStarted();
     const clientId = String(req.params.clientId || "").trim();
-    const callsign = String(req.query.callsign || "").trim();
-    const username = String(req.query.username || "").trim();
+    let callsign = String(req.query.callsign || "").trim();
+    let username = String(req.query.username || "").trim();
+    const notFound = { found: false, marker: null, feature: null, iconManifest: [] };
+    // Agency-only admins: the client must be in their agencies. Ignore free-text
+    // callsign/username and match only on the verified subscription's identity.
+    if (user.isAgencyAdmin && !user.isGlobalAdmin) {
+      if (!clientId) return res.json(notFound);
+      try {
+        const ctx = await takGroupControl.resolveSubscriptionForControl(clientId, user);
+        callsign = ctx.callsign;
+        username = ctx.username;
+      } catch (err) {
+        if (err && (err.status === 403 || err.status === 404)) return res.json(notFound);
+        throw err;
+      }
+    }
     if (!callsign && !username && !clientId) {
       return res.status(400).json({
         error: "Missing callsign, username, or client id",
