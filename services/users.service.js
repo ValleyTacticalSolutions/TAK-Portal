@@ -545,7 +545,7 @@ function getPreferenceDataForUser(user) {
 
   let agencyColorEffective = agencyColor;
   try {
-    const createdTemplateName = String(attrs.created_template || "").trim();
+    const createdTemplateName = String(attrs.current_template || attrs.created_template || "").trim();
     if (createdTemplateName && createdTemplateName !== "Manual Group Selection") {
       const tplAgencySuffix = String(attrs.agency || agencySuffix || "")
         .trim()
@@ -740,7 +740,7 @@ async function buildUserAccountWelcomeEmailVars(user, groupsOverride) {
   // (when present). Otherwise fall back to the agency color behavior above.
   let agencyColorEffective = agencyColor;
   try {
-    const createdTemplateName = String(attrs.created_template || "").trim();
+    const createdTemplateName = String(attrs.current_template || attrs.created_template || "").trim();
 
     // "Manual Group Selection" is the non-template option in the UI.
     if (createdTemplateName && createdTemplateName !== "Manual Group Selection") {

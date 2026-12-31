@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🎉 `New Feature` - Mutual aid can create or link a Data Sync<br>
 ✨ `Enhancement` - Mutual aid: QR / Packet button matches Users Enroll QR colours<br>
 🐛 `Bug Fix` - Fix CodeQL alerts in mutual aid Data Sync<br>
+🐛 `Bug Fix` - Preferences QR team color uses current template (#352)<br>
 🔒 `Security` - Agency admins can only see live markers of their own agencies<br>
 🔒 `Security` - CSV import now respects agency scope for non-admins<br>
 

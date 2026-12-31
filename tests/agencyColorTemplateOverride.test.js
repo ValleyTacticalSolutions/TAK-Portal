@@ -70,6 +70,14 @@ const savedLoad = templatesStore.load;
     );
     assert.strictEqual(drifted.agency_color, "Blue");
 
+    // Preferences QR team colour follows the CURRENT template, not the one the user was created from.
+    const prefUser = (cur, created) => ({
+      username: "u1", name: "Jo Doe",
+      attributes: { agency: "pd", current_template: cur, created_template: created },
+    });
+    assert.strictEqual(usersSvc.getPreferenceDataForUser(prefUser("Team Lead", "Responder")).teamLabel, "Red", "current template override wins");
+    assert.strictEqual(usersSvc.getPreferenceDataForUser(prefUser("Responder", "Team Lead")).teamLabel, "Blue", "created template override no longer leaks");
+
     // Template save/delete re-run the colour sync; setUserGroups and the
     // reconcile path use the effective colour.
     const tr = src("routes/templates.routes.js");
