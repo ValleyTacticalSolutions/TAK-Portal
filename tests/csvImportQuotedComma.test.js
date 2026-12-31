@@ -27,3 +27,19 @@ const { importUsersFromCsvBuffer } = require("../services/users.service");
   await assert.rejects(() => importUsersFromCsvBuffer(Buffer.from(csv)), /too many rows/);
   console.log("ok csvImportRowCap");
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// Scope check: an empty allowed-agency list (non-global admin managing no agency) rejects every row (ops #303).
+(async () => {
+  const agenciesStore = require("../services/agencies.service");
+  const orig = agenciesStore.load;
+  agenciesStore.load = () => [{ suffix: "hog", groupPrefix: "HOG", name: "Hogwarts" }];
+  try {
+    const csv = "badge,agency,firstname,lastname,password,template\n1001,hog,Al,Smith,,Responder\n";
+    const res = await importUsersFromCsvBuffer(Buffer.from(csv), { allowedAgencySuffixes: [] });
+    const msgs = ((res.failed || [])[0] || {}).messages || [];
+    assert.ok(msgs.includes('You do not have access to agency "hog"'), "empty scope must reject: " + JSON.stringify(res));
+  } finally {
+    agenciesStore.load = orig;
+  }
+  console.log("ok csvImportEmptyScope");
+})().catch((e) => { console.error(e); process.exit(1); });
