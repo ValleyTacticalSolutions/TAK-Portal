@@ -259,8 +259,20 @@ async function rejects(p, status) {
     /id="maDataSyncMode">\s*<option value="none" selected>None<\/option>\s*<option value="new">Create New<\/option>\s*<option value="existing">Use Existing<\/option>/
   );
   assert.match(view, /id="maExistingDataSync"/);
+  // The Create New option carries the name, not a line under the form.
+  assert.match(view, /`Create New: \$\{maDataSyncNameForTitle\(t\)\}`/);
+  assert.match(view, /maDataSyncMode\?\.querySelector\('option\[value="new"\]'\)/);
+  assert.doesNotMatch(view, /id="maDataSyncSavedAs"/);
   assert.match(view, /id="editDataSyncMode"/, "edit modal can change the data sync");
   assert.match(view, /\/api\/mutual-aid\/data-sync\/options/);
+
+  // Phone cards: actions wrap into a two-column strip of real tap targets
+  // (the shared phone card's one-row strip overflowed five buttons).
+  const phone = view.slice(view.indexOf("Phones: the shared phone card"));
+  assert.match(phone, /body \.listCardTable\.maListTable \.cardActionsRow \{\s*display: grid;\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);\s*grid-auto-flow: row dense;/);
+  assert.match(phone, /\.cardActionsRow \.btn \{\s*width: 100% !important;\s*min-height: 44px;/);
+  assert.match(phone, /\.cardActionsRow \.btn\.maAddUser,[\s\S]*?grid-column: 1 \/ -1;/);
+  assert.match(phone, /tbody tr\.ma-status-active \{\s*background:/, "tint fills the whole card");
 
   const routes = fs.readFileSync(path.join(__dirname, "..", "routes", "mutualAid.routes.js"), "utf8");
   assert.match(routes, /permsSvc\.can\(eff, "page\.data_sync"\)/, "gated on the Data Sync permission");

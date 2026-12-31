@@ -67,8 +67,6 @@
         </label>
       </div>
 
-      <div id="maDataSyncSavedAs" class="muted createMaHint" style="display:none;"></div>
-
       <div class="row createMaActions">
         <div id="maCreateMsg" class="msg"></div>
         <button class="btn success" id="maCreateBtn" type="button">Create New Mutual Aid</button>
@@ -649,6 +647,49 @@
 @media (max-width: 400px) {
   .listCardTable .cardActionsRow {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Phones: the shared phone card (styles.css) puts actions on one row that
+   cannot wrap, which overflows Mutual Aid's five buttons. Use a two-column
+   strip of full tap targets instead: the long "Create Additional One Time
+   User(s)" takes its own row, Delete back-fills the slot beside QR / Packet,
+   and a lone last button spans the row. The status tint fills the whole card
+   so the shared card padding and column gap don't show as dark strips. */
+@media (max-width: 640px) {
+  body .listCardTable.maListTable .cardActionsRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    gap: 8px;
+  }
+  body .listCardTable.maListTable .cardActionsRow .btn {
+    width: 100% !important;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 14px;
+    justify-content: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+  }
+  body .listCardTable.maListTable .cardActionsRow .btn.maAddUser,
+  body .listCardTable.maListTable .cardActionsRow:not(:has(.maAddUser)) > .btn:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  body .listCardTable.maListTable .cardActionsCell {
+    padding-top: 10px;
+    padding-bottom: 8px;
+  }
+  body .listCardTable.maListTable tbody tr.ma-status-inactive {
+    background: rgba(120, 124, 130, 0.38);
+  }
+  body .listCardTable.maListTable tbody tr.ma-status-active {
+    background: rgba(34, 160, 70, 0.38);
+  }
+  body .listCardTable.maListTable tbody tr.ma-status-inactive td,
+  body .listCardTable.maListTable tbody tr.ma-status-active td {
+    background: transparent;
   }
 }
 
@@ -2047,7 +2088,6 @@ const maExistingGroup = document.getElementById("maExistingGroup");
 
 const maDataSyncWrap = document.getElementById("maDataSyncWrap");
 const maDataSyncMode = document.getElementById("maDataSyncMode");
-const maDataSyncSavedAs = document.getElementById("maDataSyncSavedAs");
 const maExistingDataSyncWrap = document.getElementById("maExistingDataSyncWrap");
 const maExistingDataSync = document.getElementById("maExistingDataSync");
 
@@ -2289,14 +2329,17 @@ async function loadDataSyncOptions() {
   updateCreateDataSyncUi();
 }
 
+// The "Create New" option carries the name it will be saved as.
+function createNewDataSyncLabel(title) {
+  const t = String(title || "").trim();
+  return t ? `Create New: ${maDataSyncNameForTitle(t)}` : "Create New";
+}
+
 function updateCreateDataSyncUi() {
   const mode = maDataSyncOptions.available ? String(maDataSyncMode?.value || "none") : "none";
   if (maExistingDataSyncWrap) maExistingDataSyncWrap.style.display = mode === "existing" ? "flex" : "none";
-  if (maDataSyncSavedAs) {
-    const title = String(maTitle?.value || "").trim();
-    maDataSyncSavedAs.style.display = mode === "new" && title ? "" : "none";
-    maDataSyncSavedAs.textContent = `Data Sync will be saved as: ${maDataSyncNameForTitle(title)}`;
-  }
+  const newOpt = maDataSyncMode?.querySelector('option[value="new"]');
+  if (newOpt) newOpt.textContent = createNewDataSyncLabel(maTitle?.value);
 }
 
 if (maDataSyncMode) maDataSyncMode.onchange = updateCreateDataSyncUi;
@@ -3516,13 +3559,16 @@ function editDataSyncModeFor(item) {
 function updateEditDataSyncUi() {
   const mode = String(editDataSyncMode?.value || "none");
   if (editExistingDataSyncWrap) editExistingDataSyncWrap.style.display = mode === "existing" ? "" : "none";
-  if (!editDataSyncHint) return;
   const linked = String(activeItem?.dataSyncName || "");
-  const keepsCreated = mode === "new" && activeItem?.dataSyncCreated === true;
-  let hint = "";
-  if (keepsCreated) hint = `Linked: ${linked}`;
-  else if (mode === "new") hint = `Saved as: ${maDataSyncNameForTitle(editName?.value || "")}`;
-  else if (mode === "none" && linked) hint = `Unlinks ${linked} on save.`;
+  // A data sync this deployment created shows its name; otherwise the name it would get.
+  const newOpt = editDataSyncMode?.querySelector('option[value="new"]');
+  if (newOpt) {
+    newOpt.textContent = activeItem?.dataSyncCreated === true && linked
+      ? `Created: ${linked}`
+      : createNewDataSyncLabel(editName?.value);
+  }
+  if (!editDataSyncHint) return;
+  const hint = mode === "none" && linked ? `Unlinks ${linked} on save.` : "";
   editDataSyncHint.textContent = hint;
   editDataSyncHint.style.display = hint ? "" : "none";
 }

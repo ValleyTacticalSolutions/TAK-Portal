@@ -244,6 +244,11 @@ function api(req) {
   if (p === "/api/integrations") return { integrations: [] };
   if (p === "/api/tak/metrics") return { ok: true, connected: 18, cpu: 22, memory: 41 };
   if (p === "/api/tak/subscriptions") return { subscriptions: [] };
+  if (p === "/api/mutual-aid") return [
+    { id: "ma1", type: "INCIDENT", title: "Test", groupId: "g1", groupName: "MA - Test", groupMode: "new", groupWasCreated: true, username: "ma-test", createdAt: "2026-12-30T10:00:00Z", createdBy: { role: "global_admin", username: "jdavis" }, isGroupMaster: true, canEdit: true, certStatusKnown: true, certStatus: "inactive", certStatusLabel: "Inactive", dataSyncName: "MA - Test", dataSyncCreated: true },
+    { id: "ma2", type: "SUB-INCIDENT", title: "Engine 12", groupId: "g1", groupName: "MA - Test", groupMode: "existing", username: "ma-test-engine-12", createdAt: "2026-12-30T11:00:00Z", groupMasterId: "ma1", canEdit: true },
+    { id: "ma3", type: "EVENT", title: "County Fair Search and Rescue Operations", groupId: "g2", groupName: "MA - County Fair Search and Rescue Operations", groupMode: "new", groupWasCreated: true, username: "ma-countyfair", createdAt: "2026-12-29T10:00:00Z", createdBy: { role: "global_admin", username: "jdavis" }, isGroupMaster: true, canEdit: true, certStatusKnown: true, activeUserCount: 3, certStatus: "active", certStatusLabel: "Active (3)", expireEnabled: true, expireAt: "2027-01-05T18:00:00Z" },
+  ];
   if (p === "/api/mutual-aid/data-sync/options") return { available: true, missions: ["County Ops", "HOG Search Area", "MA - County Fair"] };
   if (p === "/dashboard/mutual-aid-banners") return { activeIncidents: 1, activeEvents: 2, incidentUsers: 14, eventUsers: 22 };
   return undefined;
