@@ -21,10 +21,10 @@ takSvc.isTakConfigured = () => true;
 channelPatchDataSync.ensureLockedGroupsInMissionBody = (_n, body) => body;
 dataSyncAccess.detachMissionFromGeofences = () => {};
 
-let missions = Object.create(null);
+let missions = new Map();
 let calls = [];
 function resetTak(initial) {
-  missions = Object.assign(Object.create(null), JSON.parse(JSON.stringify(initial || {})));
+  missions = new Map(Object.entries(JSON.parse(JSON.stringify(initial || {}))));
   calls = [];
 }
 function notFound() {
@@ -33,21 +33,21 @@ function notFound() {
   return e;
 }
 dataSyncSvc.getMission = async (name) => {
-  const m = missions[name.toLowerCase()];
+  const m = missions.get(name.toLowerCase());
   if (!m) throw notFound();
   return { data: m };
 };
 dataSyncSvc.putMission = async (name, body) => {
   calls.push(["put", name, body]);
-  missions[name.toLowerCase()] = { name, groups: body.groups.map((g) => ({ name: g })) };
+  missions.set(name.toLowerCase(), { name, groups: body.groups.map((g) => ({ name: g })) });
 };
 dataSyncSvc.changeMission = async (name, body) => {
   calls.push(["change", name, body.groups]);
-  missions[name.toLowerCase()].groups = body.groups.map((g) => ({ name: g }));
+  missions.get(name.toLowerCase()).groups = body.groups.map((g) => ({ name: g }));
 };
 dataSyncSvc.deleteMission = async (name) => {
   calls.push(["archive", name]);
-  delete missions[name.toLowerCase()];
+  missions.delete(name.toLowerCase());
 };
 
 async function rejects(p, status) {
@@ -252,7 +252,7 @@ async function rejects(p, status) {
     usersSvc.deleteUser = async () => {};
     groupsSvc.deleteGroupWithCleanup = async () => {};
     dataSyncSvc.getMission = async (name) => {
-      const m = missions[name.toLowerCase()];
+      const m = missions.get(name.toLowerCase());
       if (!m) throw notFound();
       return { data: m };
     };
