@@ -234,6 +234,18 @@ const user = (template, groups, extra = {}) => {
   const groupsPage = src("views/groups.ejs");
   assert.ok(groupsPage.indexOf("/template-nudge.js") < groupsPage.indexOf("showTemplateNudges"));
   assert.ok(groupsPage.includes('id="templateNudges"'));
+  const nudgeWindow = {};
+  new Function("window", src("public/template-nudge.js"))(nudgeWindow);
+  const say = (action, n) =>
+    nudgeWindow.TemplateNudge.message({ action, users: n, template: "Engine", agencyName: "City Fire", group: "tak_C" });
+  assert.strictEqual(
+    say("add", 1),
+    '1 user on the "Engine" template (City Fire) now has "C", but the template doesn\'t include it. ' +
+      "They may lose it the next time the template's groups / channels are edited. Add it to the template too?"
+  );
+  assert.match(say("add", 2), /^2 users .* now have "C"/);
+  assert.match(say("remove", 1), /no longer has "C", but the template still includes it\. They may get it back .* Remove it from the template too\?$/);
+  assert.match(say("remove", 2), /^2 users .* no longer have "C"/);
   const css = src("public/styles.css");
   const client = fs.readFileSync(path.join(__dirname, "..", "public", "template-review.js"), "utf8");
   // The confirm's two buttons share one row at equal width, phones included.

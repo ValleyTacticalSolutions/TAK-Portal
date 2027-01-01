@@ -71,6 +71,18 @@
     return el;
   }
 
+  /** The suggestion text. Only edits to the template's groups reset its users, hence "may". */
+  function message(n) {
+    const remove = n.action === "remove";
+    const verb = remove ? (n.users === 1 ? "no longer has" : "no longer have") : n.users === 1 ? "now has" : "now have";
+    return (
+      `${users(n.users)} on the "${n.template}" template (${n.agencyName}) ${verb} "${label(n.group)}", ` +
+      `but the template ${remove ? "still includes it" : "doesn't include it"}. ` +
+      `They may ${remove ? "get it back" : "lose it"} the next time the template's groups / channels are edited. ` +
+      `${remove ? "Remove it from" : "Add it to"} the template too?`
+    );
+  }
+
   /** Renders the nudges a mass assign / unassign returned into `box`. */
   function render(box, nudges, onDone) {
     if (!box) return;
@@ -78,14 +90,12 @@
       ...(nudges || []).map((n) =>
         row(
           n,
-          n.action === "remove"
-            ? `${users(n.users)} on template "${n.template}" (${n.agencyName}) no longer have this, but the template does. They get it back when the template is edited. Remove it from the template too?`
-            : `${users(n.users)} on template "${n.template}" (${n.agencyName}) now have this, but the template doesn't. They lose it when the template is edited. Add it to the template too?`,
+          message(n),
           onDone
         )
       )
     );
   }
 
-  global.TemplateNudge = { render, updateTemplate, label, users };
+  global.TemplateNudge = { render, message, updateTemplate, label, users };
 })(window);

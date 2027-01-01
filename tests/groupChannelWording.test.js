@@ -30,3 +30,12 @@ assert.match(read("views/partials/sidebar.ejs"), /Channel Patching/);
 assert.match(read("views/map.ejs"), /id="mapTabChannels">Channels</, "no room in the map tab strip");
 
 console.log("groupChannelWording: ok");
+
+// Members window (Groups and Mutual Aid), Bulk Update: Templates comes first and all five choices share one row on desktop.
+for (const view of ["views/groups.ejs", "views/mutual-aid.ejs"]) {
+  const page = read(view);
+  const block = /id="massSegmented">([\s\S]*?)<\/div>/.exec(page)[1];
+  const modes = [...block.matchAll(/data-mode="(\w+)"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(modes, ["template", "agency", "agencyType", "group", "users"], view);
+  assert.match(page, /@media \(min-width: 991px\) \{\s*#membersOverlay #massSegmented \{\s*flex-wrap: nowrap;/, view);
+}

@@ -344,8 +344,8 @@
           </div>
 
           <div class="segmented" id="massSegmented">
-            <button class="segBtn active" type="button" data-mode="agency">Agencies</button>
             <button class="segBtn" type="button" data-mode="template">Templates</button>
+            <button class="segBtn active" type="button" data-mode="agency">Agencies</button>
             <button class="segBtn" type="button" data-mode="agencyType">Agency Types</button>
             <button class="segBtn" type="button" data-mode="group">Existing Groups / Channels</button>
             <button class="segBtn" type="button" data-mode="users">Specific Users</button>
@@ -4196,6 +4196,22 @@ body .createBehaviorField .ma-multiselect-toggle {
 #membersOverlay #massSegmented {
   flex: 0 0 auto;
   flex-wrap: wrap;
+  gap: 6px;
+}
+
+#membersOverlay #massSegmented .segBtn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 6px;
+  padding-right: 6px;
+  font-size: 13px;
+}
+
+/* Desktop: all five stay on one row (labels wrap inside if the pane is narrow). */
+@media (min-width: 991px) {
+  #membersOverlay #massSegmented {
+    flex-wrap: nowrap;
+  }
 }
 
 #membersOverlay #massApplyBtn {
