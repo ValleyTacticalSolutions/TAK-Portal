@@ -104,6 +104,9 @@ const mapCss = fs.readFileSync(path.join(root, "public", "map.css"), "utf8");
 assert.doesNotMatch(header, /themeToggle|class="theme-toggle/, "no floating appearance button over portal pages");
 assert.match(sidebarView, /class="nav-bottom-row">\s*<a href="\/logout"[\s\S]*?id="themeToggle" class="appearance-btn"[\s\S]*?<\/div>/, "Theme button sits next to Log Out");
 assert.match(themeJs, /closest\("\.nav-bottom"\)/, "menu opens inside the sidebar footer");
+for (const role of ["Global Admin", "Multi-Agency Admin", "Agency Admin"]) {
+  assert.ok(sidebarView.includes(`<br>${role}`), `${role} sits on its own line under the name`);
+}
 assert.match(styles, /\.appearance-menu \{[^}]*position: absolute;[^}]*bottom: calc\(100%/, "menu opens upward from the footer");
 assert.doesNotMatch(mapCss, /theme-toggle|appearance-btn/, "map page does not hide the Theme button");
 assert.match(themeJs, /tak-portal-accent/, "accent saved per device");
