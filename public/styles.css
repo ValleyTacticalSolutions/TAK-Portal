@@ -6941,16 +6941,9 @@ body .templateReviewNotice:hover {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 0;
+    margin: 0 0 12px;
     font-size: 16px;
     overflow-wrap: anywhere;
-}
-
-#templateReviewOverlay .templateReviewCard h5 {
-    margin: 14px 0 8px;
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 600;
 }
 
 .templateReviewShape {
@@ -7021,6 +7014,7 @@ body .templateReviewNotice:hover {
 
 /* "96 users": click to show who. */
 #templateReviewOverlay .templateReviewWho {
+    text-align: left;
     font-size: inherit;
     line-height: inherit;
     padding: 0;

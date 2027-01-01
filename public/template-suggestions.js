@@ -134,7 +134,7 @@
     list.replaceChildren(
       ...(shown.length
         ? shown.map(suggestionNode)
-        : [el("p", "templateReviewEmpty", hidden ? "No new suggestions." : "No suggestions. A suggestion needs at least 3 users on Manual in one agency with the same groups / channels.")])
+        : [el("p", "templateReviewEmpty", hidden ? "No new suggestions." : "Good news... YOUR SERVER IS HEALTHY!  We have no suggestions. A suggestion needs at least 3 users on Manual in a single agency with the same groups / channels.")])
     );
     hint.hidden = !shown.length;
     showDismissed.hidden = !hidden;

@@ -240,10 +240,11 @@ const user = (template, groups, extra = {}) => {
   assert.match(css, /\.templateReviewWarnActions \{\s*display: grid;\s*grid-template-columns: 1fr 1fr;/);
   assert.match(src("views/users.ejs"), /id="templateReviewWarnFacts"[\s\S]*class="templateReviewWarnActions"/);
   assert.match(client, /agency \? `\$\{title\} \(\$\{agency\}\)` : title/, "another agency's channel names its owner in plain text");
-  assert.match(client, /\$\{n\} of \$\{capUsers\(section\.total\)\} \$\{n === 1 \? "Has" : "Have"\} It/);
-  assert.match(client, /\$\{n\} of \$\{capUsers\(section\.total\)\} Missing It/);
+  assert.match(client, /\$\{n\} of \$\{capUsers\(section\.total\)\} \$\{n === 1 \? "Has" : "Have"\} An Extra Group \/ Channel/);
+  assert.match(client, /\$\{n\} of \$\{capUsers\(section\.total\)\} \$\{n === 1 \? "Is" : "Are"\} Missing A Group \/ Channel/);
+  assert.match(client, /names,\s*el\("div", "templateReviewButtons"/, "names open above the buttons");
   // Every button names its group / channel and who changes, and carries an icon.
-  assert.match(client, /`Add \$\{shortName\(group\)\} To \$\{template\} Template`/);
+  assert.match(client, /`Add \$\{shortName\(group\)\} To \$\{templateTitle\(template\)\}`/);
   assert.match(client, /`Remove \$\{shortName\(group\)\} From \$\{capUsers\(users\.length\)\}`/);
   assert.match(client, /ICONS = \{ "btn-accent": "\+", caution: "⇄", danger: "−", create: "" \}/);
   assert.match(css.slice(css.indexOf("Template Review (Users)")), /max-width: 640px[\s\S]*templateReviewButtons \.btn \{[\s\S]*min-height: 44px/);

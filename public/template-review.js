@@ -82,10 +82,13 @@
     return box;
   }
 
+  /** "Engine Crew" -> "Engine Crew Template", without doubling a name that already ends in it. */
+  const templateTitle = (name) => (/\btemplate$/i.test(name) ? name : `${name} Template`);
+
   /** Button texts, used on the row and again in the warning. */
   const text = {
-    addToTemplate: (group, template) => `Add ${shortName(group)} To ${template} Template`,
-    removeFromTemplate: (group, template) => `Remove ${shortName(group)} From ${template} Template`,
+    addToTemplate: (group, template) => `Add ${shortName(group)} To ${templateTitle(template)}`,
+    removeFromTemplate: (group, template) => `Remove ${shortName(group)} From ${templateTitle(template)}`,
     addToUsers: (group, users) => `Add ${shortName(group)} To ${capUsers(users.length)}`,
     removeFromUsers: (group, users) => `Remove ${shortName(group)} From ${capUsers(users.length)}`,
     newTemplate: (users) => `New Template For ${capUsers(users.length)}`,
@@ -159,10 +162,10 @@
     );
   }
 
-  /** `state`: who it is about, e.g. "15 of 120 Users Missing It" (of everyone on the template). `agency`: the channel's owner, when it is another agency. */
+  /** `state`: who it is about, e.g. "15 of 120 Users Are Missing A Group / Channel" (of everyone on the template). `agency`: the channel's owner, when it is another agency. */
   function rowNode(title, users, state, showNames, buttons, { agency = "" } = {}) {
     const names = namesNode(users);
-    const who = el("button", "templateReviewWho", state || capUsers(users.length));
+    const who = el("button", "templateReviewWho", state);
     who.type = "button";
     who.title = "Show names";
     const show = (on) => {
@@ -180,8 +183,8 @@
         el("strong", "", agency ? `${title} (${agency})` : title),
         who
       ),
-      el("div", "templateReviewButtons", ...buttons),
-      names
+      names,
+      el("div", "templateReviewButtons", ...buttons)
     );
   }
 
@@ -196,13 +199,12 @@
     for (const section of review.sections) {
       const sectionHit = hit(`${section.template} ${section.agencyName}`);
       const userHit = (users) => users.some((u) => hit(fullName(u)));
-      const card = el("div", "templateReviewTemplate", el("h4", "", shape("template"), section.template));
-      const addRows = (heading, state, rows, buttonsFor) => {
+      const card = el("div", "templateReviewTemplate", el("h4", "", shape("template"), templateTitle(section.template)));
+      const addRows = (state, rows, buttonsFor) => {
         rowCount += rows.length;
         const shown = rows.filter((r) => sectionHit || hit(`${label(r.group)} ${channelOf(r.group).agency}`) || userHit(r.users));
         if (!shown.length) return;
         card.append(
-          el("h5", "", heading),
           ...shown.map((r) =>
             rowNode(
               shortName(r.group),
@@ -216,20 +218,20 @@
         );
       };
       if (section.kind === "unknown") {
-        addRows("This Template Was Deleted", () => "", [{ group: section.template, users: section.users }], (r) => [
+        addRows((n) => `${capUsers(n)} ${n === 1 ? "Is" : "Are"} On A Deleted Template`, [{ group: section.template, users: section.users }], (r) => [
           ...(section.common.groups.length
             ? [button(text.newTemplate(r.users), "create", () => newTemplate(section, r, "", ""))]
             : []),
           switchButton(r.users),
         ]);
       } else {
-        addRows("Extra Groups / Channels", (n) => `${n} of ${capUsers(section.total)} ${n === 1 ? "Has" : "Have"} It`, rowsOf(section, "extra"), (r) => [
+        addRows((n) => `${n} of ${capUsers(section.total)} ${n === 1 ? "Has" : "Have"} An Extra Group / Channel`, rowsOf(section, "extra"), (r) => [
           button(text.addToTemplate(r.group, section.template), "btn-accent", () => changeTemplate("add", section, r)),
           button(text.newTemplate(r.users), "create", () => newTemplate(section, r, r.group, "extra")),
           button(text.removeFromUsers(r.group, r.users), "danger", () => changeUsers("remove", section, r)),
           switchButton(r.users),
         ]);
-        addRows("Missing Groups / Channels", (n) => `${n} of ${capUsers(section.total)} Missing It`, rowsOf(section, "missing"), (r) => [
+        addRows((n) => `${n} of ${capUsers(section.total)} ${n === 1 ? "Is" : "Are"} Missing A Group / Channel`, rowsOf(section, "missing"), (r) => [
           button(text.addToUsers(r.group, r.users), "btn-accent", () => changeUsers("add", section, r)),
           button(text.newTemplate(r.users), "create", () => newTemplate(section, r, r.group, "missing")),
           button(text.removeFromTemplate(r.group, section.template), "danger", () => changeTemplate("remove", section, r)),
@@ -339,7 +341,7 @@
 
   function changeUsers(verb, section, { group, users }) {
     const add = verb === "add";
-    const template = [`${section.template} Template`, "No change", false];
+    const template = [templateTitle(section.template), "No change", false];
     return applyToUsers({ action: "reset", group }, users, {
       caption: add ? text.addToUsers(group, users) : text.removeFromUsers(group, users),
       tone: add ? "btn-accent" : "danger",
