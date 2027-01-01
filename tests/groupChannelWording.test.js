@@ -39,3 +39,36 @@ for (const view of ["views/groups.ejs", "views/mutual-aid.ejs"]) {
   assert.deepStrictEqual(modes, ["template", "agency", "agencyType", "group", "users"], view);
   assert.match(page, /@media \(min-width: 991px\) \{\s*#membersOverlay #massSegmented \{\s*flex-wrap: nowrap;/, view);
 }
+
+// Groups opens Bulk Update on Templates; Mutual Aid stays on Agencies.
+for (const [view, mode] of [["views/groups.ejs", "template"], ["views/mutual-aid.ejs", "agency"]]) {
+  const page = read(view);
+  assert.match(page, new RegExp(`class="segBtn active" type="button" data-mode="${mode}"`), view);
+  assert.match(page, new RegExp(`setMassMode\\("${mode}"\\)|massMode = "${mode}"`), view);
+}
+
+// Templates tab: a template that already matches the chosen action is greyed out and can't be picked.
+for (const view of ["views/groups.ejs", "views/mutual-aid.ejs"]) {
+  const page = read(view);
+  const fn = (name) => new RegExp(`function ${name}\\([^)]*\\)\\{[\\s\\S]*?\\n\\}`).exec(page.replace(/\r\n/g, "\n"))[0];
+  const show = (massAction, selected) => {
+    const templateList = {};
+    new Function(
+      "templateList", "massAction", "selectedTemplateIndices",
+      `const templateSearch = null, activeMassGroupName = "tak_C", esc = String, getAgencyLabelBySuffix = String;
+       const templatesCache = [{ idx: 0, name: "Has", agencySuffix: "a", groups: ["tak_C"] }, { idx: 1, name: "Lacks", agencySuffix: "a", groups: ["tak_B"] }];
+       ${fn("templateNothingToDo")}\n${fn("renderTemplateSourceList")}\nrenderTemplateSourceList();`
+    )(templateList, massAction, selected);
+    return templateList.innerHTML.split("</label>");
+  };
+  for (const [action, grey, open, note] of [["assign", 0, 1, "Already Assigned"], ["unassign", 1, 0, "Not Assigned"]]) {
+    const selected = new Set(["0", "1"]);
+    const rows = show(action, selected);
+    assert.match(rows[grey], /isDisabled[\s\S]* disabled /, `${view} ${action}`);
+    assert.ok(rows[grey].includes(`(${note})`), `${view} ${action}`);
+    assert.doesNotMatch(rows[open], /disabled/i, `${view} ${action}`);
+    assert.deepStrictEqual([...selected], [String(open)], "greyed templates leave the selection");
+  }
+  assert.match(fn("setMassAction"), /renderTemplateSourceList\(\)/, "switching Assign / Unassign redraws the list");
+  assert.ok(page.includes('input.srcTemplateChk:not(:disabled)'), "Select All skips greyed templates");
+}

@@ -344,15 +344,15 @@
           </div>
 
           <div class="segmented" id="massSegmented">
-            <button class="segBtn" type="button" data-mode="template">Templates</button>
-            <button class="segBtn active" type="button" data-mode="agency">Agencies</button>
+            <button class="segBtn active" type="button" data-mode="template">Templates</button>
+            <button class="segBtn" type="button" data-mode="agency">Agencies</button>
             <button class="segBtn" type="button" data-mode="agencyType">Agency Types</button>
             <button class="segBtn" type="button" data-mode="group">Existing Groups / Channels</button>
             <button class="segBtn" type="button" data-mode="users">Specific Users</button>
           </div>
 
           <div class="membersMassPanes">
-            <div id="massAgencyPane">
+            <div id="massAgencyPane" style="display:none;">
               <div class="row" style="justify-content:space-between; align-items:center;">
                 <input
                   id="agencySearch"
@@ -382,7 +382,7 @@
               <div id="sourceGroupList" class="groupsBox membersMassListBox"></div>
             </div>
 
-            <div id="massTemplatePane" style="display:none;">
+            <div id="massTemplatePane">
               <div class="row" style="justify-content:space-between; align-items:center;">
                 <input
                   id="templateSearch"
@@ -432,7 +432,7 @@
           <div id="templateNudges"></div>
           <div class="modalStickyFooter membersMassFooter row">
             <span id="massMsg" class="msg"></span>
-            <button class="btn success" id="massApplyBtn" type="button">ASSIGN FOR SELECTED AGENCIES</button>
+            <button class="btn success" id="massApplyBtn" type="button">ASSIGN FOR SELECTED TEMPLATES</button>
           </div>
         </div>
       </div>
@@ -682,7 +682,7 @@ let massAction = "assign";
 let activeMassGroupId = "";
 let activeMassGroupName = "";
 let usersSearchCache = [];
-let massMode = "agency";
+let massMode = "template";
 let templatesCache = [];
 
 const selectedSourceGroupIds = new Set();
@@ -2171,6 +2171,7 @@ function showTemplateNudges(nudges){
 
 function setMassAction(next){
   massAction = next === "unassign" ? "unassign" : "assign";
+  renderTemplateSourceList();
   updateMassChrome();
   setMsg(massMsg, "");
 }
@@ -2191,7 +2192,7 @@ function resetMassPane(){
   if (templateSearch) templateSearch.value = "";
   renderTemplateSourceList();
   renderAgencyTypeList();
-  setMassMode("agency");
+  setMassMode("template");
   updateMassPanes();
 }
 
@@ -2212,7 +2213,7 @@ function setMembersSplitPanes() {
 }
 
 function selectedMassMode(){
-  return massMode || "agency";
+  return massMode || "template";
 }
 
 function updateMassPanes(){
@@ -2256,9 +2257,18 @@ function getAgencyLabelBySuffix(sfxRaw){
   return prefix ? `${name} (${prefix})` : name;
 }
 
+/** Nothing to do: on Assign the template already has the group / channel, on Unassign it doesn't. */
+function templateNothingToDo(t){
+  const name = String(activeMassGroupName || "").trim();
+  return t.groups.includes(name) === (massAction !== "unassign");
+}
+
 function renderTemplateSourceList(){
   const needle = String(templateSearch?.value || "").trim().toLowerCase();
-  const activeGroupName = String(activeMassGroupName || "").trim();
+  const unassigning = massAction === "unassign";
+  for (const t of templatesCache || []) {
+    if (templateNothingToDo(t)) selectedTemplateIndices.delete(String(t.idx));
+  }
   const items = (templatesCache || [])
     .slice()
     .sort((a, b) => {
@@ -2279,9 +2289,16 @@ function renderTemplateSourceList(){
   templateList.innerHTML = items.map((t) => {
     const id = String(t.idx);
     const checked = selectedTemplateIndices.has(id) ? "checked" : "";
-    const hasGroup = !!(activeGroupName && Array.isArray(t.groups) && t.groups.includes(activeGroupName));
     const label = `${getAgencyLabelBySuffix(t.agencySuffix)} - ${t.name}`;
-    const rowStyle = hasGroup
+    if (templateNothingToDo(t)) {
+      return `
+        <label class="groupItem isDisabled">
+          <input type="checkbox" class="srcTemplateChk" value="${esc(id)}" disabled />
+          <span>${esc(label)} (${unassigning ? "Not Assigned" : "Already Assigned"})</span>
+        </label>
+      `;
+    }
+    const rowStyle = unassigning
       ? "background: rgba(46, 160, 67, 0.18); border: 1px solid rgba(46, 160, 67, 0.45);"
       : "background: rgba(248, 81, 73, 0.14); border: 1px solid rgba(248, 81, 73, 0.35);";
     return `
@@ -3013,7 +3030,7 @@ if (templateSearch) {
 }
 if (templateSelectAll) {
   templateSelectAll.onclick = () => {
-    templateList.querySelectorAll("input.srcTemplateChk").forEach((c) => {
+    templateList.querySelectorAll("input.srcTemplateChk:not(:disabled)").forEach((c) => {
       const id = String(c.value || "").trim();
       if (id) selectedTemplateIndices.add(id);
     });
@@ -3170,6 +3187,7 @@ if (massApplyBtn) {
 
         await loadTemplatesForMassModal();
         renderTemplateSourceList();
+        updateMassChrome();
         const result = statusOut.result || {};
         const sync = result.currentTemplateSync && typeof result.currentTemplateSync === "object"
           ? result.currentTemplateSync
