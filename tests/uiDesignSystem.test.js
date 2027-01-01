@@ -99,12 +99,16 @@ const presets = themeJs.match(/\{ name: "[^"]+", hex: "#[0-9a-f]{6}" \}/g) || []
 assert.strictEqual(presets.length, 8, `8 accent presets (found ${presets.length})`);
 assert.ok(!presets.some((p) => p.includes('"#1971c2"')), "site default blue is the Site Default button, not a swatch");
 assert.match(themeJs, /"Site Default \(" \+ siteName \+ "\)"/, "Site Default button names the colour");
-assert.match(header, /theme-toggle__icon--sliders/, "appearance button shows a sliders icon");
-assert.doesNotMatch(header, /theme-toggle__icon--sun/, "portal header no longer shows sun/moon");
+const sidebarView = fs.readFileSync(path.join(root, "views", "partials", "sidebar.ejs"), "utf8");
+const mapCss = fs.readFileSync(path.join(root, "public", "map.css"), "utf8");
+assert.doesNotMatch(header, /themeToggle|class="theme-toggle/, "no floating appearance button over portal pages");
+assert.match(sidebarView, /class="nav-bottom-row">\s*<a href="\/logout"[\s\S]*?id="themeToggle" class="appearance-btn"[\s\S]*?<\/div>/, "Theme button sits next to Log Out");
+assert.match(themeJs, /closest\("\.nav-bottom"\)/, "menu opens inside the sidebar footer");
+assert.match(styles, /\.appearance-menu \{[^}]*position: absolute;[^}]*bottom: calc\(100%/, "menu opens upward from the footer");
+assert.doesNotMatch(mapCss, /theme-toggle|appearance-btn/, "map page does not hide the Theme button");
 assert.match(themeJs, /tak-portal-accent/, "accent saved per device");
 assert.match(themeJs, /themeDefaultOnly/, "public pages keep the plain toggle");
 assert.match(header, /localStorage\.getItem\("tak-portal-accent"\)/, "header applies saved accent before paint");
-assert.match(header, /id="themeToggle"/, "toggle button id unchanged");
 assert.match(styles, /\.appearance-menu \{/, "appearance menu styled");
 assert.match(styles, /\.appearance-menu__swatch\[aria-checked="true"\]/, "selected swatch is marked");
 
@@ -149,7 +153,6 @@ assert.match(styles, /body \.filter-multiselect \.filter-toggle,\s*body \.email-
 
 // Mid widths: desktop scale starts with the sidebar (991px) so there is no oversized band;
 // wide tables scroll in their card; the Users list switches to aligned two-line rows by its own width.
-const mapCss = fs.readFileSync(path.join(root, "public", "map.css"), "utf8");
 assert.match(styles, /@media \(min-width: 991px\) \{\s*html \{\s*zoom: 0\.8;/, "desktop zoom starts at the sidebar breakpoint");
 assert.doesNotMatch(styles, /@media \(min-width: 1024px\) \{\s*html \{\s*zoom/, "no separate 1024px zoom step");
 assert.match(mapCss, /@media \(min-width: 991px\) \{\s*\/\* Keep the same html zoom/, "map shell height fix follows the same breakpoint");

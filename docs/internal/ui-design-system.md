@@ -70,7 +70,7 @@ Every legacy token name (`--glass-border`, `--elevate`, `--btn-shadow`, …) sta
 
 ## Appearance menu (per device)
 
-The top-right button (`#themeToggle`, sliders icon in `views/partials/header.ejs`; public pages keep the sun/moon toggle) opens a small menu built by `public/theme-toggle.js`: Dark / Light and a personal accent from 8 presets (Blue, Green, Yellow, Orange, Red, Purple, Coyote, Grey; Coyote is tactical tan), plus a **Site Default (Blue)** button with its swatch. The site default is not repeated as a swatch. Nothing goes to the server.
+The **Theme** button in the sidebar footer next to Log Out (`#themeToggle`, `.appearance-btn` in `views/partials/sidebar.ejs`; on phones it is in the Menu drawer, and the map page has it too; public pages have no sidebar and keep the floating sun/moon `.theme-toggle`) opens a small menu built by `public/theme-toggle.js`: Dark / Light and a personal accent from 8 presets (Blue, Green, Yellow, Orange, Red, Purple, Coyote, Grey; Coyote is tactical tan), plus a **Site Default (Blue)** button with its swatch. The site default is not repeated as a swatch. Nothing goes to the server.
 
 - **Storage:** `localStorage` `tak-portal-theme` (`dark`/`light`) and `tak-portal-accent` (`#rrggbb`, absent = site default).
 - **No flash:** an inline script at the top of `<body>` in `views/partials/header.ejs` applies both before first paint (the `data-site-btn` dataset it keeps is empty now that no operator colour exists, so Site Default falls back to blue).
@@ -169,7 +169,7 @@ Atkinson Hyperlegible Next (UI) and Mono, variable WOFF2 in `public/fonts/` (OFL
 | Tokens, base, shell, components | `public/styles.css` (top sections) |
 | Body class, early appearance script, theme toggle markup | `views/partials/header.ejs` |
 | Sidebar markup | `views/partials/sidebar.ejs` |
-| Appearance menu | `public/theme-toggle.js`, early script in `views/partials/header.ejs` |
+| Appearance menu | `public/theme-toggle.js`, button in `views/partials/sidebar.ejs`, early script in `views/partials/header.ejs` |
 | Fonts | `public/fonts/` |
 | Guard test | `tests/uiDesignSystem.test.js` |
 | Preview harness | `scripts/ui-preview/` |

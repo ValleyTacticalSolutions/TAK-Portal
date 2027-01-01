@@ -1,7 +1,7 @@
 /*
  * Appearance menu (per device, no backend).
  *
- * The top-right button opens a small menu: Dark / Light theme and a personal
+ * The Theme button in the sidebar footer opens a small menu: Dark / Light theme and a personal
  * accent colour from a preset list. Both are saved in localStorage:
  *   tak-portal-theme   "dark" | "light"
  *   tak-portal-accent  "#rrggbb" (absent = site default)
@@ -198,7 +198,9 @@
     });
     menu.appendChild(reset);
 
-    document.body.appendChild(menu);
+    // Inside the sidebar footer, so it opens right above the button and moves
+    // with the phone drawer.
+    (toggleBtn.closest(".nav-bottom") || document.body).appendChild(menu);
   }
 
   function syncMenu() {
@@ -249,8 +251,6 @@
     }
 
     buildMenu();
-    toggleBtn.setAttribute("aria-label", "Appearance");
-    toggleBtn.setAttribute("title", "Appearance");
     toggleBtn.setAttribute("aria-haspopup", "dialog");
     toggleBtn.setAttribute("aria-controls", "appearanceMenu");
     toggleBtn.setAttribute("aria-expanded", "false");
@@ -265,8 +265,11 @@
       closeMenu(false);
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") closeMenu(true);
-    });
+      if (e.key !== "Escape" || menu.hidden) return;
+      // Capture phase: Escape closes only this menu, not the phone drawer too.
+      e.stopPropagation();
+      closeMenu(true);
+    }, true);
   }
 
   if (document.readyState === "loading") {

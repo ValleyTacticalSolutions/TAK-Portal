@@ -61,7 +61,6 @@ body.map-page .sidebar {
   }
 }
 
-body.map-page .theme-toggle,
 body.map-page .sidebarToggle {
   display: none !important;
 }

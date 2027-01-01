@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 🎉 `New Feature` - Suggest Templates finds users who could share a template<br>
 ✨ `Enhancement` - Template Review replaces the template migration and CSV preview<br>
 ✨ `Enhancement` - Mass assign suggests updating the template too<br>
+✨ `Enhancement` - Theme button moved to the sidebar next to Log Out<br>
 🐛 `Bug Fix` - Template edits now reach users on servers with many groups<br>
 
 ### v2.1.17 - 12/31/26
