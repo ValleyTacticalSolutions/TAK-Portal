@@ -1,11 +1,11 @@
 const randomIdSvc = require("../services/randomId");
-const { neutralizeFormula } = require("../services/csvSafe.service");
 const express = require("express");
 const { toErrorPayload } = require("../services/apiErrorPayload.service");
 const router = express.Router();
 const multer = require("multer");
 const upload = multer({ storage: multer.memoryStorage() });
 const users = require("../services/users.service");
+const templateReview = require("../services/templateReview.service");
 const groupsSvc = require("../services/groups.service");
 const accessSvc = require("../services/access.service");
 const authzRoles = require("../services/authzRoles.service");
@@ -827,61 +827,77 @@ router.get("/search", async (req, res) => {
   }
 });
 
-router.get("/roles/backfill-status", async (req, res) => {
+// Template Review (global admins): users whose groups differ from their template.
+router.get("/template-review", async (req, res) => {
   try {
-    const authUser = req.authentikUser || null;
-    const access = accessSvc.getAgencyAccess(authUser);
-    if (!access.isGlobalAdmin) {
+    if (!accessSvc.getAgencyAccess(req.authentikUser || null).isGlobalAdmin) {
       return res.status(403).json({ error: "Forbidden" });
     }
-    const out = await users.getMissingUserRoleStats();
-    res.json({ success: true, ...out });
+    const review = await templateReview.getReview();
+    if (req.query.summary === "1") return res.json({ count: review.count });
+    res.json(review);
   } catch (err) {
     res.status(400).json({ error: toErrorPayload(err) });
   }
 });
 
-router.get("/roles/backfill-preview.csv", async (req, res) => {
+router.post("/template-review/new-template", async (req, res) => {
   try {
     const authUser = req.authentikUser || null;
-    const access = accessSvc.getAgencyAccess(authUser);
-    if (!access.isGlobalAdmin) {
+    if (!accessSvc.getAgencyAccess(authUser).isGlobalAdmin) {
       return res.status(403).json({ error: "Forbidden" });
     }
-
-    const rows = await users.getMissingUserRolePreviewRows();
-    const csvEscape = (v) => {
-      const s = neutralizeFormula(v);
-      return `"${s.replace(/"/g, '""')}"`;
-    };
-    const header = [
-      "username",
-      "display_name",
-      "user_id",
-      "agency_suffix",
-      "current_role",
-      "new_role",
-      "action",
-    ].join(",");
-    const body = rows.map((r) => ([
-      csvEscape(r.username),
-      csvEscape(r.displayName),
-      csvEscape(r.userId),
-      csvEscape(r.agencySuffix),
-      csvEscape(r.currentRole),
-      csvEscape(r.newRole),
-      csvEscape(r.action),
-    ].join(","))).join("\n");
-    const csv = `${header}\n${body}\n`;
-
-    res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="user-role-backfill-preview-${Date.now()}.csv"`
-    );
-    return res.send(csv);
+    const { template: created, ...out } = await templateReview.createTemplateForUsers({
+      agency: String(req.body?.agency || ""),
+      template: String(req.body?.template || ""),
+      name: req.body?.name,
+      group: String(req.body?.group || "").trim(),
+      items: req.body?.items,
+    });
+    const auditDetails = require("../services/auditDetails.service");
+    const request = { method: req.method, path: req.originalUrl || req.path, ip: req.ip };
+    auditSvc.logEvent({
+      actor: authUser,
+      request,
+      action: "CREATE_TEMPLATE",
+      targetType: "template",
+      targetId: auditDetails.templateTargetId(created.name, created.agencySuffix),
+      details: auditDetails.buildTemplateCreateDetails(created),
+    });
+    auditSvc.logEvent({
+      actor: authUser,
+      request,
+      action: "TEMPLATE_REVIEW_APPLY",
+      targetType: "user",
+      targetId: "bulk",
+      details: { reviewAction: "new-template", templateName: created.name, ...out },
+    });
+    res.json({ success: true, updated: out.updated.length, skipped: out.skipped, failed: out.failed });
   } catch (err) {
-    return res.status(400).json({ error: toErrorPayload(err) });
+    res.status(400).json({ error: toErrorPayload(err) });
+  }
+});
+
+router.post("/template-review/apply", async (req, res) => {
+  try {
+    const authUser = req.authentikUser || null;
+    if (!accessSvc.getAgencyAccess(authUser).isGlobalAdmin) {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+    const action = String(req.body?.action || "");
+    const group = String(req.body?.group || "").trim();
+    const out = await templateReview.applyReview({ action, items: req.body?.items, group });
+    auditSvc.logEvent({
+      actor: authUser,
+      request: { method: req.method, path: req.originalUrl || req.path, ip: req.ip },
+      action: "TEMPLATE_REVIEW_APPLY",
+      targetType: "user",
+      targetId: "bulk",
+      details: { reviewAction: action, groupName: group || undefined, ...out },
+    });
+    res.json({ success: true, updated: out.updated.length, skipped: out.skipped, failed: out.failed });
+  } catch (err) {
+    res.status(400).json({ error: toErrorPayload(err) });
   }
 });
 
@@ -1360,111 +1376,6 @@ router.put("/:userId/phone", async (req, res) => {
   }
 });
 
-router.post("/roles/backfill", async (req, res) => {
-  try {
-    const authUser = req.authentikUser || null;
-    const access = accessSvc.getAgencyAccess(authUser);
-    if (!access.isGlobalAdmin) {
-      return res.status(403).json({ error: "Forbidden" });
-    }
-    const dryRun = String(req.body?.dryRun ?? "true").toLowerCase() !== "false";
-    const out = await users.backfillMissingUserRoles({ dryRun });
-    auditSvc.logEvent({
-      actor: authUser,
-      request: { method: req.method, path: req.originalUrl || req.path, ip: req.ip },
-      action: "BACKFILL_USER_ROLES",
-      targetType: "user",
-      targetId: "bulk",
-      details: out,
-    });
-    res.json({ success: true, ...out });
-  } catch (err) {
-    res.status(400).json({ error: toErrorPayload(err) });
-  }
-});
-
-router.get("/current-template/backfill-status", async (req, res) => {
-  try {
-    const authUser = req.authentikUser || null;
-    const access = accessSvc.getAgencyAccess(authUser);
-    if (!access.isGlobalAdmin) {
-      return res.status(403).json({ error: "Forbidden" });
-    }
-    const out = await users.getCurrentTemplateBackfillStats();
-    res.json({ success: true, ...out });
-  } catch (err) {
-    res.status(400).json({ error: toErrorPayload(err) });
-  }
-});
-
-router.post("/current-template/backfill", async (req, res) => {
-  try {
-    const authUser = req.authentikUser || null;
-    const access = accessSvc.getAgencyAccess(authUser);
-    if (!access.isGlobalAdmin) {
-      return res.status(403).json({ error: "Forbidden" });
-    }
-    const dryRun = String(req.body?.dryRun ?? "true").toLowerCase() !== "false";
-    const out = await users.backfillCurrentTemplateAttributes({ dryRun });
-    auditSvc.logEvent({
-      actor: authUser,
-      request: { method: req.method, path: req.originalUrl || req.path, ip: req.ip },
-      action: "BACKFILL_USER_CURRENT_TEMPLATE",
-      targetType: "user",
-      targetId: "bulk",
-      details: out,
-    });
-    res.json({ success: true, ...out });
-  } catch (err) {
-    res.status(400).json({ error: toErrorPayload(err) });
-  }
-});
-
-router.get("/current-template/backfill-preview.csv", async (req, res) => {
-  try {
-    const authUser = req.authentikUser || null;
-    const access = accessSvc.getAgencyAccess(authUser);
-    if (!access.isGlobalAdmin) {
-      return res.status(403).json({ error: "Forbidden" });
-    }
-
-    const rows = await users.getCurrentTemplateBackfillPreviewRows();
-    const csvEscape = (v) => {
-      const s = neutralizeFormula(v);
-      return `"${s.replace(/"/g, '""')}"`;
-    };
-    const header = [
-      "username",
-      "display_name",
-      "user_id",
-      "agency_suffix",
-      "current_template_existing",
-      "current_template_computed",
-      "action",
-    ].join(",");
-    const body = rows.map((r) => ([
-      csvEscape(r.username),
-      csvEscape(r.displayName),
-      csvEscape(r.userId),
-      csvEscape(r.agencySuffix),
-      csvEscape(r.currentTemplate),
-      csvEscape(r.computedTemplate),
-      csvEscape(r.action),
-    ].join(","))).join("\n");
-    const csv = `${header}\n${body}\n`;
-
-    res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="current-template-backfill-preview-${Date.now()}.csv"`
-    );
-    return res.send(csv);
-  } catch (err) {
-    return res.status(400).json({ error: toErrorPayload(err) });
-  }
-});
-
-// Overwrite groups
 router.put("/:userId/groups", async (req, res) => {
   try {
     const groupIds = Array.isArray(req.body?.groupIds) ? req.body.groupIds : [];

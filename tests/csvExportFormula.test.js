@@ -31,6 +31,4 @@ const mou = require("../routes/mou.routes");
 const mouCsv = mou.rowsToCsv(["signer_name", "agency_name", "mou_title"], [["=1+1", "@evil", "+cmd"]]);
 assert.strictEqual(mouCsv.split("\n")[1], "'=1+1,'@evil,'+cmd");
 
-const usersSrc = fs.readFileSync(path.join(__dirname, "..", "routes/users.routes.js"), "utf8");
-assert.strictEqual((usersSrc.match(/const s = neutralizeFormula\(v\);/g) || []).length, 2, "both backfill preview csvEscape must neutralise formulas");
 console.log("csvExportFormula ok");

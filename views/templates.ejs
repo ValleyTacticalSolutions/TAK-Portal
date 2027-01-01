@@ -2,11 +2,17 @@
 <%- include("partials/sidebar") %>
 
 <main class="main">
-  <%- include("partials/scoped-admin-page-title", {
-    globalTitle: "Templates",
-    scopedSuffix: "Templates",
-    singleFallbackTitle: "Agency Templates"
-  }) %>
+  <div class="templatesPageHead">
+    <%- include("partials/scoped-admin-page-title", {
+      globalTitle: "Templates",
+      scopedSuffix: "Templates",
+      singleFallbackTitle: "Agency Templates"
+    }) %>
+    <button class="btn create" type="button" id="suggestTemplatesBtn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l1.8 5.2L17 11l-5.2 1.8L10 18l-1.8-5.2L3 11l5.2-1.8zM18.5 3v4M16.5 5h4M19 16v4M17 18h4" /></svg>
+      <span>Suggest Templates</span>
+    </button>
+  </div>
 
   <%
     const singleAgencyTemplatesAdmin = !isGlobalAdmin && isAgencyAdmin && Array.isArray(allowedAgencySuffixes) && allowedAgencySuffixes.length === 1;
@@ -141,6 +147,22 @@
     </div>
   </div>
 </main>
+
+<!-- Suggested Templates -->
+<div class="modalOverlay" id="templateSuggestions" style="display:none;">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="templateSuggestionsTitle">
+    <div class="modalHeader">
+      <h2 id="templateSuggestionsTitle">Suggested Templates</h2>
+      <button class="btn" id="templateSuggestionsClose" type="button">Close</button>
+    </div>
+    <div class="modalBody">
+      <p class="templateSuggestionsHint" id="templateSuggestionsHint">These users are on Manual and have the same groups / channels. Creating a template keeps what they have, but will allow you to manage these users' groups / channels more effectively.</p>
+      <div id="templateSuggestionsMsg" class="msg" role="status"></div>
+      <div id="templateSuggestionsList"></div>
+      <button class="btn" id="templateSuggestionsDismissed" type="button" hidden></button>
+    </div>
+  </div>
+</div>
 
 <!-- Edit Template Modal -->
 <div class="modalOverlay" id="editTemplateOverlay" style="display:none;">
@@ -1205,6 +1227,7 @@ if (exportTemplatesCsvBtn) {
   }
 })();
 </script>
+<script src="/template-suggestions.js" defer></script>
 
 <style>
 .templateCreateHead {

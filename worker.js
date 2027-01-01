@@ -170,6 +170,19 @@ async function main() {
   }
 
   try {
+    // Blank roles and template names are filled in without asking (groups untouched).
+    const templateReview = require("./services/templateReview.service");
+    every(5 * 60 * 1000, () => templateReview.autoFill());
+    setTimeout(() => {
+      void templateReview.autoFill().catch((e) =>
+        console.warn("[worker] template auto-fill:", e?.message || e)
+      );
+    }, 90 * 1000);
+  } catch (e) {
+    console.warn("[worker] template auto-fill:", e?.message || e);
+  }
+
+  try {
     const iconsetAutoImport = require("./services/iconsetAutoImport.service");
     every(5 * 60 * 1000, () => iconsetAutoImport.runIfEnabled());
     setTimeout(() => {

@@ -11,6 +11,12 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
+### v2.1.18 - IN PROGRESS
+🎉 `New Feature` - Suggest Templates finds users who could share a template<br>
+✨ `Enhancement` - Template Review replaces the template migration and CSV preview<br>
+✨ `Enhancement` - Mass assign suggests updating the template too<br>
+🐛 `Bug Fix` - Template edits now reach users on servers with many groups<br>
+
 ### v2.1.17 - 12/31/26
 🎉 `New Feature` - Mutual aid can create or link a Data Sync<br>
 ✨ `Enhancement` - Enroll QR sets callsign, team and role in one scan (TAK Aware) (#342)<br>

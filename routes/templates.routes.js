@@ -8,6 +8,7 @@ const auditDetails = require("../services/auditDetails.service");
 const usersSvc = require("../services/users.service");
 const agencyColorSvc = require("../services/agencyColorPropagate.service");
 const manageScope = require("../services/userManageScope.service");
+const suggestionsSvc = require("../services/templateSuggestions.service");
 
 /** Scoped admins may only touch templates of their own agencies (agency-less templates are global-only). */
 function canEditTemplateAgency(authUser, agencySuffix) {
@@ -367,6 +368,63 @@ router.get("/export-csv", (req, res) => {
     return res.send(csv);
   } catch (err) {
     return res.status(500).json({ error: err?.message || "Export failed" });
+  }
+});
+
+// Suggested templates. Scoped admins only ever see their own agencies (templateSuggestions.service.js).
+function requireTemplateAdmin(req, res) {
+  const access = accessSvc.getAgencyAccess(req.authentikUser || null);
+  if (access.isGlobalAdmin || access.isAgencyAdmin) return true;
+  res.status(403).json({ error: "Forbidden" });
+  return false;
+}
+
+router.get("/suggestions", async (req, res) => {
+  if (!requireTemplateAdmin(req, res)) return;
+  try {
+    res.json({ suggestions: await suggestionsSvc.list(req.authentikUser) });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || "Failed to find suggestions" });
+  }
+});
+
+router.post("/suggestions/dismiss", async (req, res) => {
+  if (!requireTemplateAdmin(req, res)) return;
+  try {
+    const out = await suggestionsSvc.dismiss(req.authentikUser, req.body?.key);
+    auditSvc.logEvent({
+      actor: req.authentikUser,
+      request: { method: req.method, path: req.originalUrl || req.path, ip: req.ip },
+      action: "DISMISS_TEMPLATE_SUGGESTION",
+      targetType: "template",
+      targetId: out.agency,
+      details: out,
+    });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(400).json({ error: err?.message || "Failed to dismiss" });
+  }
+});
+
+router.post("/suggestions/create", async (req, res) => {
+  if (!requireTemplateAdmin(req, res)) return;
+  try {
+    const { template, updated, skipped, failed } = await suggestionsSvc.create(req.authentikUser, {
+      key: req.body?.key,
+      name: req.body?.name,
+      userIds: req.body?.userIds,
+    });
+    auditSvc.logEvent({
+      actor: req.authentikUser,
+      request: { method: req.method, path: req.originalUrl || req.path, ip: req.ip },
+      action: "CREATE_TEMPLATE",
+      targetType: "template",
+      targetId: auditDetails.templateTargetId(template.name, template.agencySuffix),
+      details: { ...auditDetails.buildTemplateCreateDetails(template), usersMoved: updated, usersFailed: failed },
+    });
+    res.json({ success: true, updated: updated.length, skipped, failed });
+  } catch (err) {
+    res.status(400).json({ error: err?.message || "Failed to create template" });
   }
 });
 

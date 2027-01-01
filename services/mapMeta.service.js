@@ -2116,6 +2116,7 @@ module.exports = {
   teamNameToColor,
   resolveMarkerDisplayColor,
   normalizeTakColor,
+  ATAK_TEAM_COLORS_LC,
   resolveGroupsForMarker,
   resolveGroupsFromSubscription,
   listSubscriptionClients,

@@ -85,7 +85,8 @@ const savedLoad = templatesStore.load;
     assert.ok(/store\.save\(templates\);[\s\S]{0,200}await syncAgencyColorsForTemplateChange\(existing\?\.agencySuffix\)/.test(tr));
     const us = src("services/users.service.js");
     assert.ok(/payload\.attributes = withEffectiveAgencyColor\(/.test(us));
-    assert.ok(/nextAttrs = withEffectiveAgencyColor\(/.test(us));
+    assert.ok(/withEffectiveAgencyColor\(\{ \.\.\.user\.attributes, current_template: issue\.suggested \}\)/.test(us));
+    assert.ok(/withEffectiveAgencyColor\(/.test(src("services/templateReview.service.js")));
     console.log("agencyColorTemplateOverride.test.js ok");
   } finally {
     pgCache.caches.agencies = savedAgencies;

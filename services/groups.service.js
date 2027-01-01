@@ -1120,6 +1120,11 @@ async function loadUserPksByAgencySuffixes({
 }
 
 // ---------- Mass assign / unassign ----------
+/** Templates to update too, so their next save doesn't undo this change. */
+function templateNudges(groupId, action, userPks) {
+  return require("./templateReview.service").buildTemplateNudges(groupId, action, userPks);
+}
+
 async function massAssignUsersToGroup({ groupId, suffixes, sourceGroupIds, userIds, authUser, onProgress } = {}) {
   const emitProgress = (p) => {
     if (typeof onProgress === "function") onProgress(p);
@@ -1144,10 +1149,10 @@ async function massAssignUsersToGroup({ groupId, suffixes, sourceGroupIds, userI
     });
 
     emitProgress({ phase: "applying", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length });
-    const { changed } = await applyBulkGroupMembership(gid, "add", targetUserPks);
+    const { changed, affectedPks } = await applyBulkGroupMembership(gid, "add", targetUserPks);
 
     emitProgress({ phase: "done", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length, updated: changed });
-    return { matched: targetUserPks.length, updated: changed };
+    return { matched: targetUserPks.length, updated: changed, templateNudges: await templateNudges(gid, "add", affectedPks) };
   }
 
   // Strategy 2: users with an existing group (allow multiple)
@@ -1163,10 +1168,10 @@ async function massAssignUsersToGroup({ groupId, suffixes, sourceGroupIds, userI
       matched: targetUserPks.length,
     });
     emitProgress({ phase: "applying", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length });
-    const { changed } = await applyBulkGroupMembership(gid, "add", targetUserPks);
+    const { changed, affectedPks } = await applyBulkGroupMembership(gid, "add", targetUserPks);
 
     emitProgress({ phase: "done", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length, updated: changed });
-    return { matched: targetUserPks.length, updated: changed };
+    return { matched: targetUserPks.length, updated: changed, templateNudges: await templateNudges(gid, "add", affectedPks) };
   }
 
   // Strategy 3: match by agency suffix
@@ -1191,12 +1196,12 @@ async function massAssignUsersToGroup({ groupId, suffixes, sourceGroupIds, userI
   });
   const targetUserPks = await restrictPksToAllowedAgencies(matchedPks, authUser);
   emitProgress({ phase: "applying", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length });
-  const { changed } = await applyBulkGroupMembership(gid, "add", targetUserPks);
+  const { changed, affectedPks } = await applyBulkGroupMembership(gid, "add", targetUserPks);
 
   invalidateGroupUsersCache();
 
   emitProgress({ phase: "done", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length, updated: changed });
-  return { matched: targetUserPks.length, updated: changed };
+  return { matched: targetUserPks.length, updated: changed, templateNudges: await templateNudges(gid, "add", affectedPks) };
 }
 
 async function getGroupMembersPaged(groupId, { authUser, agencyAbbreviation, agencyAbbreviations, page = 1, pageSize = 100, q } = {}) {
@@ -1266,14 +1271,14 @@ async function massUnassignUsersFromGroup({ groupId, suffixes, sourceGroupIds, u
     });
 
     emitProgress({ phase: "applying", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length });
-    const { changed, skippedLastGroup } = await applyBulkGroupMembership(gid, "remove", targetUserPks, {
+    const { changed, skippedLastGroup, affectedPks } = await applyBulkGroupMembership(gid, "remove", targetUserPks, {
       keepLastGroup: true,
     });
 
     invalidateGroupUsersCache();
 
     emitProgress({ phase: "done", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length, updated: changed });
-    return { matched: targetUserPks.length, updated: changed, skippedLastGroup };
+    return { matched: targetUserPks.length, updated: changed, skippedLastGroup, templateNudges: await templateNudges(gid, "remove", affectedPks) };
   }
 
   // Strategy 2: users with an existing group (allow multiple)
@@ -1289,14 +1294,14 @@ async function massUnassignUsersFromGroup({ groupId, suffixes, sourceGroupIds, u
       matched: targetUserPks.length,
     });
     emitProgress({ phase: "applying", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length });
-    const { changed, skippedLastGroup } = await applyBulkGroupMembership(gid, "remove", targetUserPks, {
+    const { changed, skippedLastGroup, affectedPks } = await applyBulkGroupMembership(gid, "remove", targetUserPks, {
       keepLastGroup: true,
     });
 
     invalidateGroupUsersCache();
 
     emitProgress({ phase: "done", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length, updated: changed });
-    return { matched: targetUserPks.length, updated: changed, skippedLastGroup };
+    return { matched: targetUserPks.length, updated: changed, skippedLastGroup, templateNudges: await templateNudges(gid, "remove", affectedPks) };
   }
 
   // Strategy 3: match by agency suffix
@@ -1321,12 +1326,12 @@ async function massUnassignUsersFromGroup({ groupId, suffixes, sourceGroupIds, u
   });
   const targetUserPks = await restrictPksToAllowedAgencies(matchedPks, authUser);
   emitProgress({ phase: "applying", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length });
-  const { changed, skippedLastGroup } = await applyBulkGroupMembership(gid, "remove", targetUserPks, {
+  const { changed, skippedLastGroup, affectedPks } = await applyBulkGroupMembership(gid, "remove", targetUserPks, {
     keepLastGroup: true,
   });
 
   emitProgress({ phase: "done", total: targetUserPks.length, processed: targetUserPks.length, matched: targetUserPks.length, updated: changed });
-  return { matched: targetUserPks.length, updated: changed, skippedLastGroup };
+  return { matched: targetUserPks.length, updated: changed, skippedLastGroup, templateNudges: await templateNudges(gid, "remove", affectedPks) };
 }
 
 

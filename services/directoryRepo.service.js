@@ -783,13 +783,6 @@ async function searchGroupsPaged({
   };
 }
 
-async function listGroupsMatching({ includeHidden = false, names, prefix, q, limit = 500 } = {}) {
-  if (names && names.length) return getGroupsByNames(names);
-  const pageSize = Math.min(1000, Number(limit) || 500);
-  const r = await searchGroupsPaged({ q, includeHidden, prefix, page: 1, pageSize });
-  return r.groups;
-}
-
 async function listAllLocalUsers({ includeHiddenPrefixes = false, includeGroups = true } = {}) {
   const params = [];
   let where = `pending_delete = false`;
@@ -1416,7 +1409,6 @@ module.exports = {
   integrationUserMatchSql,
   listUsersByTemplate,
   searchGroupsPaged,
-  listGroupsMatching,
   listAllLocalUsers,
   listAllLocalGroups,
   getGroupMemberPks,

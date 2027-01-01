@@ -226,13 +226,52 @@ function page(view) {
   return PAGES[view] || {};
 }
 
+// Long on purpose: one big mass assign plus a few one-offs.
+const reviewUsers = (prefix, n, extra, missing) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: prefix + i, signature: prefix + i, username: `${prefix}${100 + i}`, name: `${["Ann", "Bo", "Cy", "Di", "Eli"][i % 5]} ${["Lee", "Diaz", "Park", "Fox", "Hale", "Ortiz", "Reed"][i % 7]}`,
+    suggested: "Manual Group Selection", extra, missing,
+  }));
+const TEMPLATE_REVIEW = {
+  emailsOn: true,
+  channels: {
+    ...Object.fromEntries(["Wildland Operations", "Command", "Hazmat", "Training"].map((name) => [`tak_CFD - ${name}`, { name, agency: "City Fire Department" }])),
+    "tak_PD - Dispatch": { name: "Dispatch", agency: "City Police Department" },
+    "tak_State - Mutual Response Coordination Channel": { name: "State - Mutual Response Coordination Channel", agency: "" },
+  },
+  count: 133, sections: [
+    { kind: "drift", agency: "cfd", agencyName: "City Fire Department", agencyColor: "#e53935", template: "Engine Crew", templateNames: ["Engine Crew", "Patrol", "Chief"], total: 120,
+      users: [
+        ...reviewUsers("cfd", 96, ["tak_CFD - Wildland Operations"], []),
+        ...reviewUsers("cfa", 14, [], ["tak_CFD - Command"]),
+        ...reviewUsers("cfb", 1, ["tak_CFD - Hazmat", "tak_State - Mutual Response Coordination Channel"], ["tak_CFD - Command"]),
+        ...reviewUsers("cfc", 1, ["tak_CFD - Training", "tak_PD - Dispatch"], []),
+      ] },
+    { kind: "drift", agency: "pd", agencyName: "City Police Department", agencyColor: "#0d47a1", template: "Patrol", templateNames: ["Engine Crew", "Patrol", "Chief"], total: 40, users: reviewUsers("pd", 19, [], ["tak_PD - Dispatch"]) },
+    // Light color: the banner and its icon must stay readable.
+    { kind: "unknown", agency: "ems", agencyName: "Regional EMS", agencyColor: "#ffffff", template: "Old Medic", templateNames: ["Medic"], common: { groups: ["tak_CFD - Command", "tak_PD - Dispatch"], count: 2 }, total: 2, users: reviewUsers("ems", 2, [], []) },
+  ],
+};
+
 function api(req) {
   const p = req.path;
   if (p === "/api/system/health") return { ok: true, postgres: { ok: true }, worker: { ok: true } };
   if (p === "/api/users" || p.startsWith("/api/users/search")) return { users: USERS, results: USERS, items: USERS, total: USERS.length, page: 1, pageSize: 50 };
+  if (p === "/api/users/template-review/new-template") return { success: true, updated: req.body.items.length, skipped: 0, failed: [] };
+  if (p === "/api/users/template-review/apply") return { success: true, updated: req.body.items.length, skipped: 0, failed: [] };
+  if (p === "/api/users/template-review") return req.query.summary ? { count: TEMPLATE_REVIEW.count } : TEMPLATE_REVIEW;
   if (p === "/api/users/meta") return { total: USERS.length, agencies: AGENCIES, templates: TEMPLATES };
   if (p === "/api/groups" || p.startsWith("/api/groups/search")) return { groups: GROUPS, results: GROUPS, items: GROUPS, total: GROUPS.length };
   if (p === "/api/agencies/with-counts") return AGENCY_ROWS;
+  if (p === "/api/templates/suggestions") {
+    const people = (n) => Array.from({ length: n }, (_, i) => ({ id: "user" + (100 + i), username: "user" + (100 + i), name: ["Ann Lee", "Bo Diaz", "Cy Park", "Di Fox"][i % 4] }));
+    const found = [{ key: "a", dismissed: false, agencyName: "City Fire Department", agencyColor: "#e53935", channels: ["Command", "Dispatch (City Police Department)", "Hazmat", "Wildland Operations"], users: people(12), templateNames: ["Engine Crew"] }];
+    found.push({ key: "c", dismissed: false, agencyName: "Regional EMS", agencyColor: "#ffffff", channels: ["Medical"], users: people(9), templateNames: [] });
+    found.push({ key: "b", dismissed: true, agencyName: "City Police Department", agencyColor: "#0d47a1", channels: ["Dispatch", "Patrol"], users: people(7), templateNames: [] });
+    return { suggestions: found };
+  }
+  if (p === "/api/templates/suggestions/create") return { success: true, updated: req.body.userIds.length, skipped: 0, failed: [] };
+  if (p === "/api/templates/suggestions/dismiss") return { success: true };
   if (p === "/api/templates/current-template-counts") return { counts: Object.fromEntries(TEMPLATE_ROWS.map((t, i) => [t.name, 3 + i * 2])) };
   if (p === "/api/templates") return TEMPLATE_ROWS;
   if (p === "/api/cloudtak-marketplace/plugins") return { ok: true, plugins: MARKETPLACE };

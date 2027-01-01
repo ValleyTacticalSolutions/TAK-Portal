@@ -81,20 +81,6 @@ assert.ok(
   "deleteUser must honor waitForOutbox and mark pending_delete locally"
 );
 
-const backfillFn = sliceAsyncFn(
-  usersSrc,
-  "backfillMissingUserRoles",
-  "getMissingUserRoleStats"
-);
-assert.ok(
-  backfillFn.includes("enqueueLocalUserAttributePatch"),
-  "role backfill must write Postgres attributes + patch_user outbox"
-);
-assert.ok(
-  !/api\.patch/.test(backfillFn),
-  "role backfill must not live-patch Authentik attributes"
-);
-
 const createDirFn = usersSrc.slice(
   usersSrc.indexOf("async function createDirectoryUser"),
   usersSrc.indexOf("const LEGACY_INTEGRATION_USERNAME_PREFIX")

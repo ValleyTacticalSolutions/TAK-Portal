@@ -308,11 +308,8 @@ function isMutualAidUser(user) {
   return raw === "true" || raw === "1" || raw === "yes" || raw === "on";
 }
 
-function loadMutualAidCreatedGroupIdSet() {
-  return mutualAidStore.getCreatedGroupIdSet();
-}
-
-function shouldSkipRoleBackfillForUser(user) {
+/** Accounts whose role and template the portal never fills in or reviews. */
+function isUserManagedElsewhere(user) {
   const type = String(user?.type || "").trim().toLowerCase();
   // Authentik service accounts can reject profile/attribute writes.
   if (type === "service_account" || type === "internal_service_account") return true;
@@ -321,10 +318,6 @@ function shouldSkipRoleBackfillForUser(user) {
   // Never migrate portal-hidden users (attribute/column or legacy prefix).
   if (isUserHidden(user)) return true;
   return false;
-}
-
-function shouldSkipCurrentTemplateBackfillForUser(user) {
-  return shouldSkipRoleBackfillForUser(user);
 }
 
 async function resolveGroupNames(groupIds) {
@@ -1184,6 +1177,12 @@ const GROUP_EMAIL_DEBOUNCE_MS = 3 * 60 * 1000;
 // NOTE: This is per-process. If you run multiple Node instances,
 // each process will handle its own debounce window.
 const groupEmailQueue = new Map();
+
+/** Same settings the "groups updated" email needs to actually go out. */
+function groupChangeEmailsOn() {
+  const { host, from } = emailSvc.getSmtpConfig();
+  return emailSvc.isEmailEnabled() && getBool("EMAIL_GROUP_CHANGES_ENABLED", true) && !!host && !!from;
+}
 
 function scheduleDebouncedGroupsEmail({ user, beforeIds, afterIds }) {
   if (!getBool("EMAIL_GROUP_CHANGES_ENABLED", true)) return;
@@ -3401,7 +3400,8 @@ async function syncUsersForTemplateSave({
 
   let syncCtx = preloadedSyncCtx;
   if (applyGroupOverwrite && !syncCtx) {
-    const allVisibleGroups = await directoryRepo.listGroupsMatching({ includeHidden: false, limit: 500 });
+    // Every group: a page limit here would silently skip template groups past it.
+    const allVisibleGroups = await directoryRepo.listAllLocalGroups({ includeHidden: false });
     syncCtx = buildTemplateGroupSyncContext(allVisibleGroups);
   }
 
@@ -3573,7 +3573,7 @@ async function syncUsersForBulkTemplateGroupDelta({
   });
 
   const syncCtx = buildTemplateGroupSyncContext(
-    await directoryRepo.listGroupsMatching({ includeHidden: false, limit: 500 })
+    await directoryRepo.listAllLocalGroups({ includeHidden: false })
   );
   const targetGroupId = syncCtx.byName.get(normalizedGroupName.toLowerCase()) || "";
   if (!targetGroupId) {
@@ -3831,443 +3831,34 @@ async function getUsersByUsernames(usernames, options = {}) {
   return directoryRepo.getUsersByUsernames(list);
 }
 
-async function backfillMissingUserRoles({ dryRun = true } = {}) {
-  const users = await getAllUsersRaw({ includeHiddenPrefixes: true });
-  const list = Array.isArray(users) ? users : [];
-  const sampleUsers = [];
-  const skippedUsers = [];
-  let updated = 0;
-  let skipped = 0;
-
-  for (const user of list) {
-    if (shouldSkipRoleBackfillForUser(user)) {
-      skipped += 1;
-      if (skippedUsers.length < 100) {
-        skippedUsers.push(String(user?.username || user?.pk || ""));
-      }
-      continue;
-    }
-
-    const attrs = user?.attributes || {};
-    const roleValue = String(attrs.role || "").trim();
-    if (roleValue) continue;
-
-    const newAttrs = {
-      ...attrs,
-      role: DEFAULT_ATAK_ROLE,
-    };
-
-    if (!dryRun) {
-      try {
-        if (!String(user?.uuid || user?.id || "").trim()) {
-          throw new Error("Missing local user id");
-        }
-        await enqueueLocalUserAttributePatch(user, newAttrs);
-      } catch (err) {
-        // Ignore accounts we cannot update locally (common for incomplete directory rows).
-        skipped += 1;
-        if (skippedUsers.length < 100) {
-          skippedUsers.push(String(user?.username || user?.pk || ""));
-        }
-        continue;
-      }
-    }
-
-    updated += 1;
-    if (sampleUsers.length < 100) {
-      sampleUsers.push(String(user?.username || user?.pk || ""));
-    }
-  }
-
-  if (!dryRun && updated > 0) {
-    invalidateUsersCache();
-  }
-
-  return {
-    defaultRole: DEFAULT_ATAK_ROLE,
-    scanned: list.length,
-    updated,
-    skipped,
-    dryRun: !!dryRun,
-    sampleUsers,
-    skippedUsers,
-  };
-}
-
-async function getMissingUserRoleStats() {
-  const users = await getAllUsersRaw({ includeHiddenPrefixes: true });
-  const list = Array.isArray(users) ? users : [];
-  let missing = 0;
-  let skipped = 0;
-  const sampleUsers = [];
-  const skippedUsers = [];
-
-  for (const user of list) {
-    if (shouldSkipRoleBackfillForUser(user)) {
-      skipped += 1;
-      if (skippedUsers.length < 25) {
-        skippedUsers.push(String(user?.username || user?.pk || ""));
-      }
-      continue;
-    }
-
-    const attrs = user?.attributes || {};
-    const roleValue = String(attrs.role || "").trim();
-    if (roleValue) continue;
-    missing += 1;
-    if (sampleUsers.length < 25) {
-      sampleUsers.push(String(user?.username || user?.pk || ""));
-    }
-  }
-
-  return {
-    scanned: list.length,
-    missing,
-    skipped,
-    needsBackfill: missing > 0,
-    sampleUsers,
-    skippedUsers,
-    defaultRole: DEFAULT_ATAK_ROLE,
-  };
-}
-
-async function getMissingUserRolePreviewRows() {
-  const users = await getAllUsersRaw({ includeHiddenPrefixes: true });
-  const list = Array.isArray(users) ? users : [];
-  const rows = [];
-
-  for (const user of list) {
-    const attrs = user?.attributes || {};
-    const username = String(user?.username || "").trim();
-    const displayName = String(user?.name || "").trim();
-    const userId = String(user?.pk || user?.id || "").trim();
-    const agencySuffix = String(
-      attrs.agency || accessSvc.resolveAgencySuffixFromUser(user) || ""
-    ).trim().toLowerCase();
-    const currentRole = String(attrs.role || "").trim();
-
-    if (shouldSkipRoleBackfillForUser(user)) {
-      continue;
-    }
-    if (currentRole) continue;
-
-    rows.push({
-      username,
-      displayName,
-      userId,
-      agencySuffix,
-      currentRole: "",
-      newRole: DEFAULT_ATAK_ROLE,
-      action: "will_set_role",
-    });
-  }
-
-  rows.sort((a, b) =>
-    String(a.username || "").localeCompare(String(b.username || ""), undefined, {
-      sensitivity: "base",
-    })
-  );
-  return rows;
-}
-
-function computeCurrentTemplateForUser({
-  user,
-  templatesByAgencySuffix,
-  groupNameToId,
-  visibleGroupIds,
-  ignoredGroupIds = null,
-} = {}) {
-  const attrs = user?.attributes || {};
-  const agencySuffix = String(attrs.agency || "").trim().toLowerCase();
-  if (!agencySuffix) return null;
-
-  const templates = Array.isArray(templatesByAgencySuffix.get(agencySuffix))
-    ? templatesByAgencySuffix.get(agencySuffix)
-    : [];
-
-  const ignore =
-    ignoredGroupIds instanceof Set ? ignoredGroupIds : loadMutualAidCreatedGroupIdSet();
-  const userGroupIds = normalizeIdSet(user?.groups || []);
-  const userVisible = new Set(
-    Array.from(userGroupIds).filter((id) => {
-      const sid = String(id);
-      if (!visibleGroupIds.has(sid)) return false;
-      if (ignore.has(sid)) return false;
-      return true;
-    })
-  );
-
-  for (const t of templates) {
-    const templateGroupNames = Array.isArray(t?.groups) ? t.groups : [];
-    const tplVisibleIds = new Set();
-    for (const gName of templateGroupNames) {
-      const gid = groupNameToId.get(String(gName || "").trim().toLowerCase());
-      if (!gid) continue;
-      if (!visibleGroupIds.has(String(gid))) continue;
-      tplVisibleIds.add(String(gid));
-    }
-    if (!tplVisibleIds.size) continue;
-    if (idSetsEqual(tplVisibleIds, userVisible)) {
-      return String(t?.name || "").trim() || "Manual Group Selection";
-    }
-  }
-
-  return "Manual Group Selection";
-}
-
-function userCurrentTemplate(user) {
-  const attrs = user?.attributes && typeof user.attributes === "object" ? user.attributes : {};
-  return String(attrs.current_template || user?.current_template || "").trim();
-}
-
-async function loadCurrentTemplateMatchContext() {
-  const templates = templatesStore.load();
-  const allGroups = await directoryRepo.listAllLocalGroups({ includeHidden: false });
-
-  const groupNameToId = new Map(
-    (Array.isArray(allGroups) ? allGroups : []).map((g) => [
-      String(g?.name || "").trim().toLowerCase(),
-      String(g?.pk || "").trim(),
-    ])
-  );
-  const visibleGroupIds = new Set(
-    (Array.isArray(allGroups) ? allGroups : [])
-      .map((g) => String(g?.pk || "").trim())
-      .filter(Boolean)
-  );
-
-  const templatesByAgencySuffix = new Map();
-  for (const t of Array.isArray(templates) ? templates : []) {
-    const sfx = String(t?.agencySuffix || "").trim().toLowerCase();
-    if (!sfx) continue;
-    if (!templatesByAgencySuffix.has(sfx)) templatesByAgencySuffix.set(sfx, []);
-    templatesByAgencySuffix.get(sfx).push(t);
-  }
-
-  return {
-    templatesByAgencySuffix,
-    groupNameToId,
-    visibleGroupIds,
-    ignoredGroupIds: loadMutualAidCreatedGroupIdSet(),
-  };
-}
-
-async function persistUserCurrentTemplate(user, desired) {
-  const attrs = user?.attributes && typeof user.attributes === "object" ? user.attributes : {};
-  const nextAttrs = withEffectiveAgencyColor({ ...attrs, current_template: desired });
-  await db.withTransaction(async (c) => {
-    await directoryRepo.updateLocalUser(user.uuid || user.id, { attributes: nextAttrs }, c);
-    if (user.authentik_pk) {
-      await authentikOutbox.enqueue(
-        {
-          kind: "patch_user",
-          entityType: "user",
-          entityId: user.uuid || user.id,
-          authentikPk: user.authentik_pk,
-          username: user.username,
-          payload: { authentikPk: user.authentik_pk, patch: { attributes: nextAttrs } },
-        },
-        c
-      );
-    }
-  });
-}
-
 /**
- * Recompute attributes.current_template for users in an agency after group/template renames.
- * Uses fresh group list + template definitions so template-prefill matching stays consistent.
+ * After an agency's groups were renamed: fix template names that are blank or
+ * point to a template that no longer exists. Users whose groups merely differ
+ * from their template keep it; that is an admin's call (Template Review).
  */
 async function reconcileCurrentTemplateForAgencySuffix(agencySuffix) {
   const sfx = String(agencySuffix || "").trim().toLowerCase();
   if (!sfx) return { scanned: 0, updated: 0 };
 
-  const ctx = await loadCurrentTemplateMatchContext();
-  const templatesByAgencySuffix = new Map();
-  templatesByAgencySuffix.set(sfx, ctx.templatesByAgencySuffix.get(sfx) || []);
-
+  const templateReview = require("./templateReview.service");
+  const ctx = await templateReview.loadContext();
   let scanned = 0;
   let updated = 0;
-  const users = await directoryRepo.listUsersByAgencySuffix(sfx);
-
-  for (const user of users) {
-    const attrs = user?.attributes && typeof user.attributes === "object" ? user.attributes : {};
-    if (String(attrs.agency || user.agency || "").trim().toLowerCase() !== sfx) continue;
-    if (shouldSkipCurrentTemplateBackfillForUser(user)) continue;
-
+  for (const user of await directoryRepo.listUsersByAgencySuffix(sfx)) {
+    if (isUserManagedElsewhere(user) || isIntegrationUser(user)) continue;
     scanned += 1;
-    const desired = computeCurrentTemplateForUser({
-      user,
-      templatesByAgencySuffix,
-      groupNameToId: ctx.groupNameToId,
-      visibleGroupIds: ctx.visibleGroupIds,
-      ignoredGroupIds: ctx.ignoredGroupIds,
-    });
-    if (desired == null) continue;
-
-    const current = userCurrentTemplate(user);
-    if (current === desired) continue;
+    const issue = templateReview.analyzeUser(user, ctx);
+    if (issue?.kind !== "blank" && issue?.kind !== "unknown") continue;
     if (!String(user?.uuid || user?.id || "").trim()) continue;
-
-    await persistUserCurrentTemplate(user, desired);
+    await enqueueLocalUserAttributePatch(
+      user,
+      withEffectiveAgencyColor({ ...user.attributes, current_template: issue.suggested })
+    );
     updated += 1;
   }
 
   if (updated > 0) invalidateUsersCache();
   return { scanned, updated };
-}
-
-async function getCurrentTemplateBackfillStats() {
-  const [list, ctx] = await Promise.all([
-    getAllUsersRaw({ includeHiddenPrefixes: true }),
-    loadCurrentTemplateMatchContext(),
-  ]);
-
-  let missing = 0;
-  let mismatch = 0;
-  let skipped = 0;
-  const sampleUsers = [];
-
-  for (const user of list) {
-    if (shouldSkipCurrentTemplateBackfillForUser(user)) {
-      skipped += 1;
-      continue;
-    }
-    const desired = computeCurrentTemplateForUser({ user, ...ctx });
-    if (desired == null) {
-      skipped += 1;
-      continue;
-    }
-    const current = userCurrentTemplate(user);
-    if (!current) {
-      missing += 1;
-      if (sampleUsers.length < 25) sampleUsers.push(String(user?.username || user?.pk || ""));
-      continue;
-    }
-    if (current !== desired) {
-      mismatch += 1;
-      if (sampleUsers.length < 25) sampleUsers.push(String(user?.username || user?.pk || ""));
-    }
-  }
-
-  const needsBackfill = (missing + mismatch) > 0;
-  return {
-    scanned: list.length,
-    missing,
-    mismatch,
-    skipped,
-    needsBackfill,
-    sampleUsers,
-  };
-}
-
-async function backfillCurrentTemplateAttributes({ dryRun = true } = {}) {
-  const [list, ctx] = await Promise.all([
-    getAllUsersRaw({ includeHiddenPrefixes: true }),
-    loadCurrentTemplateMatchContext(),
-  ]);
-
-  let updated = 0;
-  let skipped = 0;
-  let failed = 0;
-  const sampleUsers = [];
-  const failedUsers = [];
-
-  for (const user of list) {
-    if (shouldSkipCurrentTemplateBackfillForUser(user)) {
-      skipped += 1;
-      continue;
-    }
-    const desired = computeCurrentTemplateForUser({ user, ...ctx });
-    if (desired == null) {
-      skipped += 1;
-      continue;
-    }
-    const current = userCurrentTemplate(user);
-    if (current === desired) continue;
-    if (!String(user?.uuid || user?.id || "").trim()) {
-      skipped += 1;
-      continue;
-    }
-
-    if (!dryRun) {
-      try {
-        await persistUserCurrentTemplate(user, desired);
-      } catch {
-        failed += 1;
-        if (failedUsers.length < 100) failedUsers.push(String(user?.username || user?.pk || ""));
-        continue;
-      }
-    }
-    updated += 1;
-    if (sampleUsers.length < 100) sampleUsers.push(String(user?.username || user?.pk || ""));
-  }
-
-  if (!dryRun && updated > 0) invalidateUsersCache();
-  return {
-    scanned: list.length,
-    updated,
-    skipped,
-    failed,
-    dryRun: !!dryRun,
-    sampleUsers,
-    failedUsers,
-  };
-}
-
-async function getCurrentTemplateBackfillPreviewRows() {
-  const [list, ctx] = await Promise.all([
-    getAllUsersRaw({ includeHiddenPrefixes: true }),
-    loadCurrentTemplateMatchContext(),
-  ]);
-
-  const rows = [];
-  for (const user of list) {
-    const attrs = user?.attributes || {};
-    const agencySuffix = String(attrs.agency || user.agency || "").trim().toLowerCase();
-    const current = userCurrentTemplate(user);
-    const username = String(user?.username || "").trim();
-    const displayName = String(user?.name || "").trim();
-    const userId = String(user?.pk || user?.id || "").trim();
-
-    if (shouldSkipCurrentTemplateBackfillForUser(user)) {
-      rows.push({
-        username,
-        displayName,
-        userId,
-        agencySuffix,
-        currentTemplate: current,
-        computedTemplate: "",
-        action: "skipped_mutual_aid_or_locked",
-      });
-      continue;
-    }
-
-    const desired = computeCurrentTemplateForUser({ user, ...ctx });
-
-    if (desired == null) {
-      rows.push({
-        username,
-        displayName,
-        userId,
-        agencySuffix,
-        currentTemplate: current,
-        computedTemplate: "",
-        action: "skipped_no_agency",
-      });
-      continue;
-    }
-
-    rows.push({
-      username,
-      displayName,
-      userId,
-      agencySuffix,
-      currentTemplate: current,
-      computedTemplate: desired,
-      action: current === desired ? "no_change" : "would_update",
-    });
-  }
-  return rows;
 }
 
 async function getCurrentTemplateCountsByTemplate(options = {}) {
@@ -4491,12 +4082,7 @@ module.exports = {
   updateRadioCallsign,
   updatePhone,
   isUserPhoneNumberFieldEnabled,
-  backfillMissingUserRoles,
-  getMissingUserRoleStats,
-  getMissingUserRolePreviewRows,
-  backfillCurrentTemplateAttributes,
-  getCurrentTemplateBackfillStats,
-  getCurrentTemplateBackfillPreviewRows,
+  isUserManagedElsewhere,
   getCurrentTemplateCountsByTemplate,
   toggleUserActive,
   bulkDisableUsersForAgency,
@@ -4511,6 +4097,7 @@ module.exports = {
   buildUsersExportCsv,
   bulkSetCurrentTemplateForAgencyUsers,
   withEffectiveAgencyColor,
+  groupChangeEmailsOn,
   syncUsersForTemplateSave,
   syncUsersForBulkTemplateGroupDelta,
   reconcileCurrentTemplateForAgencySuffix,

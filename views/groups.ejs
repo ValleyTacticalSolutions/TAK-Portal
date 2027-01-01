@@ -429,6 +429,7 @@
             </div>
           </div>
 
+          <div id="templateNudges"></div>
           <div class="modalStickyFooter membersMassFooter row">
             <span id="massMsg" class="msg"></span>
             <button class="btn success" id="massApplyBtn" type="button">ASSIGN FOR SELECTED AGENCIES</button>
@@ -455,6 +456,7 @@
 </div>
 
 
+<script src="/template-nudge.js"></script>
 <script>
 const membersOverlay = document.getElementById("membersOverlay");
 const membersCloseBtn = document.getElementById("membersCloseBtn");
@@ -2162,6 +2164,11 @@ function updateMassChrome(){
   if (templateModeVerb) templateModeVerb.textContent = adding ? "add" : "remove";
 }
 
+/** Suggest updating the template too, so its next save doesn't undo this change. */
+function showTemplateNudges(nudges){
+  window.TemplateNudge?.render(document.getElementById("templateNudges"), nudges, refreshMembersAfterMass);
+}
+
 function setMassAction(next){
   massAction = next === "unassign" ? "unassign" : "assign";
   updateMassChrome();
@@ -2169,6 +2176,7 @@ function setMassAction(next){
 }
 
 function resetMassPane(){
+  showTemplateNudges([]);
   if (agencySearch) agencySearch.value = "";
   if (agencyTypeSearch) agencyTypeSearch.value = "";
   if (userSearch) userSearch.value = "";
@@ -2568,6 +2576,7 @@ window.removeUserFromGroup = async (userPk) => {
       return;
     }
 
+    showTemplateNudges(out.templateNudges);
     await loadMembersPage(membersCurrentPage);
     if (!activeMembers.length && membersHasPrev) {
       await loadMembersPage(Math.max(1, membersCurrentPage - 1));
@@ -3051,6 +3060,7 @@ const templateBulkPhaseLabel = (phase) => {
 
 if (massApplyBtn) {
   massApplyBtn.onclick = async () => {
+  showTemplateNudges([]);
   setMsg(massMsg, "");
   if (!activeMassGroupId) return setMsg(massMsg, "No target group / channel selected.", false);
   if (groupActionsLocked(activeMassGroupName)) {
@@ -3242,6 +3252,7 @@ if (massApplyBtn) {
         `Completed. Matched ${Number(result.matched || 0)} user(s). Updated ${Number(result.updated || 0)}.${Number(result.skippedLastGroup) ? ` Kept ${Number(result.skippedLastGroup)} user(s) whose only group / channel this is.` : ""} • ${fmtMassElapsed(elapsedMs)}`,
         true
       );
+      showTemplateNudges(result.templateNudges);
       done = true;
     }
     await refreshMembersAfterMass();
