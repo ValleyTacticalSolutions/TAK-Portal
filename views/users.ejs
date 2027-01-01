@@ -1353,7 +1353,7 @@ if (csvBtn && csvFileInput) {
         if (out.status === "running") {
           const label = phase === "validating" ? "Validating" : phase === "creating" ? "Creating" : "Working";
           setMsg(`${label}… ${pct}% (${processed}/${total || "?"}) • Created ${created} • Skipped ${skipped} • ${elapsedSec}s`, true);
-          return;
+          return false;
         }
 
         // Done or failed
@@ -1363,7 +1363,7 @@ if (csvBtn && csvFileInput) {
           if (pollTimer) clearInterval(pollTimer);
           pollTimer = null;
           csvBtn.disabled = false;
-          return;
+          return true;
         }
 
         // done
@@ -1422,11 +1422,13 @@ if (csvBtn && csvFileInput) {
         if (pollTimer) clearInterval(pollTimer);
         pollTimer = null;
         csvBtn.disabled = false;
+        return true;
       };
 
       // Run immediately, then every second
-      await poll();
-      pollTimer = setInterval(() => {
+      // poll() resolves true when the job already finished or failed; then no timer.
+      const finished = await poll();
+      if (!finished) pollTimer = setInterval(() => {
         poll().catch(err => {
           console.error(err);
           setMsg(err.message || "CSV import failed", false);
