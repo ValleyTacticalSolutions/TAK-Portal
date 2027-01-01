@@ -8,7 +8,7 @@
  * - wrap-git-pull.sh restores them, pulls, re-runs the installer, and stops (changing
  *   nothing) on edits the Marketplace didn't make;
  * - uninstall puts back files only that plugin changed;
- * - the Marketplace page has an Update CloudTAK action that runs the wrapped pull.
+ * - TAK Portal itself never updates CloudTAK: no button, job kind or service function.
  */
 const assert = require("assert");
 const fs = require("fs");
@@ -178,7 +178,7 @@ rm -f "$BEFORE"
   assert.match(vue, /cam-depot-stills/, "plugin vue patch re-applied");
   assert.strictEqual(read("app/tsconfig.json"), "{\"compilerOptions\":{\"strict\":true}}\n", "align file restored before pull");
 
-  // Nothing new upstream: still succeeds and reports no change (Update CloudTAK skips the rebuild).
+  // Nothing new upstream: still succeeds and reports no change.
   r = runBash([B(wrap), B(ct)]);
   assert.strictEqual(r.status, 0, r.stderr + r.stdout);
   assert.match(r.stdout, new RegExp(`^MARKETPLACE_PULL_HEAD ${upHead} ${upHead}$`, "m"));
@@ -242,7 +242,7 @@ assert.ok(
   recordAt > installScript.indexOf('restore_marketplace_package_lock "$CT"\nif [ -n "$TOUCH_SCRIPT" ]'),
   "record after the lock restore so package-lock.json is not credited to the plugin"
 );
-assert.match(installScript, /Update CloudTAK on the Marketplace page, or run \$host_dir\/wrap-git-pull\.sh before \.\/cloudtak\.sh update/);
+assert.match(installScript, /To update CloudTAK, run \$host_dir\/wrap-git-pull\.sh before \.\/cloudtak\.sh update/);
 
 const uninstallScript = marketplace.uninstallRemoteScript("/home/u/CloudTAK", "cam-depot", [], "cam-depot");
 assert.ok(
@@ -251,22 +251,10 @@ assert.ok(
   "uninstall forgets the plugin's record before UNINSTALL_OK"
 );
 
-const updateScript = marketplace.cloudtakUpdateRemoteScript("/home/u/CloudTAK", "api");
-assert.match(updateScript, /ensure_marketplace_git_pull_wrap "\$CT" ""/);
-assert.match(updateScript, /bash "\$WRAP" "\$CT"/);
-assert.strictEqual(typeof marketplace.queueCloudtakUpdate, "function");
-
-// --- Update CloudTAK action: route kind, change-job busy lists, page button.
-const routesSrc = fs.readFileSync(path.join(__dirname, "..", "routes", "cloudtakMarketplace.routes.js"), "utf8");
-assert.match(routesSrc, /"cloudtak-update"\]\);/, "route accepts kind cloudtak-update");
-assert.match(routesSrc, /marketplace\.queueCloudtakUpdate\(createdBy\)/);
-const view = fs.readFileSync(path.join(__dirname, "..", "views", "cloudtak-marketplace.ejs"), "utf8");
-assert.match(view, /<button type="button" class="btn" id="mpUpdateCloudtak" style="display:none;">Update CloudTAK<\/button>/);
-assert.match(view, /postJob\(\{ kind: "cloudtak-update" \}\)/);
-assert.match(view, /status\.ssh && status\.ssh\.configured/, "button only when CloudTAK SSH is set up");
-assert.match(view, /"Confirm Update"/, "second click confirms");
-assert.strictEqual((view.match(/j\.kind === "cleanup" \|\| j\.kind === "cloudtak-update"\)/g) || []).length, 2, "busy/active job lists include cloudtak-update");
-const svcSrc = fs.readFileSync(path.join(__dirname, "..", "services", "cloudtakMarketplace.service.js"), "utf8");
-assert.match(svcSrc, /"cleanup", "cloudtak-update"\]\.includes/, "cloudtak-update is a change job (one rebuild, busy lock)");
+// --- The portal has no way to update CloudTAK itself.
+for (const rel of ["routes/cloudtakMarketplace.routes.js", "views/cloudtak-marketplace.ejs", "services/cloudtakMarketplace.service.js"]) {
+  const src = fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
+  assert.doesNotMatch(src, /cloudtak-update|mpUpdateCloudtak|queueCloudtakUpdate|Update CloudTAK on the Marketplace page/, `${rel} must not update CloudTAK`);
+}
 
 console.log("cloudtakMarketplace.gitPullWrap tests passed");

@@ -3503,7 +3503,7 @@ function isBusyJob(job) {
 }
 
 function isChangeKind(kind) {
-  return ["install", "update", "uninstall", "update-all", "cleanup", "cloudtak-update"].includes(String(kind || ""));
+  return ["install", "update", "uninstall", "update-all", "cleanup"].includes(String(kind || ""));
 }
 
 function newestJobStamp(job) {
@@ -4974,7 +4974,7 @@ if [ "\${#FAILED_PLUGINS[@]}" -gt 0 ]; then
   echo "ERROR: CloudTAK was pulled, but these plugins need attention before a rebuild: \${FAILED_PLUGINS[*]}" >&2
   exit 1
 fi
-echo "CloudTAK pulled and Marketplace plugins re-applied. Rebuild with ./cloudtak.sh update, or use Update CloudTAK on the Marketplace page."
+echo "CloudTAK pulled and Marketplace plugins re-applied. Rebuild with ./cloudtak.sh update."
 `.trim();
 }
 
@@ -5230,7 +5230,7 @@ CTAK_WRAP_GIT_PULL
   fi
   rm -f "$tmp_wrap" || true
   if [ -f "$host_dir/wrap-git-pull.sh" ]; then
-    echo "To update CloudTAK, use Update CloudTAK on the Marketplace page, or run $host_dir/wrap-git-pull.sh before ./cloudtak.sh update (a plain ./cloudtak.sh update stops at git pull)."
+    echo "To update CloudTAK, run $host_dir/wrap-git-pull.sh before ./cloudtak.sh update (a plain ./cloudtak.sh update stops at git pull)."
   fi
   return 0
 }
@@ -7080,10 +7080,6 @@ async function runChangeBatch(jobs) {
         const c = await performCleanup(job);
         if (c && c.path) lastLoc = c;
         if (c && c.needsRebuild) needsRebuild = true;
-      } else if (job.kind === "cloudtak-update") {
-        const u = await performCloudtakUpdate(job);
-        if (u && u.path) lastLoc = u;
-        if (u && u.needsRebuild) needsRebuild = true;
       } else if (job.kind === "update-all") {
         for (const p of item.plugins) {
           appendJobLog(job.id, `Updating ${p.name}`);
@@ -7702,45 +7698,6 @@ async function performCleanup(job) {
   return { path: out.path || "", composeService: out.composeService || "", needsRebuild: removed.some((i) => i.needsRebuild) };
 }
 
-/**
- * Update CloudTAK from the Marketplace page (#273): refresh wrap-git-pull.sh, then run it
- * (refuse foreign edits, restore Marketplace edits, git pull, re-run plugin installers,
- * re-align). The batch then rebuilds once, like any other change.
- */
-function cloudtakUpdateRemoteScript(ct, service) {
-  const svc = service || "api";
-  return `
-set -euo pipefail
-CT=${ssh.shellQuote(ct)}
-${checkoutPreflightBash()}
-${pluginPrivilegeBash({ composeService: svc })}
-${pluginMarketplaceGitHygieneBash()}
-require_cloudtak_checkout "$CT"
-[ -d "$CT/.git" ] || { echo "ERROR: $CT is not a git checkout, so it cannot be updated with git pull." >&2; exit 1; }
-ensure_marketplace_git_pull_wrap "$CT" ""
-WRAP="$(marketplace_host_dir "$CT")/wrap-git-pull.sh"
-[ -f "$WRAP" ] || { echo "ERROR: could not install the Marketplace pull helper ($WRAP)." >&2; exit 1; }
-echo "=== Updating CloudTAK: git pull with Marketplace plugins re-applied ==="
-bash "$WRAP" "$CT"
-`.trim();
-}
-
-function queueCloudtakUpdate(createdBy) {
-  return enqueueJob({ kind: "cloudtak-update", createdBy });
-}
-
-async function performCloudtakUpdate(job) {
-  const loc = await ensureCheckoutPath();
-  if (!loc.ok) throw new Error(loc.message || "CloudTAK path not found");
-  appendJobLog(job.id, `Updating CloudTAK at ${loc.path}`);
-  await stageMarketplaceHelperSource(job.id);
-  const result = await runLoggedScript(job.id, cloudtakUpdateRemoteScript(loc.path, loc.composeService), 15 * 60 * 1000);
-  const m = /^MARKETPLACE_PULL_HEAD (\S+) (\S+)\s*$/m.exec(String((result && result.stdout) || ""));
-  const unchanged = !!(m && m[1] !== "none" && m[1] === m[2]);
-  if (unchanged) appendJobLog(job.id, "CloudTAK is already up to date. Nothing to rebuild.");
-  return { path: loc.path, composeService: loc.composeService || "", needsRebuild: !unchanged };
-}
-
 module.exports = {
   pluginRuntimeCleanupBash,
   canSkipHostScan,
@@ -7749,7 +7706,6 @@ module.exports = {
   HOST_PACKAGE_JSON_FILES,
   checkLeftovers,
   queueCleanup,
-  queueCloudtakUpdate,
   performCleanup,
   leftoverPlan,
   leftoverScript,
@@ -7882,7 +7838,6 @@ module.exports = {
   MARKETPLACE_HELPER_SUDOERS,
   MARKETPLACE_GIT_RESTORE_PATHS,
   marketplacePluginRecordBash,
-  cloudtakUpdateRemoteScript,
   RUBBER_SHEET_PDFJS_VERSION,
   ensureMarketplaceHostNpmDepsBash,
   marketplaceWrapGitPullScript,

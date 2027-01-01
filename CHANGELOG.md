@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Template Review replaces the template migration and CSV preview<br>
 ✨ `Enhancement` - Mass assign suggests updating the template too<br>
 ✨ `Enhancement` - Theme button moved to the sidebar next to Log Out<br>
+✨ `Enhancement` - Marketplace no longer updates CloudTAK itself, only plugins<br>
 🐛 `Bug Fix` - Template edits now reach users on servers with many groups<br>
 🐛 `Bug Fix` - Quick CSV import no longer keeps polling after it finishes<br>
 🔒 `Security` - Data Sync access debug hides other agencies' missions and groups<br>
