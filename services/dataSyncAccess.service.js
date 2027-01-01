@@ -508,7 +508,6 @@ async function resolveGroupsForUser(authUser, takPayload) {
       authentikAllowedCount: allowed.length,
       managedMutualAidCount: managedMa.length,
       takGroupCount: takNames.length,
-      takSample: takNames.slice(0, 12),
       resolvedGroupCount: groups.length,
       matches: matchDetails,
     },
@@ -1003,11 +1002,15 @@ async function buildAccessDebug(authUser) {
   const mutualAidManaged = getManagedMutualAidGroupsForUser(authUser);
   const resolved = await resolveGroupsForUser(authUser, takGroupsRaw);
 
-  const missionFilterPreview = missionsRaw.map((m) => ({
+  let missionFilterPreview = missionsRaw.map((m) => ({
     ...m,
     allowed: takGroupNameAllowed(m.singleGroup || "", allowedKeySet),
     allowedOnMap: takGroupNameAllowed(m.singleGroup || "", mapMissionKeySet),
   }));
+  // Non-global callers must not see other agencies' missions or TAK group names.
+  if (!access.isGlobalAdmin) {
+    missionFilterPreview = missionFilterPreview.filter((m) => m.allowed || m.allowedOnMap);
+  }
 
   return {
     user: {
@@ -1017,8 +1020,8 @@ async function buildAccessDebug(authUser) {
       allowedAgencySuffixes: access.allowedAgencySuffixes,
     },
     takGroups: {
-      count: takGroupsRaw.length,
-      sample: takGroupsRaw.slice(0, 20),
+      count: access.isGlobalAdmin ? takGroupsRaw.length : 0,
+      sample: access.isGlobalAdmin ? takGroupsRaw.slice(0, 20) : [],
       error: takError,
     },
     authentikAllowedGroups: allowed,
@@ -1027,7 +1030,7 @@ async function buildAccessDebug(authUser) {
     resolvedUiGroups: resolved.groups,
     resolvedDebug: resolved.debug,
     missions: {
-      count: missionsRaw.length,
+      count: missionFilterPreview.length,
       preview: missionFilterPreview,
       error: missionsError,
     },
