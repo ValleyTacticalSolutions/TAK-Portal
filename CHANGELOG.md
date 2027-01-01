@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
-### v2.1.18 - IN PROGRESS
+### v2.1.18 - 01/01/27
 🎉 `New Feature` - Suggest Templates finds users who could share a template<br>
 ✨ `Enhancement` - Template Review replaces the template migration and CSV preview<br>
 ✨ `Enhancement` - Mass assign suggests updating the template too<br>
