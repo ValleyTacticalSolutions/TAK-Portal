@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.  Minor qual
 ✨ `Enhancement` - Mass assign suggests updating the template too<br>
 ✨ `Enhancement` - Theme button moved to the sidebar next to Log Out<br>
 🐛 `Bug Fix` - Template edits now reach users on servers with many groups<br>
+🐛 `Bug Fix` - Quick CSV import no longer keeps polling after it finishes<br>
 🔒 `Security` - Data Sync access debug hides other agencies' missions and groups<br>
 
 ### v2.1.17 - 12/31/26
