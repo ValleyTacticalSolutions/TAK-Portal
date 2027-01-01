@@ -4206,19 +4206,10 @@ function getAgencyLabelBySuffix(sfxRaw){
   return prefix ? `${name} (${prefix})` : name;
 }
 
-/** Nothing to do: on Assign the template already has the group / channel, on Unassign it doesn't. */
-function templateNothingToDo(t){
-  const name = String(activeMassGroupName || "").trim();
-  return t.groups.includes(name) === (massAction !== "unassign");
-}
-
 function renderTemplateSourceList(){
   if (!templateList) return;
   const needle = String(templateSearch?.value || "").trim().toLowerCase();
-  const unassigning = massAction === "unassign";
-  for (const t of templatesCache || []) {
-    if (templateNothingToDo(t)) selectedTemplateIndices.delete(String(t.idx));
-  }
+  const activeGroupName = String(activeMassGroupName || "").trim();
   const items = (templatesCache || [])
     .slice()
     .sort((a, b) => {
@@ -4239,16 +4230,9 @@ function renderTemplateSourceList(){
   templateList.innerHTML = items.map((t) => {
     const id = String(t.idx);
     const checked = selectedTemplateIndices.has(id) ? "checked" : "";
+    const hasGroup = !!(activeGroupName && Array.isArray(t.groups) && t.groups.includes(activeGroupName));
     const label = `${getAgencyLabelBySuffix(t.agencySuffix)} - ${t.name}`;
-    if (templateNothingToDo(t)) {
-      return `
-        <label class="groupItem isDisabled">
-          <input type="checkbox" class="srcTemplateChk" value="${esc(id)}" disabled />
-          <span>${esc(label)} (${unassigning ? "Not Assigned" : "Already Assigned"})</span>
-        </label>
-      `;
-    }
-    const rowStyle = unassigning
+    const rowStyle = hasGroup
       ? "background: rgba(46, 160, 67, 0.18); border: 1px solid rgba(46, 160, 67, 0.45);"
       : "background: rgba(248, 81, 73, 0.14); border: 1px solid rgba(248, 81, 73, 0.35);";
     return `
@@ -4280,7 +4264,6 @@ function updateMassChrome(){
 
 function setMassAction(action){
   massAction = action === "unassign" ? "unassign" : "assign";
-  renderTemplateSourceList();
   updateMassChrome();
 }
 
@@ -4478,7 +4461,7 @@ if (templateSearch) {
 }
 if (templateSelectAll) {
   templateSelectAll.onclick = () => {
-    templateList.querySelectorAll("input.srcTemplateChk:not(:disabled)").forEach((c) => {
+    templateList.querySelectorAll("input.srcTemplateChk").forEach((c) => {
       const id = String(c.value || "").trim();
       if (id) selectedTemplateIndices.add(id);
     });

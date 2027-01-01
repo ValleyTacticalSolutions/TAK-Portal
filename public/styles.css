@@ -1234,20 +1234,6 @@ label.btn {
     background: var(--hover);
 }
 
-/* A choice with nothing to change, e.g. a template that already has the group / channel. */
-body .groupItem.isDisabled,
-body .groupItem.isDisabled:hover {
-    background: none;
-    border: 1px solid var(--line);
-    color: var(--muted);
-    cursor: not-allowed;
-}
-
-body .groupItem.isDisabled input {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
 .groupItem input {
     margin: 0;
     width: 16px;
