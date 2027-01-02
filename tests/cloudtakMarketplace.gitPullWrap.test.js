@@ -86,6 +86,7 @@ const read = (rel) => fs.readFileSync(path.join(ct, rel), "utf8");
 try {
   // Upstream CloudTAK and the operator's clone of it.
   writeFile(path.join(up, "docker-compose.yml"), "services: {}\n");
+  writeFile(path.join(up, "tasks/pmtiles/Dockerfile.compose"), "FROM node:22\nRUN echo pmtiles\n");
   writeFile(path.join(up, "README.md"), "CloudTAK\n");
   writeFile(path.join(up, ".dockerignore"), "node_modules\n");
   writeFile(path.join(up, "app/package.json"), "{\"name\":\"app\",\"version\":\"14.7.0\"}\n");
@@ -194,6 +195,49 @@ rm -f "$BEFORE"
   r = runBash([B(wrap), B(ct)]);
   assert.strictEqual(r.status, 0, r.stderr + r.stdout);
 
+  // --- An outside installer (infra-TAK) edits CloudTAK files the Marketplace didn't (#357).
+  const extDir = path.join(hostDir, "external");
+  const compose = () => read("docker-compose.yml");
+  const pmtiles = () => read("tasks/pmtiles/Dockerfile.compose");
+  writeFile(path.join(ct, "docker-compose.yml"), "services: {}\n# infratak\n");
+  writeFile(path.join(ct, "tasks/pmtiles/Dockerfile.compose"), "FROM node:22\nRUN echo pmtiles-infratak\n");
+  // Without a record: stops, changes nothing, and says where an outside installer records them.
+  r = runBash([B(wrap), B(ct)]);
+  assert.strictEqual(r.status, 2, r.stderr + r.stdout);
+  assert.match(r.stderr, /^ {2}docker-compose\.yml$/m);
+  assert.match(r.stderr, /external\/<name>\.touched/);
+  // With a record (no trailing newline): kept, pulled over, and put back.
+  writeFile(path.join(extDir, "infra-tak.touched"), "docker-compose.yml\ntasks/pmtiles/Dockerfile.compose");
+  writeFile(path.join(up, "docker-compose.yml"), "# 14.15\nservices: {}\n");
+  git(up, "commit", "-qam", "14.15.0");
+  const up15 = git(up, "rev-parse", "HEAD");
+  r = runBash([B(wrap), B(ct)]);
+  assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+  assert.strictEqual(git(ct, "rev-parse", "HEAD"), up15, "pulled");
+  assert.match(r.stdout, /Keeping infra-tak's changes to 2 CloudTAK file\(s\)/);
+  assert.match(r.stdout, /Re-applied infra-tak's CloudTAK changes/);
+  assert.strictEqual(compose(), "# 14.15\nservices: {}\n# infratak\n", "upstream and infra-TAK edits both kept");
+  assert.match(pmtiles(), /pmtiles-infratak/);
+  assert.match(read(".dockerignore"), /cam-depot/, "plugin installers still re-run");
+  assert.match(fs.readFileSync(path.join(extDir, "infra-tak.patch"), "utf8"), /pmtiles-infratak/, "a copy of the edits is saved");
+  assert.strictEqual(git(ct, "diff", "--cached", "--name-only"), "", "nothing left staged");
+  // Upstream changes the same line: pulled, files left at the new CloudTAK, no conflict
+  // markers, and the wrapper fails so no rebuild follows.
+  writeFile(path.join(up, "tasks/pmtiles/Dockerfile.compose"), "FROM node:22\nRUN echo pmtiles-v2\n");
+  git(up, "commit", "-qam", "14.16.0");
+  r = runBash([B(wrap), B(ct)]);
+  assert.strictEqual(r.status, 1, r.stderr + r.stdout);
+  assert.strictEqual(git(ct, "rev-parse", "HEAD"), git(up, "rev-parse", "HEAD"));
+  assert.match(r.stderr, /infra-tak's changes to these CloudTAK files don't apply to this CloudTAK version: tasks\/pmtiles\/Dockerfile\.compose\./);
+  assert.strictEqual(compose(), "# 14.15\nservices: {}\n# infratak\n", "the file that still merges keeps infra-TAK's edit");
+  assert.match(r.stderr, /need attention before a rebuild: infra-tak/);
+  assert.strictEqual(pmtiles(), "FROM node:22\nRUN echo pmtiles-v2\n");
+  assert.strictEqual(git(ct, "status", "--porcelain", "--", "tasks"), "", "no conflicts left behind");
+  assert.strictEqual(git(ct, "diff", "--cached", "--name-only"), "", "nothing left staged");
+  git(ct, "checkout", "--", "docker-compose.yml");
+  assert.match(fs.readFileSync(path.join(extDir, "infra-tak.patch"), "utf8"), /pmtiles-infratak/, "saved copy kept");
+  fs.rmSync(extDir, { recursive: true, force: true });
+
   // --- Uninstall: files only cam-depot changed go back; a file another plugin also
   // recorded is left for that plugin; the record is removed.
   writeFile(path.join(recDir, "other.touched"), ".dockerignore\n");
@@ -220,6 +264,12 @@ rm -f "$BEFORE"
     "api/test/fixtures/get_schema.json",
     "app/src/components/CloudTAK/util/FloatingVideo.vue",
   ]);
+  // A file an outside installer also recorded is left alone on uninstall.
+  writeFile(path.join(hostDir, "external", "infra-tak.touched"), "api/test/fixtures/get_schema.json\n");
+  r = runBash([B(recordSh), B(ct), B(plugin), "forget"]);
+  assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+  assert.match(read("api/test/fixtures/get_schema.json"), /cam-depot/, "shared with infra-TAK: kept");
+  assert.doesNotMatch(read("app/src/components/CloudTAK/util/FloatingVideo.vue"), /cam-depot-stills/);
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
 }

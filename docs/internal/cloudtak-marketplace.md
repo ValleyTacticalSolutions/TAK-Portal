@@ -99,6 +99,7 @@ The VTS bundle script (`scripts/bundle.mjs` in the plugin repos) writes `release
 | `installScript` | Plugin-provided install script (defaults to `install.sh` when the repo has one). |
 | `csp` | Origins added to CloudTAK's CSP through the host compose overlay. Only applied on SSH installs. API-only plugins should use `proxy.origins` instead. |
 | `exclude` | Globs left out of the copy. |
+| `oldRouteFiles` | Route file names an older release copied into `api/stateless/routes` that don't match `plugin-<id>.ts` / `plugin-<dest>.ts` (Quick Point Dropper 2.x: `plugin-qpd.ts`). Not a host field, so it doesn't change the path. The scan (`staleHostRoutes()`), Remove and the leftovers plan use it, so a box with no install record still gets the file removed (#357). Safe `.ts` names only (`normalizeOldRouteFiles()`). |
 
 ### Other
 
@@ -185,15 +186,19 @@ Plugin installers (`install.sh` or a catalog `installScript`) and align change t
   - the plugin's `*.sh` / `*.patch` / `*.diff` name it. This covers a reinstall over an install made before records existed. `docker-compose*`, `compose.y*`, `.env*` and `cloudtak.sh` are never credited by name alone (`MARKETPLACE_TOUCH_NAME_SKIP`).
 - `plugins/<id>.installer` holds the source folder, the installer name and its `--no-build` / `--no-pull` flags.
 - No changed files means no record.
-- Uninstall (`marketplace_forget_plugin_touches`) puts back, with git as the SSH user, the files only that plugin recorded. A file another plugin also recorded is left alone. Then it deletes the record.
+- Uninstall (`marketplace_forget_plugin_touches`) puts back, with git as the SSH user, the files only that plugin recorded. A file another plugin (or an outside installer, below) also recorded is left alone. Then it deletes the record.
+
+**Outside installers (infra-TAK, #357).** An installer that isn't the Marketplace records the tracked CloudTAK files it edits in `_host/external/<name>.touched`, one repo-relative path per line (`<name>`: letters, digits, `.`, `_`, `-`). infra-TAK edits `api/stateless/routes/server.ts`, `docker-compose.yml` and `tasks/pmtiles/Dockerfile.compose`. The installer writes the file itself as the SSH user; the Marketplace never writes or deletes it. Records under `plugins/` are only for Marketplace installs.
 
 **`wrap-git-pull.sh`** (`marketplaceWrapGitPullScript()`, rewritten on every align):
 
-1. Builds "ours" = `MARKETPLACE_GIT_RESTORE_PATHS` + every `*.touched`.
-2. If any changed tracked file is not in "ours", it lists them and exits 2 before changing anything. It never discards an admin's edits.
-3. Restores "ours" to HEAD, runs `git pull`, then prints `MARKETPLACE_PULL_HEAD <before> <after>`.
-4. Re-runs each `*.installer`. Files an installer newly changes are added to its record. A failing installer is reported, the remaining installers still run, and the script exits 1 so no rebuild follows.
-5. Restores the lock, runs `align.cjs` and the npm dep hygiene.
+1. Builds "ours" = `MARKETPLACE_GIT_RESTORE_PATHS` + every `plugins/*.touched` + every `external/*.touched`.
+2. If any changed tracked file is not in "ours", it lists them and exits 2 before changing anything. It never discards an admin's edits. The message names `external/<name>.touched` for outside installers.
+3. Saves each outside installer's edits (`git diff --binary HEAD` of its files) to a temp patch and a copy at `external/<name>.patch` ("Keeping <name>'s changes to N CloudTAK file(s)").
+4. Restores "ours" to HEAD, runs `git pull`, then prints `MARKETPLACE_PULL_HEAD <before> <after>`.
+5. Puts each outside installer's patch back: `git apply`, else `git apply --3way` (then unstaged). If some files conflict, those go back to the new CloudTAK (no conflict markers), the rest keep the edits, the error names the files and the saved patch, and the script exits 1 so no rebuild follows.
+6. Re-runs each `*.installer`. Files an installer newly changes are added to its record. A failing installer is reported, the remaining installers still run, and the script exits 1 so no rebuild follows.
+7. Restores the lock, runs `align.cjs` and the npm dep hygiene.
 
 Every align prints the update path (`ensure_marketplace_git_pull_wrap`).
 
@@ -351,6 +356,9 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | `chown: unknown user/group <user>:<group>` | Old Docker fallback chowned by name inside the container. | Fixed: numeric uid:gid. |
 | `./cloudtak.sh update`: `cannot create directory at 'app/src/plugins/…': Permission denied` | A root-owned folder left by an old reclaim. | On the host: `sudo chown -R <user>:<user> ~/CloudTAK`, then update again. Reclaim no longer creates root-owned folders. |
 | `./cloudtak.sh update` (or `wrap-git-pull.sh`) stops at `git pull`: `Your local changes to the following files would be overwritten by merge` after a plugin install | The plugin's installer changed tracked CloudTAK files that the old wrapper didn't restore, and `cloudtak.sh` doesn't use the wrapper (#273). | Run `_host/wrap-git-pull.sh`, then `./cloudtak.sh update`. If the wrapper lists the plugin's files as "local changes the Marketplace didn't make", the plugin was installed before records existed. Reinstall it once, then update. |
+| `wrap-git-pull.sh` exits 2 listing `api/stateless/routes/server.ts`, `docker-compose.yml`, `tasks/pmtiles/Dockerfile.compose` on an infra-TAK box | infra-TAK's own edits, with no record (#357). | infra-TAK lists them in `_host/external/infra-tak.touched`; the wrapper then keeps and re-applies them. |
+| `ERROR: <name>'s changes to these CloudTAK files don't apply to this CloudTAK version` | An outside installer's saved edits conflict with the new CloudTAK. Those files are at the new version; the edits are in `_host/external/<name>.patch`. | Run that installer (infra-TAK) again, then rebuild. |
+| Remove of Quick Point Dropper leaves `api/stateless/routes/plugin-qpd.ts`; CloudTAK 14.21.1+ API won't start (route with no `security`) | Old 2.x SSH install with no install record; the file name matches neither id nor dest, and an API-only Remove skipped SSH (#357). | Fixed: catalog `oldRouteFiles`; the scan finds it, Remove and Update delete it (`apiUninstallSkipsHost()`, `uninstallRouteFiles()`). By hand: delete the file, rebuild. |
 | `ERROR: <id> could not re-apply its changes to this CloudTAK version` | After the pull, the plugin's installer refused the new CloudTAK (its patch no longer applies). | Update the plugin to a release that supports this CloudTAK, or uninstall it, then rebuild. |
 | Rebuild ran although every line says `Uninstall: not present` | Error-only row read as an SSH install, or uninstall ignored "nothing removed". | Fixed (error-only rows and `uninstallChangedHost()`). |
 | Uninstall says Complete with only "Refreshing plugin status...", but the bundle is still listed in CloudTAK | API connection was empty, so the bundle delete was skipped and the row dropped. | Fixed (#247): Uninstall now refuses with "Set the API connection … Nothing was changed." Set the connection, then uninstall. |
@@ -379,7 +387,7 @@ It cannot replace itself. On infra-TAK the installed helper is infra-TAK's pinne
 | Replay drift repair | `replayPluginPresent()`, `repairReplayDriftArtifacts()`, `wireCotsReplayFlag()` (`cloudtakMarketplace.patch.js`, inlined copy in `cloudtakMarketplace.align.js`), `replayHealersSource()`, `hubReplayRepairRunnerBash()` |
 | Install routing | `staleHostRoutes()`, `performInstall()`, `tryApiInstall()`, `tryHybridUiOnlyUpdate()`, `publishBundleAfterSshInstall()`, `removeCompiledInWeb()` |
 | CloudTAK core folders | `cloudtakCorePathBash()` (`ctak_is_core_path`), used by `scanRemoteScript()`, `pluginRemoveBash()`, `removeCompiledInWebScript()`, `leftoverScript()`; helper `cmd_rm_plugin` |
-| Uninstall, containers, rebuild decision | `performUninstall()`, `uninstallRemoteScript()`, `pluginComposeServices()`, `pluginRuntimeCleanupBash()`, `uninstallChangedHost()`, `restore_unreversed_core_files` (bash), `rollbackFailedInstall()` |
+| Uninstall, containers, rebuild decision | `performUninstall()`, `apiUninstallSkipsHost()`, `uninstallRouteFiles()`, `normalizeOldRouteFiles()`, `uninstallRemoteScript()`, `pluginComposeServices()`, `pluginRuntimeCleanupBash()`, `uninstallChangedHost()`, `restore_unreversed_core_files` (bash), `rollbackFailedInstall()` |
 | Batch and job completion | `runChangeBatch()`, `performRebuild()` |
 | CloudTAK update with plugins | `marketplacePluginRecordBash()` (`marketplace_record_plugin_touches`, `marketplace_forget_plugin_touches`), `marketplaceWrapGitPullScript()`, `MARKETPLACE_GIT_RESTORE_PATHS`; test `tests/cloudtakMarketplace.gitPullWrap.test.js` |
 | Cards and updates | `buildUiPlugins()`, `enrichUpdateShas()`, `refreshShaCache()`, `uiSnapshot()`, `uiStateKey()`, `phoneStatus()`, `pluginArchitecture()` |
