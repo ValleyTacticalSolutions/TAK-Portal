@@ -10,6 +10,7 @@
       "added": "2026-09-20",
       "maintainer": "ValleyTacticalSolutions",
       "web": { "source": "plugin", "dest": "quick-point-dropper" },
+      "oldRouteFiles": ["plugin-qpd.ts"],
       "exclude": ["**/*.md"],
       "detect": [
         "api/web/plugins/quick-point-dropper/index.ts",

@@ -386,6 +386,16 @@ function normalizeBundle(raw, id) {
   };
 }
 
+/** Route file names an older release copied into api/stateless/routes (#357). Safe names only. */
+function normalizeOldRouteFiles(list) {
+  const out = [];
+  for (const x of Array.isArray(list) ? list : []) {
+    const f = String(x || "").trim();
+    if (/^[A-Za-z0-9._-]+\.ts$/.test(f) && !out.includes(f)) out.push(f);
+  }
+  return out;
+}
+
 function normalizeCatalog(doc) {
   const plugins = Array.isArray(doc && doc.plugins) ? doc.plugins : [];
   const out = [];
@@ -407,6 +417,7 @@ function normalizeCatalog(doc) {
         dest: String(web.dest).trim(),
       },
       routes: p.routes && p.routes.source ? { source: String(p.routes.source).trim() } : null,
+      oldRouteFiles: normalizeOldRouteFiles(p.oldRouteFiles),
       exclude: Array.isArray(p.exclude) ? p.exclude.map((x) => String(x)) : [],
       detect: Array.isArray(p.detect) ? p.detect.map((x) => String(x)) : [],
       detectAliases: Array.isArray(p.detectAliases) ? p.detectAliases.map((x) => String(x)) : [],
@@ -4788,7 +4799,7 @@ marketplace_forget_plugin_touches() {
     while IFS= read -r rel; do
       marketplace_safe_rel "$rel" || continue
       shared=0
-      for other in "$rec"/*.touched; do
+      for other in "$rec"/*.touched "$(marketplace_host_dir "$ct")/external"/*.touched; do
         [ -f "$other" ] && [ "$other" != "$rec/$id.touched" ] || continue
         if grep -qxF -- "$rel" "$other"; then shared=1; break; fi
       done
@@ -4811,6 +4822,8 @@ marketplace_forget_plugin_touches() {
  * Host helper: refuse to pull over edits the Marketplace didn't make, restore the files it
  * did change (align list + each plugin's recorded list), git pull, re-run the plugin
  * installers that patch CloudTAK files, then re-align (#273).
+ * Outside installers (infra-TAK) list the files they edit in _host/external/<name>.touched;
+ * those edits are saved as a patch before the pull and put back after it (#357).
  * Written to cloudtak-marketplace-plugins/_host/wrap-git-pull.sh on every align.
  */
 function marketplaceWrapGitPullScript() {
@@ -4874,8 +4887,11 @@ safe_rel() {
   printf '%s' "$1" | grep -qE '^[A-Za-z0-9._/@+-]+$'
 }
 RECORD_DIR="$HOST_DIR/plugins"
+EXT_DIR="$HOST_DIR/external"
 OURS_FILE="$(mktemp /tmp/ctak-wrap-ours.XXXXXX)"
-trap 'rm -f "$OURS_FILE"' EXIT
+EXT_WORK="$(mktemp -d /tmp/ctak-wrap-ext.XXXXXX)"
+trap 'rm -f "$OURS_FILE"; rm -rf "$EXT_WORK"' EXIT
+ext_name_ok() { printf '%s' "$1" | grep -qE '^[A-Za-z0-9._-]+$'; }
 
 echo "CloudTAK: $CT"
 # Files the Marketplace may change: the align list plus each plugin installer's record.
@@ -4885,6 +4901,15 @@ echo "CloudTAK: $CT"
     for rec in "$RECORD_DIR"/*.touched; do
       [ -f "$rec" ] || continue
       while IFS= read -r rel; do
+        safe_rel "$rel" && printf '%s\\n' "$rel"
+      done < "$rec"
+    done
+  fi
+  # Files an outside installer (infra-TAK) edits: kept and put back after the pull.
+  if [ -d "$EXT_DIR" ]; then
+    for rec in "$EXT_DIR"/*.touched; do
+      [ -f "$rec" ] && ext_name_ok "$(basename "$rec" .touched)" || continue
+      while IFS= read -r rel || [ -n "$rel" ]; do
         safe_rel "$rel" && printf '%s\\n' "$rel"
       done < "$rec"
     done
@@ -4902,7 +4927,32 @@ if [ "\${#FOREIGN[@]}" -gt 0 ]; then
   printf '  %s\\n' "\${FOREIGN[@]}" >&2
   echo "Nothing was changed. Commit or stash them (git stash), then run this again." >&2
   echo "If a Marketplace plugin changed them, reinstall that plugin from the Marketplace once so they are recorded." >&2
+  echo "If another installer (infra-TAK) changed them, it lists them one per line in $EXT_DIR/<name>.touched." >&2
   exit 2
+fi
+
+# Save each outside installer's edits before the restore below removes them.
+EXT_NAMES=()
+if [ -d "$EXT_DIR" ]; then
+  for rec in "$EXT_DIR"/*.touched; do
+    [ -f "$rec" ] || continue
+    name="$(basename "$rec" .touched)"
+    ext_name_ok "$name" || continue
+    : > "$EXT_WORK/$name.files"
+    while IFS= read -r rel || [ -n "$rel" ]; do
+      [ -n "$rel" ] && safe_rel "$rel" || continue
+      G ls-files --error-unmatch -- "$rel" >/dev/null 2>&1 || continue
+      printf '%s\\n' "$rel" >> "$EXT_WORK/$name.files"
+    done < "$rec"
+    [ -s "$EXT_WORK/$name.files" ] || continue
+    ext_files=()
+    while IFS= read -r rel; do ext_files+=("$rel"); done < "$EXT_WORK/$name.files"
+    G diff --binary HEAD -- "\${ext_files[@]}" > "$EXT_WORK/$name.patch" 2>/dev/null || true
+    [ -s "$EXT_WORK/$name.patch" ] || continue
+    cp "$EXT_WORK/$name.patch" "$EXT_DIR/$name.patch" 2>/dev/null || true
+    echo "Keeping $name's changes to \${#ext_files[@]} CloudTAK file(s)"
+    EXT_NAMES+=("$name")
+  done
 fi
 
 echo "Restoring marketplace-touched tracked files before pull"
@@ -4920,8 +4970,34 @@ G pull \${PULL_ARGS[@]+"\${PULL_ARGS[@]}"}
 HEAD_AFTER="$(G rev-parse HEAD 2>/dev/null || true)"
 echo "MARKETPLACE_PULL_HEAD \${HEAD_BEFORE:-none} \${HEAD_AFTER:-none}"
 
-# Re-apply each plugin's changes to CloudTAK files (the restore above removed them).
 FAILED_PLUGINS=()
+# Put back each outside installer's edits first (plugin installers run on top of them).
+for name in \${EXT_NAMES[@]+"\${EXT_NAMES[@]}"}; do
+  patch="$EXT_WORK/$name.patch"
+  ext_files=()
+  while IFS= read -r rel; do ext_files+=("$rel"); done < "$EXT_WORK/$name.files"
+  if G apply --whitespace=nowarn "$patch" 2>/dev/null; then
+    echo "Re-applied $name's CloudTAK changes"
+  elif G apply --3way --whitespace=nowarn "$patch" >/dev/null 2>&1; then
+    G reset -q -- "\${ext_files[@]}" 2>/dev/null || true
+    echo "Re-applied $name's CloudTAK changes (merged with the new CloudTAK)"
+  else
+    # Files that merged keep the edits; conflicted (or unapplied) ones go back to the new CloudTAK.
+    conflicted=()
+    while IFS= read -r rel; do
+      [ -n "$rel" ] && conflicted+=("$rel")
+    done < <(G diff --name-only --diff-filter=U -- 2>/dev/null || true)
+    if [ "\${#conflicted[@]}" -eq 0 ]; then conflicted=("\${ext_files[@]}"); fi
+    for rel in "\${conflicted[@]}"; do
+      G checkout HEAD -- "$rel" 2>/dev/null || true
+    done
+    G reset -q -- "\${ext_files[@]}" 2>/dev/null || true
+    echo "ERROR: $name's changes to these CloudTAK files don't apply to this CloudTAK version: \${conflicted[*]}. A copy is in $EXT_DIR/$name.patch. Run $name again to re-apply them before a rebuild." >&2
+    FAILED_PLUGINS+=("$name")
+  fi
+done
+
+# Re-apply each plugin's changes to CloudTAK files (the restore above removed them).
 if [ -d "$RECORD_DIR" ]; then
   for inst in "$RECORD_DIR"/*.installer; do
     [ -f "$inst" ] || continue
@@ -6461,6 +6537,8 @@ function staleHostRoutes(plugin) {
       .filter(Boolean)
       .map((k) => `plugin-${k}.ts`)
   );
+  // Older releases may have named their route differently (Quick Point Dropper: plugin-qpd.ts).
+  for (const f of normalizeOldRouteFiles(plugin.oldRouteFiles)) want.add(f.toLowerCase());
   return files.filter((f) => want.has(f.toLowerCase()));
 }
 
@@ -6821,6 +6899,23 @@ async function performInstall(job, catalogPlugin) {
   };
 }
 
+/**
+ * Uninstall of an API-only plugin needs no SSH: nothing of it is on the host. A route file an
+ * older SSH install left in api/stateless/routes (staleHostRoutes) still needs the SSH uninstall,
+ * even with an "api" row (#357).
+ */
+function apiUninstallSkipsHost(plugin, before, opts = {}) {
+  const apiOnly = !!plugin && cloudtakBundle.installPath(plugin) === "api";
+  if (before && before.installMethod === "api") return !(apiOnly && staleHostRoutes(plugin).length);
+  return apiOnly && !opts.keepBundle && !before && !scanShowsPlugin(plugin);
+}
+
+/** Route files the SSH uninstall removes: recorded ones, the usual names, and the catalog's old names (#357). */
+function uninstallRouteFiles(plugin, runtimeId, dest, recorded) {
+  const old = normalizeOldRouteFiles(plugin && plugin.oldRouteFiles);
+  return guessPluginRouteFiles(runtimeId, dest, [...(recorded || []), ...old]);
+}
+
 async function performUninstall(job, dest, plugin, opts = {}) {
   if (!safeDestName(dest)) throw new Error("Invalid plugin dest folder");
   // The installed.json row: by catalog id, or (plugin no longer in the catalog) by the job's
@@ -6853,7 +6948,7 @@ async function performUninstall(job, dest, plugin, opts = {}) {
     appendJobLog(job.id, `Removed ${bundleName} from CloudTAK over the API.`);
   }
   // API-only plugins with nothing on the host: no SSH and no rebuild.
-  if ((before && before.installMethod === "api") || (apiOnly && !opts.keepBundle && !before && !scanShowsPlugin(plugin))) {
+  if (apiUninstallSkipsHost(plugin, before, opts)) {
     const rec = store.readInstalled();
     if (rowId) delete rec.plugins[rowId];
     store.writeInstalled(rec);
@@ -6873,7 +6968,7 @@ async function performUninstall(job, dest, plugin, opts = {}) {
   const installedRoutes =
     installedRow && Array.isArray(installedRow.routeFiles) ? installedRow.routeFiles : [];
   const runtimeId = rowId || dest;
-  const routeGuess = guessPluginRouteFiles(runtimeId, dest, [...extraRoutes, ...installedRoutes]);
+  const routeGuess = uninstallRouteFiles(plugin, runtimeId, dest, [...extraRoutes, ...installedRoutes]);
   appendJobLog(job.id, `Removing ${dest} from the CloudTAK plugins directory`);
   await stageMarketplaceHelperSource(job.id);
   const result = await runLoggedScript(
@@ -7566,6 +7661,7 @@ function leftoverPlan() {
       addRoute(`${key}-sync.ts`);
     }
     for (const f of (rec && Array.isArray(rec.routeFiles) && rec.routeFiles) || []) addRoute(f);
+    for (const f of normalizeOldRouteFiles(plugin.oldRouteFiles)) addRoute(f);
     entries.push({ id, name: plugin.name || id, dest, mode, routes });
   }
   return entries;
@@ -7837,6 +7933,8 @@ module.exports = {
   isTakwerxMarketplaceUser,
   MARKETPLACE_HELPER_SUDOERS,
   MARKETPLACE_GIT_RESTORE_PATHS,
+  apiUninstallSkipsHost,
+  uninstallRouteFiles,
   marketplacePluginRecordBash,
   RUBBER_SHEET_PDFJS_VERSION,
   ensureMarketplaceHostNpmDepsBash,

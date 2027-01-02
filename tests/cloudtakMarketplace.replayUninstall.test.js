@@ -215,4 +215,45 @@ for (const [label, mod] of [["align", align], ["patch", patch]]) {
   );
 }
 
+// 6. Quick Point Dropper 2.0.0 copied server/plugin-qpd.ts, a name that matches neither its id nor
+// its dest. With no install record, Remove left it, and CloudTAK 14.21.1+ then refused to start
+// the API (route with no security). The catalog names it, so Remove and Update both find it (#357).
+{
+  const catalog = marketplace.normalizeCatalog(
+    JSON.parse(fs.readFileSync(path.join(__dirname, "..", "catalog", "cloudtak-plugins.json"), "utf8"))
+  );
+  const qpd = catalog.plugins.find((p) => p.id === "quick-point-dropper");
+  assert.ok(qpd, "Quick Point Dropper is in the catalog");
+  assert.deepStrictEqual(qpd.oldRouteFiles, ["plugin-qpd.ts"]);
+  assert.deepStrictEqual(
+    marketplace.normalizeCatalog({ plugins: [{ ...qpd, oldRouteFiles: ["../x.ts", "a b.ts", "ok.ts", "ok.ts", "nope.js"] }] }).plugins[0].oldRouteFiles,
+    ["ok.ts"],
+    "only safe .ts names"
+  );
+  const orig = store.readScanCache;
+  try {
+    store.readScanCache = () => ({ plugins: [], routeFiles: ["cots.ts", "plugin-qpd.ts"] });
+    assert.deepStrictEqual(marketplace.staleHostRoutes(qpd), ["plugin-qpd.ts"]);
+    assert.strictEqual(marketplace.scanShowsPlugin(qpd), true, "Update offers the cleanup");
+    // Remove with no row, and with an "api" row left by a later API publish: both go over SSH.
+    assert.strictEqual(marketplace.apiUninstallSkipsHost(qpd, null), false, "no record: SSH uninstall runs");
+    assert.strictEqual(marketplace.apiUninstallSkipsHost(qpd, { installMethod: "api", installedAt: "x" }), false, "api row + stale route: SSH uninstall runs");
+    store.readScanCache = () => ({ plugins: [], routeFiles: ["cots.ts"] });
+    assert.strictEqual(marketplace.apiUninstallSkipsHost(qpd, null), true, "nothing on the host: API only");
+    assert.strictEqual(marketplace.apiUninstallSkipsHost(qpd, { installMethod: "api", installedAt: "x" }), true);
+  } finally {
+    store.readScanCache = orig;
+  }
+  const files = marketplace.uninstallRouteFiles(qpd, "quick-point-dropper", "quick-point-dropper", []);
+  assert.ok(files.includes("plugin-qpd.ts"), "Remove deletes the old route with no record");
+  assert.match(
+    marketplace.uninstallRemoteScript("/home/user/CloudTAK", "quick-point-dropper", files, "quick-point-dropper"),
+    /remove_plugin_tree "\$CT\/api\/stateless\/routes\/plugin-qpd\.ts"/
+  );
+  const src = fs.readFileSync(path.join(__dirname, "..", "services", "cloudtakMarketplace.service.js"), "utf8");
+  assert.match(src, /if \(apiUninstallSkipsHost\(plugin, before, opts\)\) \{/, "performUninstall uses the check");
+  assert.match(src, /const routeGuess = uninstallRouteFiles\(plugin, runtimeId, dest,/, "performUninstall uses the catalog names");
+  assert.match(src, /for \(const f of normalizeOldRouteFiles\(plugin\.oldRouteFiles\)\) addRoute\(f\);/, "leftovers plan too");
+}
+
 console.log("cloudtakMarketplace.replayUninstall tests passed");

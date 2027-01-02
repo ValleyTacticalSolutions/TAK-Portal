@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.  Minor qual
 
 ## Version History
 
+### v2.1.19 - IN PROGRESS
+🐛 `Bug Fix` - Marketplace keeps infra-TAK edits and removes old plugin routes (#357)<br>
+
 ### v2.1.18 - 01/01/27
 🎉 `New Feature` - Suggest Templates finds users who could share a template<br>
 ✨ `Enhancement` - Template Review replaces the template migration and CSV preview<br>
